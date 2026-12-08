@@ -92,15 +92,29 @@ const boardRoute = createRoute({
   },
 });
 
+/** A non-empty string search parameter, or nothing. */
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
 const libraryRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/library',
+  validateSearch: (search: Record<string, unknown>): { collection?: string; q?: string } => {
+    const collection = text(search.collection);
+    const q = text(search.q);
+    return { ...(collection ? { collection } : {}), ...(q ? { q } : {}) };
+  },
   component: LibraryPage,
 });
 
 const historyRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/history',
+  validateSearch: (search: Record<string, unknown>): { q?: string } => {
+    const q = text(search.q);
+    return q ? { q } : {};
+  },
   component: HistoryPage,
 });
 

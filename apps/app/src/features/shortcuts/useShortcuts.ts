@@ -84,7 +84,8 @@ export function useShortcuts(): void {
           column?.seekBy(SEEK_SECONDS);
           break;
         case 'fullscreen':
-          if (player.focusedFeedId) {
+          // Only feeds on a board can take the whole board (not the viewer).
+          if (player.focusedFeedId && order.includes(player.focusedFeedId)) {
             ui.setSolo(ui.soloFeedId === player.focusedFeedId ? null : player.focusedFeedId);
           }
           break;

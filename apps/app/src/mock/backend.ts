@@ -6,6 +6,7 @@
  * Special hashtags make failures reproducible: `#error` fails with a
  * network error, `#empty` has no items and `#slow` answers after a delay.
  */
+import { DEFAULT_COLLECTION } from '@/features/library/collections';
 import type { Account } from '@/lib/bindings/Account';
 import type { AppSettings } from '@/lib/bindings/AppSettings';
 import type { Board } from '@/lib/bindings/Board';
@@ -26,7 +27,6 @@ import type { WatchReport } from '@/lib/bindings/WatchReport';
 
 import { hash, makeItem, PROVIDERS, random } from './data';
 
-export const DEFAULT_COLLECTION = '00000000-0000-0000-0000-000000000000';
 const PAGE_SIZE = 6;
 
 export function defaultSettings(): AppSettings {
@@ -124,6 +124,38 @@ export class MockBackend {
       newFeed('tiktok', { kind: 'hashtag', tag: 'calm' }),
     ]);
     this.createBoard('Food', '🍜', [newFeed('youtube', { kind: 'hashtag', tag: 'food' })]);
+    this.seedLibrary();
+  }
+
+  /** A few saves in two collections and three days of history. */
+  private seedLibrary(): void {
+    const now = Date.now();
+    const recipes: Collection = {
+      id: uuid(),
+      name: 'Recipes',
+      itemCount: 0,
+      createdAt: now - 5 * DAY_MS,
+    };
+    this.collections.push(recipes);
+    const providers: ProviderId[] = ['tiktok', 'youtube', 'instagram'];
+    for (let index = 0; index < 14; index++) {
+      const provider = providers[index % providers.length] ?? 'tiktok';
+      const item = makeItem(provider, { kind: 'hashtag', tag: 'saved' }, index + 1);
+      const savedAt = now - index * 3_600_000 * 7;
+      this.saves.push({ item, collectionId: DEFAULT_COLLECTION, savedAt });
+      if (index % 3 === 0) this.saves.push({ item, collectionId: recipes.id, savedAt });
+    }
+    for (let index = 0; index < 24; index++) {
+      const provider = providers[(index + 1) % providers.length] ?? 'tiktok';
+      const item = makeItem(provider, { kind: 'forYou' }, index + 100);
+      this.history.push({
+        id: this.historyId++,
+        item,
+        watchedAt: now - index * 3_600_000 * 2.5 - 60_000,
+        watchMs: 2_000 + ((index * 1_700) % 9_000),
+        completed: index % 4 === 0,
+      });
+    }
   }
 
   async handle(command: string, args: Record<string, unknown> = {}): Promise<unknown> {
@@ -592,6 +624,8 @@ interface Save {
   collectionId: string;
   savedAt: number;
 }
+
+const DAY_MS = 86_400_000;
 
 export function newFeed(provider: ProviderId, source: NewFeed['source']): NewFeed {
   return { provider, source, options: { incognito: false } };

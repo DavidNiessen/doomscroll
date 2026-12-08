@@ -195,6 +195,18 @@ export const de: Translation = {
     savedAt: 'Gespeichert {{when}}',
     cachedHint:
       'Gespeicherte Videos spielen, solange sie im Medien-Cache liegen; Links der Anbieter laufen ab.',
+    defaultCollection: 'Gespeichert',
+    renameCollection: 'Sammlung umbenennen',
+    noMatches: {
+      title: 'Keine Treffer',
+      body: 'Nichts in deiner Bibliothek passt zu „{{search}}“.',
+    },
+    emptyCollection: {
+      title: 'Diese Sammlung ist leer',
+      body: 'Füge gespeicherte Videos über ihr Menü hinzu.',
+    },
+    removed: 'Aus deiner Bibliothek entfernt',
+    play: 'Video von {{author}} abspielen',
   },
   history: {
     title: 'Verlauf',
@@ -203,13 +215,29 @@ export const de: Translation = {
       body: 'Angesehene Videos erscheinen hier, außer der Verlauf ist aus oder der Feed ist inkognito.',
     },
     off: 'Der Verlauf ist ausgeschaltet.',
+    offBody: 'Neue Aufrufe werden nicht gespeichert.',
     turnOn: 'Einschalten',
+    searchPlaceholder: 'Verlauf durchsuchen',
+    noMatches: {
+      title: 'Keine Treffer',
+      body: 'Nichts in deinem Verlauf passt zu „{{search}}“.',
+    },
     clear: 'Verlauf löschen',
+    clearHour: 'Die letzte Stunde',
+    clearToday: 'Heute',
+    clearAll: 'Alles …',
     clearConfirm: 'Deinen gesamten Verlauf löschen?',
     cleared: 'Verlauf gelöscht',
     today: 'Heute',
     yesterday: 'Gestern',
     watched: '{{duration}} angesehen',
+    completed: 'Bis zum Ende angesehen',
+    remove: 'Aus dem Verlauf entfernen',
+  },
+  viewer: {
+    position: '{{current}} von {{total}}',
+    previous: 'Vorheriges',
+    next: 'Nächstes',
   },
   stats: {
     title: 'Wohlbefinden',
@@ -372,5 +400,6 @@ export const de: Translation = {
     body: 'Die App ist auf einen unerwarteten Fehler gestoßen. Neu laden hilft meistens.',
     reload: 'Neu laden',
     details: 'Details',
+    loadFailed: 'Diese Liste konnte nicht geladen werden.',
   },
 };

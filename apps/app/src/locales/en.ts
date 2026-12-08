@@ -194,6 +194,18 @@ export const en = {
       'Delete “{{name}}”? The videos stay in your library if saved elsewhere.',
     savedAt: 'Saved {{when}}',
     cachedHint: 'Saved videos play while they are in the media cache; links from providers expire.',
+    defaultCollection: 'Saved',
+    renameCollection: 'Rename collection',
+    noMatches: {
+      title: 'No matches',
+      body: 'Nothing in your library matches “{{search}}”.',
+    },
+    emptyCollection: {
+      title: 'This collection is empty',
+      body: 'Add saved videos to it from their menu.',
+    },
+    removed: 'Removed from your library',
+    play: 'Play the video by {{author}}',
   },
   history: {
     title: 'History',
@@ -202,13 +214,29 @@ export const en = {
       body: 'Videos you watch appear here, unless history is turned off or the feed is incognito.',
     },
     off: 'History is turned off.',
+    offBody: 'New views are not recorded.',
     turnOn: 'Turn on',
+    searchPlaceholder: 'Search your history',
+    noMatches: {
+      title: 'No matches',
+      body: 'Nothing in your history matches “{{search}}”.',
+    },
     clear: 'Clear history',
+    clearHour: 'The last hour',
+    clearToday: 'Today',
+    clearAll: 'Everything…',
     clearConfirm: 'Delete your whole watch history?',
     cleared: 'History cleared',
     today: 'Today',
     yesterday: 'Yesterday',
     watched: 'Watched {{duration}}',
+    completed: 'Watched to the end',
+    remove: 'Remove from history',
+  },
+  viewer: {
+    position: '{{current}} of {{total}}',
+    previous: 'Previous',
+    next: 'Next',
   },
   stats: {
     title: 'Wellbeing',
@@ -369,6 +397,7 @@ export const en = {
     body: 'The app hit an unexpected error. Reloading usually helps.',
     reload: 'Reload',
     details: 'Details',
+    loadFailed: 'This list could not be loaded.',
   },
 } as const;
 
