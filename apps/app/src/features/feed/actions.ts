@@ -11,6 +11,7 @@ import { keys } from '@/lib/queries';
 import { useSaved } from '@/stores/saved';
 import { toast } from '@/stores/toasts';
 
+import { matchesRule } from './filterMatch';
 import { useFeeds } from './store';
 
 function reportFailure(error: unknown): void {
@@ -72,15 +73,7 @@ export function useItemActions() {
       try {
         const rule = await api.filters.add(kind, value, kind === 'creator' ? item.provider : null);
         void client.invalidateQueries({ queryKey: keys.filters });
-        const target = value.toLowerCase();
-        useFeeds
-          .getState()
-          .removeWhere((candidate) =>
-            kind === 'creator'
-              ? candidate.provider === item.provider &&
-                candidate.author.handle.toLowerCase() === target
-              : candidate.hashtags.includes(target),
-          );
+        useFeeds.getState().removeWhere((candidate) => matchesRule(candidate, rule));
         toast({
           message:
             kind === 'creator'
