@@ -4,10 +4,11 @@ import type { MediaSettings } from "./MediaSettings";
 import type { PlaybackSettings } from "./PlaybackSettings";
 import type { PrivacySettings } from "./PrivacySettings";
 import type { Theme } from "./Theme";
+import type { UpdateSettings } from "./UpdateSettings";
 import type { WellbeingSettings } from "./WellbeingSettings";
 
 export type AppSettings = { theme: Theme, 
 /**
  * UI language (`en`, `de`, ...). `None` follows the system.
  */
-language?: string, playback: PlaybackSettings, feed: FeedSettings, privacy: PrivacySettings, wellbeing: WellbeingSettings, media: MediaSettings, onboardingCompleted: boolean, };
+language?: string, playback: PlaybackSettings, feed: FeedSettings, privacy: PrivacySettings, wellbeing: WellbeingSettings, media: MediaSettings, updates: UpdateSettings, onboardingCompleted: boolean, };

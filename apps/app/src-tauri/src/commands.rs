@@ -34,6 +34,8 @@ pub struct AppInfo {
     /// Bytes in the media cache.
     #[ts(type = "number")]
     pub media_cache_bytes: u64,
+    /// Whether this build updates itself; see `updates`.
+    pub updates: bool,
 }
 
 #[tauri::command]
@@ -43,6 +45,7 @@ pub fn app_info<R: Runtime>(app: AppHandle<R>, backend: BackendState<'_>) -> App
         platform: std::env::consts::OS.into(),
         mobile: cfg!(mobile),
         media_cache_bytes: backend.media().cache_size(),
+        updates: crate::updates::supported(crate::updates::configured_pubkey(app.config())),
     }
 }
 

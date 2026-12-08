@@ -27,7 +27,7 @@ pub use self::library::{
 };
 pub use self::settings::{
     AppSettings, AudioFocus, FeedSettings, MediaSettings, PlaybackSettings, PrivacySettings, Theme,
-    VideoQuality, WellbeingSettings,
+    UpdateSettings, VideoQuality, WellbeingSettings,
 };
 pub use self::stats::{CreatorStat, DayUsage, ProviderUsage, UsageStats};
 use crate::error::StorageError;

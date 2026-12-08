@@ -2,6 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { useTheme } from '@/features/theme/theme';
+import { useUpdateChecks } from '@/features/updates/useUpdateChecks';
 import { useSessionClock } from '@/features/wellbeing/session';
 import { setLanguage } from '@/lib/i18n';
 import { settingsQuery, useAccountEvents } from '@/lib/queries';
@@ -16,6 +17,7 @@ export function RootEffects() {
   useTheme(settings.theme);
   useSessionClock();
   useAccountEvents();
+  useUpdateChecks();
 
   useEffect(() => {
     setLanguage(settings.language);

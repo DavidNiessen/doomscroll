@@ -6,7 +6,10 @@
  * Special hashtags make failures reproducible: `#error` fails with a
  * network error, `#empty` has no items and `#slow` answers after a delay.
  */
+import { emit } from '@tauri-apps/api/event';
+
 import { DEFAULT_COLLECTION } from '@/features/library/collections';
+import { EVENTS } from '@/lib/api';
 import type { Account } from '@/lib/bindings/Account';
 import type { AppSettings } from '@/lib/bindings/AppSettings';
 import type { Board } from '@/lib/bindings/Board';
@@ -22,6 +25,8 @@ import type { LibraryEntry } from '@/lib/bindings/LibraryEntry';
 import type { LibraryQuery } from '@/lib/bindings/LibraryQuery';
 import type { NewFeed } from '@/lib/bindings/NewFeed';
 import type { ProviderId } from '@/lib/bindings/ProviderId';
+import type { UpdateInfo } from '@/lib/bindings/UpdateInfo';
+import type { UpdateProgress } from '@/lib/bindings/UpdateProgress';
 import type { UsageStats } from '@/lib/bindings/UsageStats';
 import type { WatchReport } from '@/lib/bindings/WatchReport';
 import { localDateKey } from '@/lib/dates';
@@ -55,6 +60,7 @@ export function defaultSettings(): AppSettings {
       showSessionTimer: true,
     },
     media: { cacheSizeMb: 1024, prefetchCount: 2 },
+    updates: { checkAutomatically: true },
     onboardingCompleted: false,
   };
 }
@@ -89,6 +95,11 @@ export interface MockOptions {
   seeded?: boolean;
   /** Delay every command by this many milliseconds. */
   latencyMs?: number;
+  /**
+   * Act as a build that updates itself. `null` means it is up to date; a
+   * version means that one is waiting.
+   */
+  update?: string | null;
 }
 
 export class MockBackend {
@@ -104,6 +115,11 @@ export class MockBackend {
   history: Omit<HistoryEntry, 'saved'>[] = [];
   usage: { startedAt: number; endedAt: number }[] = [];
   mediaCacheBytes = 48 * 1024 * 1024;
+  /** See {@link MockOptions.update}; `undefined` is a build without updates. */
+  update: string | null | undefined;
+  /** Make the next update check or install fail. */
+  failUpdates = false;
+  restarts = 0;
   readonly calls: { command: string; args: Record<string, unknown> }[] = [];
 
   private streams = new Map<string, Stream>();
@@ -114,6 +130,7 @@ export class MockBackend {
 
   constructor(options: MockOptions = {}) {
     this.latencyMs = options.latencyMs ?? 0;
+    this.update = options.update;
     if (options.seeded) this.seed();
   }
 
@@ -202,6 +219,7 @@ export class MockBackend {
       platform: 'mock',
       mobile: false,
       mediaCacheBytes: this.mediaCacheBytes,
+      updates: this.update !== undefined,
     }),
     providers: () => PROVIDERS,
     open_in_browser: ({ url }) => {
@@ -409,6 +427,30 @@ export class MockBackend {
     usage_stats: ({ days }) => sampleStats(days as number, this.screenTimeToday()),
     usage_today: () => this.screenTimeToday(),
 
+    update_check: (): UpdateInfo | null => {
+      if (this.update === undefined) fail({ kind: 'invalid', message: 'updates are off' });
+      if (this.failUpdates) fail({ kind: 'internal', message: 'could not check for the update' });
+      if (this.update === null) return null;
+      return {
+        version: this.update,
+        currentVersion: '0.1.0',
+        notes: '## What changed\n\n- TikTok feeds load again.\n- Faster start.',
+        date: '2026-12-01T10:00:00Z',
+      };
+    },
+    update_install: async () => {
+      if (this.failUpdates) fail({ kind: 'internal', message: 'could not install the update' });
+      const total = 24 * 1024 * 1024;
+      for (const downloaded of [total / 4, total / 2, total]) {
+        await emit(EVENTS.updateProgress, { downloaded, total } satisfies UpdateProgress);
+        await sleep(this.latencyMs);
+      }
+      return null;
+    },
+    app_restart: () => {
+      this.restarts += 1;
+      return null;
+    },
     data_wipe: () => {
       const settings = this.settings;
       Object.assign(this, new MockBackend());

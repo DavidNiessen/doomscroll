@@ -24,6 +24,7 @@ pub struct AppSettings {
     pub privacy: PrivacySettings,
     pub wellbeing: WellbeingSettings,
     pub media: MediaSettings,
+    pub updates: UpdateSettings,
     pub onboarding_completed: bool,
 }
 
@@ -187,6 +188,24 @@ impl Default for MediaSettings {
     }
 }
 
+/// Self-updates, in builds that can update themselves.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct UpdateSettings {
+    /// Look for a new version at start and twice a day. Each check asks
+    /// GitHub for the latest release, so it can be turned off.
+    pub check_automatically: bool,
+}
+
+impl Default for UpdateSettings {
+    fn default() -> Self {
+        Self {
+            check_automatically: true,
+        }
+    }
+}
+
 impl Database {
     pub fn settings(&self) -> Result<AppSettings> {
         Ok(self.get_json(KEY)?.unwrap_or_default())
@@ -219,6 +238,7 @@ mod tests {
                 .unwrap();
         assert_eq!(settings.theme, Theme::Light);
         assert!(!settings.playback.autoplay);
+        assert!(settings.updates.check_automatically);
         assert!((settings.playback.volume - 0.8).abs() < f32::EPSILON);
         assert!(settings.feed.dedupe_across_feeds);
     }

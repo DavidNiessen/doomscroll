@@ -22,6 +22,7 @@ import type { LibraryQuery } from './bindings/LibraryQuery';
 import type { NewFeed } from './bindings/NewFeed';
 import type { ProviderDescriptor } from './bindings/ProviderDescriptor';
 import type { ProviderId } from './bindings/ProviderId';
+import type { UpdateInfo } from './bindings/UpdateInfo';
 import type { UsageStats } from './bindings/UsageStats';
 import type { WatchReport } from './bindings/WatchReport';
 import { invoke } from './ipc';
@@ -117,9 +118,19 @@ export const api = {
   data: {
     wipe: () => invoke<null>('data_wipe'),
   },
+
+  updates: {
+    /** A newer version, or `null` when this one is the latest. */
+    check: () => invoke<UpdateInfo | null>('update_check'),
+    /** Installs what the last check found; reports `EVENTS.updateProgress`. */
+    install: () => invoke<null>('update_install'),
+    restart: () => invoke<null>('app_restart'),
+  },
 } as const;
 
 /** Events the backend emits. */
 export const EVENTS = {
   accountsChanged: 'accounts-changed',
+  /** An `UpdateProgress` while an update downloads. */
+  updateProgress: 'update-progress',
 } as const;

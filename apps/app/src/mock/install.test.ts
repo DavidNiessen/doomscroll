@@ -12,15 +12,20 @@ describe('mockOptionsFromUrl', () => {
     expect(mockOptionsFromUrl('?mock=fresh')).toEqual({ seeded: false });
   });
 
-  it('reads the latency', () => {
-    expect(mockOptionsFromUrl('?mockLatency=200')).toEqual({ seeded: true, latencyMs: 200 });
+  it('reads the latency and the update on offer', () => {
+    expect(mockOptionsFromUrl('?mockLatency=200&mockUpdate=0.2.0')).toEqual({
+      seeded: true,
+      latencyMs: 200,
+      update: '0.2.0',
+    });
+    expect(mockOptionsFromUrl('?mockUpdate=none')).toMatchObject({ update: null });
   });
 });
 
 describe('takeMockOptionsFromUrl', () => {
   it('takes the mock options out of the URL and keeps the route', () => {
-    window.history.replaceState(null, '', '/?mock=fresh&mockLatency=50&other=1#/settings?a=b');
-    expect(takeMockOptionsFromUrl()).toEqual({ seeded: false, latencyMs: 50 });
+    window.history.replaceState(null, '', '/?mock=fresh&mockUpdate=0.2.0&other=1#/settings?a=b');
+    expect(takeMockOptionsFromUrl()).toEqual({ seeded: false, update: '0.2.0' });
     expect(window.location.search).toBe('?other=1');
     expect(window.location.hash).toBe('#/settings?a=b');
   });

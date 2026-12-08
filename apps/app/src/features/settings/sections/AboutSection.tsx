@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Logo } from '@/components/ui/Logo';
+import { UpdatesGroup } from '@/features/updates/UpdatesGroup';
 import { api } from '@/lib/api';
 import { DOCS_URL, LICENSE_URL, NEW_ISSUE_URL, REPOSITORY_URL, WEBSITE_URL } from '@/lib/links';
 import { useAppInfo } from '@/lib/queries';
@@ -61,6 +62,7 @@ export function AboutSection() {
           <p className="text-fg-muted text-sm">{t('app.tagline')}</p>
         </div>
       </div>
+      {info.data?.updates && <UpdatesGroup version={info.data.version} />}
       <SettingsGroup>
         <ul className="py-1">
           <ExternalLink href={WEBSITE_URL} icon={<Globe />}>
