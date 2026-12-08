@@ -30,6 +30,7 @@ import type { UpdateProgress } from '@/lib/bindings/UpdateProgress';
 import type { UsageStats } from '@/lib/bindings/UsageStats';
 import type { WatchReport } from '@/lib/bindings/WatchReport';
 import { localDateKey } from '@/lib/dates';
+import { isOpenable } from '@/lib/links';
 
 import { hash, makeItem, PROVIDERS, random } from './data';
 
@@ -223,6 +224,13 @@ export class MockBackend {
     }),
     providers: () => PROVIDERS,
     open_in_browser: ({ url }) => {
+      const origins = PROVIDERS.map((provider) => provider.origin);
+      if (!isOpenable(url as string, origins)) {
+        fail({
+          kind: 'invalid',
+          message: 'only links to supported providers and to Doomscroll can be opened',
+        });
+      }
       window.open(url as string, '_blank', 'noopener');
       return null;
     },
