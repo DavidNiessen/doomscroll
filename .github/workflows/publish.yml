@@ -1,0 +1,48 @@
+# Offers a published release to installed apps: writes latest.json, which
+# they read to find an update, from the release's signed installers, with
+# its notes and date as published. Runs again when the notes are edited.
+name: Publish
+
+on:
+  release:
+    types: [published, edited]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  updater-manifest:
+    name: Offer the update
+    # Drafts are not offered; a published release that is edited is.
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download the signatures
+        id: signatures
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          count=$(jq '[.assets[] | select(.name | endswith(".sig"))] | length' release.json)
+          if [ "$count" -eq 0 ]; then
+            echo "::notice::$TAG has no update signatures, so it is not offered as an update."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.sig' --dir signatures
+          echo "found=true" >> "$GITHUB_OUTPUT"
+      - if: steps.signatures.outputs.found == 'true'
+        name: Write latest.json
+        run: node scripts/updater-manifest.ts release.json signatures latest.json
+      - if: steps.signatures.outputs.found == 'true'
+        name: Attach latest.json to the release
+        run: gh release upload "$TAG" latest.json --repo "$GITHUB_REPOSITORY" --clobber

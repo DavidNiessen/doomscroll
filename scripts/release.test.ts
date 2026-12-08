@@ -9,6 +9,7 @@ import {
   parseVersion,
   setCargoVersion,
   setPackageVersion,
+  tagProblem,
   VERSION_FILES,
 } from './release.ts';
 
@@ -59,5 +60,23 @@ describe('the version files', () => {
     const app = readFileSync(VERSION_FILES.app, 'utf8');
     const cargo = readFileSync(VERSION_FILES.cargo, 'utf8');
     assert.equal(cargoVersion(cargo), packageVersion(app));
+  });
+});
+
+describe('tagProblem', () => {
+  const app = '{ "version": "0.2.0" }';
+  const cargo = '[workspace.package]\nversion = "0.2.0"\n';
+
+  it('accepts the tag of the version', () => {
+    assert.equal(tagProblem('v0.2.0', app, cargo), null);
+  });
+
+  it('refuses another tag, or versions that disagree', () => {
+    assert.match(tagProblem('v0.3.0', app, cargo) ?? '', /does not match/);
+    assert.match(tagProblem('0.2.0', app, cargo) ?? '', /does not match/);
+    assert.match(
+      tagProblem('v0.2.0', app, cargo.replace('0.2.0', '0.1.0')) ?? '',
+      /Cargo\.toml at 0\.1\.0/,
+    );
   });
 });
