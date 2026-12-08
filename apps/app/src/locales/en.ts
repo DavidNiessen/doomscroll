@@ -198,6 +198,7 @@ export const en = {
     volume: 'Volume',
     holdForSpeed: 'Hold for 2×',
     unavailable: 'This video cannot be played.',
+    noPlayer: "{{provider}}'s player did not load.",
     expired: 'This video link expired.',
     reload: 'Reload',
     image: 'Image {{index}} of {{count}}',

@@ -27,6 +27,13 @@ fetch a fresh one.
 **This video cannot be played.** The provider will not play it here: it may be private,
 removed, blocked in your region, or (on YouTube) not allowed in embedded players.
 
+**YouTube's player did not load.** Doomscroll plays YouTube Shorts in a small page it serves
+itself on `127.0.0.1`, and that page did not answer within 15 seconds. Either YouTube's player
+script could not be downloaded, or something on your computer, such as a firewall or a security
+tool, keeps the app from serving the page. Choose **Try again**. If it keeps happening, look for
+`serving the YouTube embed page` in [the log](#checking-the-log): it names the address, which
+should open a page saying "Nothing to see here" in your browser.
+
 ## Signing in
 
 **The sign-in window does not close.** It closes once the provider sets its session cookies. If

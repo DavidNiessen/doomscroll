@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 /**
  * Stands in for `https://www.youtube.com/iframe_api`: a scripted player
  * that answers at once and leaves what it was told on the page, so tests
- * check the app's and the embed page's work, not YouTube's.
+ * check the app's and the embed page's work, not YouTube's. `$LOADED` is
+ * what it does once it has the video.
  */
 const FAKE_API = `
   window.YT = {
@@ -15,7 +16,7 @@ const FAKE_API = `
         element.dataset.videoId = options.videoId;
         element.dataset.host = options.host;
         element.dataset.mute = String(options.playerVars.mute);
-        setTimeout(() => options.events.onReady({ target: this }), 0);
+        setTimeout(() => $LOADED, 0);
       }
       playVideo() {
         document.body.dataset.state = 'playing';
@@ -37,14 +38,28 @@ const FAKE_API = `
   window.onYouTubeIframeAPIReady();
 `;
 
+const LOADED = {
+  // Ready to play.
+  fake: 'options.events.onReady({ target: this })',
+  // YouTube's "the owner does not allow embedding".
+  unplayable: 'options.events.onError({ data: 150 })',
+};
+
 /**
  * Answers every load of YouTube's player script on `page`, in every frame:
- * with the fake player, or as if YouTube were unreachable.
+ * with the fake player, one that will not play the video, or as if YouTube
+ * were unreachable.
  */
-export async function fakeYouTube(page: Page, api: 'fake' | 'unreachable' = 'fake'): Promise<void> {
+export async function fakeYouTube(
+  page: Page,
+  api: 'fake' | 'unplayable' | 'unreachable' = 'fake',
+): Promise<void> {
   await page.route('https://www.youtube.com/iframe_api', (route) =>
-    api === 'fake'
-      ? route.fulfill({ contentType: 'text/javascript', body: FAKE_API })
-      : route.abort('connectionrefused'),
+    api === 'unreachable'
+      ? route.abort('connectionrefused')
+      : route.fulfill({
+          contentType: 'text/javascript',
+          body: FAKE_API.replace('$LOADED', LOADED[api]),
+        }),
   );
 }
