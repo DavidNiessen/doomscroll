@@ -5,7 +5,8 @@
 //! survive filtering and de-duplication, so the UI always receives a full
 //! batch even when a provider returns many repeats or filtered items.
 
-use std::collections::HashSet;
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
 
 use parking_lot::Mutex;
 
@@ -27,17 +28,30 @@ pub trait SeenIndex: Send + Sync {
     fn has_seen(&self, key: &ItemKey) -> bool;
 }
 
-/// Items handed to any feed during this app session.
+/// Which feed each item was handed to during this app session.
 ///
 /// Used to avoid showing the same video in two columns at once, which
-/// happens easily when two columns show the same recommendation feed.
+/// happens easily when two columns show the same recommendation feed. An
+/// item stays with the feed that got it first, so that feed may show it
+/// again (after a refresh) while every other feed skips it.
 #[derive(Debug, Default)]
-pub struct SharedSeen(Mutex<HashSet<ItemKey>>);
+pub struct SharedSeen(Mutex<HashMap<ItemKey, FeedId>>);
 
 impl SharedSeen {
-    /// Marks `key` as delivered. Returns `false` if another feed got it first.
-    pub fn claim(&self, key: &ItemKey) -> bool {
-        self.0.lock().insert(key.clone())
+    /// Hands `key` to `feed`. Returns `false` if another feed has it.
+    pub fn claim(&self, key: &ItemKey, feed: FeedId) -> bool {
+        match self.0.lock().entry(key.clone()) {
+            Entry::Occupied(owner) => *owner.get() == feed,
+            Entry::Vacant(slot) => {
+                slot.insert(feed);
+                true
+            }
+        }
+    }
+
+    /// Returns the items of a feed that was removed to the pool.
+    pub fn release(&self, feed: FeedId) {
+        self.0.lock().retain(|_, owner| *owner != feed);
     }
 
     pub fn clear(&self) {
@@ -177,7 +191,10 @@ impl FeedStream {
                     filtered.push(reason);
                 } else if ctx.seen.is_some_and(|seen| seen.has_seen(&item.key)) {
                     filtered.push(FilterReason::AlreadySeen);
-                } else if ctx.shared.is_some_and(|shared| !shared.claim(&item.key)) {
+                } else if ctx
+                    .shared
+                    .is_some_and(|shared| !shared.claim(&item.key, self.config.id))
+                {
                     filtered.push(FilterReason::Duplicate);
                 } else {
                     items.push(item);
@@ -364,6 +381,34 @@ mod tests {
         assert_eq!(keys(&batch_a), ["1", "2"]);
         assert_eq!(keys(&batch_b), ["3"]);
         assert_eq!(batch_b.filtered, [FilterReason::Duplicate]);
+    }
+
+    #[tokio::test]
+    async fn a_feed_may_show_its_own_items_again_after_a_refresh() {
+        let shared = SharedSeen::default();
+        let session = guest_session(Arc::new(StaticHttp::default()));
+        let filters = FilterSet::default();
+        let provider =
+            ScriptedProvider::new(vec![page(&["1", "2"], None), page(&["1", "2"], None)]);
+        let mut feed = stream(FeedSource::ForYou);
+        let ctx = BatchContext {
+            shared: Some(&shared),
+            ..ctx(&filters, 10)
+        };
+        feed.next_batch(&provider, &session, ctx).await.unwrap();
+        feed.reset();
+        let again = feed.next_batch(&provider, &session, ctx).await.unwrap();
+        assert_eq!(keys(&again), ["1", "2"]);
+
+        // Once released, another feed may take them.
+        let other_provider = ScriptedProvider::new(vec![page(&["1"], None)]);
+        let mut other = stream(FeedSource::ForYou);
+        shared.release(feed.config().id);
+        let taken = other
+            .next_batch(&other_provider, &session, ctx)
+            .await
+            .unwrap();
+        assert_eq!(keys(&taken), ["1"]);
     }
 
     #[tokio::test]

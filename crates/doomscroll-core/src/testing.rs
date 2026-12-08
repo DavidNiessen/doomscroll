@@ -16,6 +16,8 @@ use crate::transport::{
     SessionIdentity,
 };
 
+pub use crate::model::fixtures::video_item;
+
 type Route = (String, Result<HttpResponse, ProviderError>);
 
 /// Answers requests whose URL contains a registered substring, in order.
