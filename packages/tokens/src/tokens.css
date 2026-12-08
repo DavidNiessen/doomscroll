@@ -1,0 +1,130 @@
+/*
+ * Doomscroll design tokens.
+ *
+ * Primitive values live in `--ds-*` custom properties. Themes swap semantic
+ * values via `data-theme` on the root element ("dark" is the default,
+ * "light" and "oled" are alternatives). Keep component styles on the
+ * semantic layer (see tailwind.css) so themes stay a single-file change.
+ */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --ds-bg: oklch(0.145 0.005 285);
+  --ds-bg-elevated: oklch(0.185 0.006 285);
+  --ds-surface: oklch(0.215 0.007 285);
+  --ds-surface-hover: oklch(0.25 0.008 285);
+  --ds-surface-active: oklch(0.285 0.009 285);
+  --ds-overlay: oklch(0 0 0 / 0.6);
+
+  /* Lines */
+  --ds-border: oklch(1 0 0 / 0.08);
+  --ds-border-strong: oklch(1 0 0 / 0.16);
+  --ds-ring: oklch(0.9 0.21 125);
+
+  /* Text */
+  --ds-fg: oklch(0.97 0.003 285);
+  --ds-fg-muted: oklch(0.72 0.01 285);
+  --ds-fg-subtle: oklch(0.56 0.012 285);
+  --ds-fg-on-accent: oklch(0.18 0.03 125);
+
+  /* Brand: "acid" lime, deliberately unlike any provider's brand colour */
+  --ds-accent: oklch(0.9 0.21 125);
+  --ds-accent-hover: oklch(0.94 0.19 125);
+  --ds-accent-muted: oklch(0.9 0.21 125 / 0.16);
+
+  /* Status */
+  --ds-danger: oklch(0.68 0.21 25);
+  --ds-danger-muted: oklch(0.68 0.21 25 / 0.16);
+  --ds-warning: oklch(0.82 0.16 80);
+  --ds-warning-muted: oklch(0.82 0.16 80 / 0.16);
+  --ds-success: oklch(0.78 0.17 150);
+  --ds-success-muted: oklch(0.78 0.17 150 / 0.16);
+
+  /* Provider tags: neutral hues used only for small labels, never logos */
+  --ds-provider-tiktok: oklch(0.8 0.12 195);
+  --ds-provider-instagram: oklch(0.75 0.15 340);
+  --ds-provider-youtube: oklch(0.72 0.17 30);
+
+  --ds-shadow-color: 0 0% 0%;
+}
+
+[data-theme='oled'] {
+  --ds-bg: oklch(0 0 0);
+  --ds-bg-elevated: oklch(0.12 0.004 285);
+  --ds-surface: oklch(0.16 0.005 285);
+  --ds-surface-hover: oklch(0.2 0.006 285);
+  --ds-surface-active: oklch(0.24 0.007 285);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --ds-bg: oklch(0.985 0.002 285);
+  --ds-bg-elevated: oklch(1 0 0);
+  --ds-surface: oklch(0.955 0.004 285);
+  --ds-surface-hover: oklch(0.925 0.005 285);
+  --ds-surface-active: oklch(0.895 0.006 285);
+  --ds-overlay: oklch(0.2 0.01 285 / 0.45);
+
+  --ds-border: oklch(0 0 0 / 0.08);
+  --ds-border-strong: oklch(0 0 0 / 0.16);
+  --ds-ring: oklch(0.55 0.16 130);
+
+  --ds-fg: oklch(0.2 0.01 285);
+  --ds-fg-muted: oklch(0.44 0.012 285);
+  --ds-fg-subtle: oklch(0.58 0.012 285);
+  --ds-fg-on-accent: oklch(0.18 0.03 125);
+
+  --ds-accent: oklch(0.86 0.2 125);
+  --ds-accent-hover: oklch(0.82 0.2 125);
+  --ds-accent-muted: oklch(0.55 0.16 130 / 0.14);
+
+  --ds-danger: oklch(0.56 0.21 25);
+  --ds-warning: oklch(0.62 0.15 70);
+  --ds-success: oklch(0.55 0.15 150);
+
+  --ds-provider-tiktok: oklch(0.55 0.11 200);
+  --ds-provider-instagram: oklch(0.55 0.17 345);
+  --ds-provider-youtube: oklch(0.55 0.18 30);
+
+  --ds-shadow-color: 285 10% 20%;
+}
+
+:root {
+  /* Typography */
+  --ds-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ds-font-display:
+    'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --ds-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Radii */
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 10px;
+  --ds-radius-lg: 14px;
+  --ds-radius-xl: 20px;
+  --ds-radius-full: 9999px;
+
+  /* Motion */
+  --ds-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ds-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ds-duration-fast: 120ms;
+  --ds-duration-base: 200ms;
+  --ds-duration-slow: 360ms;
+
+  /* Layout */
+  --ds-feed-min-width: 300px;
+  --ds-feed-max-width: 520px;
+  --ds-sidebar-width: 248px;
+  --ds-titlebar-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ds-duration-fast: 0ms;
+    --ds-duration-base: 0ms;
+    --ds-duration-slow: 0ms;
+  }
+}

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">Doomscroll</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d1d22"/>
+      <stop offset="1" stop-color="#0d0d10"/>
+    </linearGradient>
+    <linearGradient id="acid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3ff6b"/>
+      <stop offset="1" stop-color="#b6ec1f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <!-- Three feed columns; the centre one is mid-scroll -->
+  <rect x="196" y="236" width="176" height="440" rx="56" fill="#b6ec1f" fill-opacity="0.28"/>
+  <rect x="196" y="716" width="176" height="72" rx="36" fill="#b6ec1f" fill-opacity="0.16"/>
+  <rect x="424" y="180" width="176" height="96" rx="44" fill="#b6ec1f" fill-opacity="0.22"/>
+  <rect x="424" y="316" width="176" height="528" rx="56" fill="url(#acid)"/>
+  <path d="M484 520 L566 580 L484 640 Z" fill="#14170a"/>
+  <rect x="652" y="236" width="176" height="440" rx="56" fill="#b6ec1f" fill-opacity="0.28"/>
+  <rect x="652" y="716" width="176" height="72" rx="36" fill="#b6ec1f" fill-opacity="0.16"/>
+</svg>

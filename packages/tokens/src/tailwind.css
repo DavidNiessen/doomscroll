@@ -1,0 +1,44 @@
+/*
+ * Maps the semantic design tokens onto Tailwind v4 theme variables so that
+ * utilities like `bg-surface`, `text-fg-muted` or `rounded-lg` resolve to
+ * the active Doomscroll theme. Import after `tailwindcss` and `tokens.css`.
+ */
+@theme inline {
+  --color-bg: var(--ds-bg);
+  --color-bg-elevated: var(--ds-bg-elevated);
+  --color-surface: var(--ds-surface);
+  --color-surface-hover: var(--ds-surface-hover);
+  --color-surface-active: var(--ds-surface-active);
+  --color-overlay: var(--ds-overlay);
+  --color-border: var(--ds-border);
+  --color-border-strong: var(--ds-border-strong);
+  --color-ring: var(--ds-ring);
+  --color-fg: var(--ds-fg);
+  --color-fg-muted: var(--ds-fg-muted);
+  --color-fg-subtle: var(--ds-fg-subtle);
+  --color-fg-on-accent: var(--ds-fg-on-accent);
+  --color-accent: var(--ds-accent);
+  --color-accent-hover: var(--ds-accent-hover);
+  --color-accent-muted: var(--ds-accent-muted);
+  --color-danger: var(--ds-danger);
+  --color-danger-muted: var(--ds-danger-muted);
+  --color-warning: var(--ds-warning);
+  --color-warning-muted: var(--ds-warning-muted);
+  --color-success: var(--ds-success);
+  --color-success-muted: var(--ds-success-muted);
+  --color-provider-tiktok: var(--ds-provider-tiktok);
+  --color-provider-instagram: var(--ds-provider-instagram);
+  --color-provider-youtube: var(--ds-provider-youtube);
+
+  --font-sans: var(--ds-font-sans);
+  --font-display: var(--ds-font-display);
+  --font-mono: var(--ds-font-mono);
+
+  --radius-sm: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --radius-xl: var(--ds-radius-xl);
+
+  --ease-out: var(--ds-ease-out);
+  --ease-in-out: var(--ds-ease-in-out);
+}
