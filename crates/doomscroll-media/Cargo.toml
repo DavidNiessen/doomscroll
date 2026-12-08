@@ -1,0 +1,33 @@
+[package]
+name = "doomscroll-media"
+description = "Media proxy with range streaming, a block disk cache and prefetching."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+doomscroll-core = { path = "../doomscroll-core" }
+doomscroll-net = { path = "../doomscroll-net" }
+hex = "0.4"
+http = "1"
+lru = "0.16"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "sync", "rt", "time"] }
+tracing = "0.1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+wiremock = "0.6"
+
+[lints]
+workspace = true
