@@ -3,13 +3,19 @@
  * are not here; feeds are streams with backend-side cursors (see
  * `features/feed/store.ts`).
  */
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { listen } from '@tauri-apps/api/event';
 import { useEffect } from 'react';
 
 import { api, EVENTS } from './api';
 import type { AppSettings } from './bindings/AppSettings';
-import type { LibraryQuery } from './bindings/LibraryQuery';
+import type { CollectionId } from './bindings/CollectionId';
 
 export const keys = {
   appInfo: ['appInfo'] as const,
@@ -19,13 +25,56 @@ export const keys = {
   settings: ['settings'] as const,
   filters: ['filters'] as const,
   collections: ['collections'] as const,
-  library: (query: LibraryQuery) => ['library', query] as const,
+  library: (filter: LibraryFilter) => ['library', filter] as const,
   libraryAll: ['library'] as const,
-  history: (query: LibraryQuery) => ['history', query] as const,
+  history: (search: string) => ['history', search] as const,
   historyAll: ['history'] as const,
   stats: (days: number) => ['stats', days] as const,
   today: ['today'] as const,
 };
+
+/** Entries per page in the library and history. */
+export const PAGE_SIZE = 60;
+
+export interface LibraryFilter {
+  search: string;
+  collectionId: CollectionId | null;
+}
+
+function nextOffset(last: readonly unknown[], pages: readonly unknown[][]): number | undefined {
+  return last.length < PAGE_SIZE ? undefined : pages.length * PAGE_SIZE;
+}
+
+/** Saved items, newest first, a page at a time. */
+export function libraryQuery(filter: LibraryFilter) {
+  return infiniteQueryOptions({
+    queryKey: keys.library(filter),
+    queryFn: ({ pageParam }) =>
+      api.library.list({
+        ...(filter.search.trim() ? { search: filter.search.trim() } : {}),
+        ...(filter.collectionId ? { collectionId: filter.collectionId } : {}),
+        limit: PAGE_SIZE,
+        offset: pageParam,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: nextOffset,
+  });
+}
+
+/** Watch history, newest first, a page at a time. */
+export function historyQuery(search: string) {
+  return infiniteQueryOptions({
+    queryKey: keys.history(search),
+    queryFn: ({ pageParam }) =>
+      api.history.list({
+        ...(search.trim() ? { search: search.trim() } : {}),
+        limit: PAGE_SIZE,
+        offset: pageParam,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: nextOffset,
+  });
+}
 
 export const providersQuery = queryOptions({
   queryKey: keys.providers,

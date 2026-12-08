@@ -57,13 +57,22 @@ export function relativeTime(timestamp: number, now = Date.now()): string {
   return format.format(0, 'second');
 }
 
-/** A calendar day, e.g. "Mon, 7 Dec". */
-export function day(timestamp: number): string {
+/** A calendar day, e.g. "Mon, 7 Dec"; with the year if it is not this year. */
+export function day(timestamp: number, now = Date.now()): string {
+  const sameYear = new Date(timestamp).getFullYear() === new Date(now).getFullYear();
   return new Intl.DateTimeFormat(locale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
   }).format(timestamp);
+}
+
+/** A time of day, e.g. "14:05" or "2:05 PM". */
+export function time(timestamp: number): string {
+  return new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' }).format(
+    timestamp,
+  );
 }
 
 /** Bytes as "1.5 GB". */

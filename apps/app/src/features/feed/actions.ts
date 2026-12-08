@@ -8,6 +8,7 @@ import type { FeedItem } from '@/lib/bindings/FeedItem';
 import type { FilterRuleKind } from '@/lib/bindings/FilterRuleKind';
 import { toIpcError } from '@/lib/ipc';
 import { keys } from '@/lib/queries';
+import { useSaved } from '@/stores/saved';
 import { toast } from '@/stores/toasts';
 
 import { useFeeds } from './store';
@@ -23,20 +24,24 @@ export function useItemActions() {
   const invalidateLibrary = useCallback(() => {
     void client.invalidateQueries({ queryKey: keys.libraryAll });
     void client.invalidateQueries({ queryKey: keys.collections });
+    void client.invalidateQueries({ queryKey: keys.historyAll });
   }, [client]);
 
   /** Saves or unsaves, rolling the UI back if the backend refuses. */
   const persistSaved = useCallback(
     async (item: FeedItem, saved: boolean): Promise<boolean> => {
-      const { markSaved } = useFeeds.getState();
-      markSaved(item.key, saved);
+      const mark = (value: boolean) => {
+        useFeeds.getState().markSaved(item.key, value);
+        useSaved.getState().set(item.key, value);
+      };
+      mark(saved);
       try {
         if (saved) await api.library.save(item.key);
         else await api.library.unsave(item.key);
         invalidateLibrary();
         return true;
       } catch (error) {
-        markSaved(item.key, !saved);
+        mark(!saved);
         reportFailure(error);
         return false;
       }
@@ -45,9 +50,9 @@ export function useItemActions() {
   );
 
   const setSaved = useCallback(
-    async (item: FeedItem, saved: boolean) => {
+    async (item: FeedItem, saved: boolean): Promise<boolean> => {
       const done = await persistSaved(item, saved);
-      if (!done || !saved) return;
+      if (!done || !saved) return done;
       toast({
         message: t('item.savedToast'),
         action: {
@@ -57,6 +62,7 @@ export function useItemActions() {
           },
         },
       });
+      return true;
     },
     [persistSaved, t],
   );
