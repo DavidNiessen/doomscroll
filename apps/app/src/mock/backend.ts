@@ -7,6 +7,7 @@
  * network error, `#empty` has no items and `#slow` answers after a delay.
  */
 import { DEFAULT_COLLECTION } from '@/features/library/collections';
+import { localDateKey } from '@/features/stats/axis';
 import type { Account } from '@/lib/bindings/Account';
 import type { AppSettings } from '@/lib/bindings/AppSettings';
 import type { Board } from '@/lib/bindings/Board';
@@ -405,14 +406,8 @@ export class MockBackend {
       this.usage.push({ startedAt: startedAt as number, endedAt: endedAt as number });
       return null;
     },
-    usage_stats: ({ days }) => sampleStats(days as number),
-    usage_today: () => {
-      const start = new Date();
-      start.setHours(0, 0, 0, 0);
-      return this.usage
-        .filter((u) => u.endedAt >= start.getTime())
-        .reduce((sum, u) => sum + (u.endedAt - Math.max(u.startedAt, start.getTime())), 0);
-    },
+    usage_stats: ({ days }) => sampleStats(days as number, this.screenTimeToday()),
+    usage_today: () => this.screenTimeToday(),
 
     data_wipe: () => {
       const settings = this.settings;
@@ -421,6 +416,15 @@ export class MockBackend {
       return null;
     },
   };
+
+  /** Usage recorded since local midnight. */
+  private screenTimeToday(): number {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    return this.usage
+      .filter((u) => u.endedAt >= start.getTime())
+      .reduce((sum, u) => sum + (u.endedAt - Math.max(u.startedAt, start.getTime())), 0);
+  }
 
   private board(id: string): Board {
     return this.boards.find((b) => b.id === id) ?? fail({ kind: 'notFound', what: 'board' });
@@ -687,15 +691,17 @@ function page<T>(entries: T[], query: LibraryQuery): T[] {
 /** How the sample watch time splits across TikTok, YouTube and Instagram. */
 const SHARES = [0.5, 0.35, 0.15] as const;
 
-export function sampleStats(days: number): UsageStats {
+/** Made-up statistics for earlier days; today is what was really recorded. */
+export function sampleStats(days: number, todayMs: number): UsageStats {
   const next = random(hash(`stats:${days}`));
   const today = new Date();
   const list = Array.from({ length: days }, (_, i) => {
     const date = new Date(today);
     date.setDate(today.getDate() - (days - 1 - i));
-    const screenTimeMs = Math.floor(next() * 90 * 60_000);
+    const sample = Math.floor(next() * 90 * 60_000);
+    const screenTimeMs = i === days - 1 ? todayMs : sample;
     return {
-      date: date.toISOString().slice(0, 10),
+      date: localDateKey(date),
       screenTimeMs,
       watchMs: Math.floor(screenTimeMs * 0.8),
       items: Math.floor(screenTimeMs / 25_000),
