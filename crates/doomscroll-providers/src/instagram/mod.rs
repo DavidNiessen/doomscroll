@@ -85,6 +85,7 @@ impl Instagram {
     }
 
     async fn send(&self, session: &Session, request: HttpRequest) -> Result<Value, ProviderError> {
+        let endpoint = request.url.path().to_owned();
         let response = session
             .bridge()?
             .fetch(BridgeRequest {
@@ -92,6 +93,17 @@ impl Instagram {
                 prepare: Some(PREPARE_SCRIPT.to_owned()),
             })
             .await?;
+        // Several different answers end up as the same error (a 429 and a
+        // "please wait" message are both rate limits), so the log keeps
+        // what Instagram actually said.
+        if let Some(reply) = parse::failure(response.status, &response.body) {
+            tracing::warn!(
+                status = response.status,
+                %endpoint,
+                %reply,
+                "Instagram did not accept a request"
+            );
+        }
         if matches!(response.status, 400 | 401 | 403) && response.body.contains("login_required") {
             return Err(ProviderError::SessionExpired);
         }
