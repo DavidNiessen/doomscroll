@@ -20,8 +20,8 @@ import { applyStoredTheme } from './features/theme/theme';
 async function connectBackend(): Promise<void> {
   if ('__TAURI_INTERNALS__' in window) return;
   if (import.meta.env.DEV || import.meta.env.VITE_MOCK_BACKEND === 'true') {
-    const { installMockBackend, mockOptionsFromUrl } = await import('./mock/install');
-    installMockBackend(mockOptionsFromUrl());
+    const { installMockBackend, takeMockOptionsFromUrl } = await import('./mock/install');
+    installMockBackend(takeMockOptionsFromUrl());
   }
 }
 

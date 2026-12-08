@@ -32,6 +32,25 @@ export function uninstallMockBackend(): void {
   delete window.__DOOMSCROLL_MOCK__;
 }
 
+/** The query parameters that configure the mock backend. */
+const MOCK_PARAMS = ['mock', 'mockLatency'] as const;
+
+/**
+ * Reads the mock options from the page URL, then takes them out of it.
+ * The hash router adds the page's own query to the search of every route,
+ * so left in place `?mock=fresh` would also show up as a search parameter
+ * of, say, `#/settings?section=about`.
+ */
+export function takeMockOptionsFromUrl(): MockOptions {
+  const options = mockOptionsFromUrl();
+  const url = new URL(window.location.href);
+  for (const param of MOCK_PARAMS) url.searchParams.delete(param);
+  if (url.href !== window.location.href) {
+    window.history.replaceState(window.history.state, '', url);
+  }
+  return options;
+}
+
 /** Options from the page URL, so tests can pick a starting state. */
 export function mockOptionsFromUrl(search = window.location.search): MockOptions {
   const params = new URLSearchParams(search);
