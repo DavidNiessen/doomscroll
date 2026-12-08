@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { fakeYouTube } from './youtube';
+
 /**
  * The embed page (embed/index.html), framed by a stand-in for the app on
  * another origin, with a scripted fake of YouTube's IFrame Player API in
@@ -20,33 +22,6 @@ function embedUrl(query: string): string {
   return url.href;
 }
 
-/** Stands in for `https://www.youtube.com/iframe_api`. */
-const FAKE_API = `
-  window.YT = {
-    Player: class {
-      constructor(element, options) {
-        this.options = options;
-        this.time = 0;
-        window.fakePlayer = this;
-        element.dataset.videoId = options.videoId;
-        element.dataset.host = options.host;
-        element.dataset.mute = String(options.playerVars.mute);
-        setTimeout(() => options.events.onReady({ target: this }), 0);
-      }
-      playVideo() { this.options.events.onStateChange({ data: 1 }); }
-      pauseVideo() { this.options.events.onStateChange({ data: 2 }); }
-      seekTo(seconds) { this.time = seconds; }
-      mute() { document.body.dataset.muted = 'true'; }
-      unMute() { document.body.dataset.muted = 'false'; }
-      setVolume(volume) { document.body.dataset.volume = String(volume); }
-      setPlaybackRate(rate) { document.body.dataset.rate = String(rate); }
-      getCurrentTime() { return this.time; }
-      getDuration() { return 30; }
-    },
-  };
-  window.onYouTubeIframeAPIReady();
-`;
-
 interface AppWindow {
   received: { origin: string; message: unknown }[];
   send: (message: object) => void;
@@ -58,11 +33,7 @@ interface AppWindow {
  * of the page, so the stand-in app has a real, local origin of its own.
  */
 async function openEmbed(page: Page, query: string, api: 'fake' | 'unreachable' = 'fake') {
-  await page.route('https://www.youtube.com/iframe_api', (route) =>
-    api === 'fake'
-      ? route.fulfill({ contentType: 'text/javascript', body: FAKE_API })
-      : route.abort('connectionrefused'),
-  );
+  await fakeYouTube(page, api);
   await page.goto('/embed/');
   const src = embedUrl(query);
   await page.evaluate((src) => {

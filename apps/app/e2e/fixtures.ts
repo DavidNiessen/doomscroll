@@ -44,3 +44,38 @@ export async function feedsOnScreen(page: Page): Promise<number> {
   );
   return shown.filter(Boolean).length;
 }
+
+/**
+ * Builds a new board of `provider`'s hashtag feeds through the UI, one per
+ * tag; see the mock backend for the tags that behave on purpose.
+ */
+export async function boardOf(
+  page: Page,
+  provider: 'TikTok' | 'YouTube' | 'Instagram',
+  tags: string[],
+): Promise<void> {
+  await open(page);
+  await page
+    .getByRole('button', { name: /Everything/ })
+    .first()
+    .click();
+  await page.getByRole('menuitem', { name: 'New board' }).click();
+  const create = page.getByRole('dialog', { name: 'New board' });
+  await create.getByLabel('Board name').fill('Testing');
+  await create.getByRole('button', { name: 'Create' }).click();
+
+  // A new board goes straight on to its first feed.
+  const dialog = page.getByRole('dialog', { name: 'Add a feed' });
+  await expect(dialog).toBeVisible();
+  for (const tag of tags) {
+    if (!(await dialog.isVisible())) {
+      await page.getByRole('button', { name: 'Add feed', exact: true }).click();
+    }
+    await dialog.getByRole('radio', { name: new RegExp(provider) }).click();
+    await dialog.getByRole('radio', { name: 'Hashtag' }).click();
+    await dialog.getByRole('textbox', { name: 'Hashtag' }).fill(tag);
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+  await expect(feeds(page)).toHaveCount(tags.length);
+}
