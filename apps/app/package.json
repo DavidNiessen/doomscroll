@@ -35,6 +35,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@doomscroll/tokens": "workspace:*",
     "@doomscroll/tsconfig": "workspace:*",
     "@playwright/test": "^1.65.2",
