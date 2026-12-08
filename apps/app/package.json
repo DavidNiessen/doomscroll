@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "screenshots": "node scripts/screenshots.ts",
     "tauri": "tauri"
   },
   "dependencies": {
