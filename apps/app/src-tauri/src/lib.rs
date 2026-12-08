@@ -3,6 +3,7 @@
 pub mod backend;
 pub mod bridge;
 mod commands;
+pub mod embed;
 pub mod error;
 mod present;
 pub mod sessions;
@@ -58,6 +59,9 @@ pub fn run() {
         .setup(|app| {
             let backend = open_backend(app.handle())?;
             app.manage(backend);
+            let embed = embed::EmbedServer::start(embed::source(app.handle()))?;
+            tracing::info!(url = %embed.page_url(), "serving the YouTube embed page");
+            app.manage(embed);
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(error) = handle.state::<Backend>().prune_history().await {
@@ -70,6 +74,7 @@ pub fn run() {
             commands::app_info,
             commands::providers,
             commands::open_in_browser,
+            commands::embed_page_url,
             commands::boards_list,
             commands::board_create,
             commands::board_update,

@@ -144,6 +144,8 @@ export function makeItem(
   const id = `${seed.toString(36)}${index}`;
   const views = Math.floor(next() ** 3 * 4_000_000) + 120;
   const carousel = provider === 'instagram' && index % 5 === 3;
+  // YouTube's `#embed` plays through the embed page, as real Shorts do.
+  const embedded = provider === 'youtube' && source.kind === 'hashtag' && source.tag === 'embed';
   return {
     key: `${provider}:${id}`,
     provider,
@@ -167,27 +169,29 @@ export function makeItem(
     },
     createdAt: Date.UTC(2026, 10, 1) + Math.floor(next() * 30 * 86_400_000),
     durationMs: 6000,
-    media: carousel
-      ? {
-          kind: 'images',
-          images: [0, 1, 2].map((offset) => ({
-            url: POSTERS[(clip + offset) % POSTERS.length] ?? poster1,
-            width: 270,
-            height: 480,
-          })),
-        }
-      : {
-          kind: 'video',
-          variants: [
-            {
-              url: CLIPS[clip] ?? clip1,
-              width: 540,
-              height: 960,
-              bitrate: 400_000,
-              codec: 'h264',
-            },
-          ],
-        },
+    media: embedded
+      ? { kind: 'embed', videoId: `${id}${'x'.repeat(11)}`.slice(0, 11) }
+      : carousel
+        ? {
+            kind: 'images',
+            images: [0, 1, 2].map((offset) => ({
+              url: POSTERS[(clip + offset) % POSTERS.length] ?? poster1,
+              width: 270,
+              height: 480,
+            })),
+          }
+        : {
+            kind: 'video',
+            variants: [
+              {
+                url: CLIPS[clip] ?? clip1,
+                width: 540,
+                height: 960,
+                bitrate: 400_000,
+                codec: 'h264',
+              },
+            ],
+          },
     thumbnail: { url: POSTERS[clip] ?? poster1, width: 270, height: 480 },
     aspectRatio: 9 / 16,
     sponsored: index > 0 && index % sponsoredEvery === 0,

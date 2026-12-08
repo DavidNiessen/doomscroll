@@ -7,16 +7,27 @@ import {
 } from '@doomscroll/embed-protocol';
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react';
 
-import { EMBED_ORIGIN, EMBED_URL } from './embed';
+import { type EmbedPage, useEmbedPage } from './embed';
 import { INITIAL_PLAYBACK, type MediaProps, type PlaybackState } from './types';
 
 /**
- * A YouTube Short, played through our embed page. The page hides
- * YouTube's own controls; this component drives it with messages and the
- * overlay above it provides the controls. The iframe never receives
- * pointer events.
+ * A YouTube Short, played through the embed page the app serves itself
+ * (see `src-tauri/src/embed.rs`). The page hides YouTube's own controls;
+ * this component drives it with messages and the overlay above it
+ * provides the controls. The iframe never receives pointer events.
  */
-export function EmbedMedia({
+export function EmbedMedia(props: MediaProps) {
+  const { media } = props.item;
+  const videoId = media.kind === 'embed' ? media.videoId : '';
+  const page = useEmbedPage().data;
+  if (!page || !isVideoId(videoId)) return null;
+  // A page on a new address starts over.
+  return <EmbedFrame key={page.url} page={page} videoId={videoId} {...props} />;
+}
+
+function EmbedFrame({
+  page,
+  videoId,
   item,
   shouldPlay,
   muted,
@@ -26,8 +37,7 @@ export function EmbedMedia({
   onState,
   onEnded,
   handleRef,
-}: MediaProps) {
-  const videoId = item.media.kind === 'embed' ? item.media.videoId : '';
+}: MediaProps & { page: EmbedPage; videoId: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -38,14 +48,10 @@ export function EmbedMedia({
     onState(state.current);
   };
 
-  const send = (command: EmbedCommand) => {
-    frame.current?.contentWindow?.postMessage(wrap(command), EMBED_ORIGIN);
-  };
-
   useImperativeHandle(handleRef, () => ({
     time: () => state.current.current,
     seek: (seconds) => {
-      send({ type: 'seek', seconds: Math.max(0, seconds) });
+      post(frame.current, page, { type: 'seek', seconds: Math.max(0, seconds) });
       report({ current: seconds, ended: false });
     },
     retry: () => {
@@ -56,7 +62,7 @@ export function EmbedMedia({
   }));
 
   const onMessage = useEffectEvent((event: MessageEvent) => {
-    if (event.origin !== EMBED_ORIGIN || event.source !== frame.current?.contentWindow) return;
+    if (event.origin !== page.origin || event.source !== frame.current?.contentWindow) return;
     const message = parseEvent(event.data);
     if (!message) return;
     switch (message.type) {
@@ -94,21 +100,20 @@ export function EmbedMedia({
   // Replay the full desired state whenever it changes or the page is (re)loaded.
   useEffect(() => {
     if (!ready) return;
-    send({ type: 'mute', muted });
-    send({ type: 'volume', volume });
-    send({ type: 'rate', rate });
-    send({ type: 'loop', loop });
-    send({ type: shouldPlay ? 'play' : 'pause' });
-  }, [ready, shouldPlay, muted, volume, rate, loop]);
-
-  if (!isVideoId(videoId)) return null;
+    const target = frame.current;
+    post(target, page, { type: 'mute', muted });
+    post(target, page, { type: 'volume', volume });
+    post(target, page, { type: 'rate', rate });
+    post(target, page, { type: 'loop', loop });
+    post(target, page, { type: shouldPlay ? 'play' : 'pause' });
+  }, [ready, page, shouldPlay, muted, volume, rate, loop]);
 
   return (
     <iframe
       key={attempt}
       ref={frame}
       title={item.caption || item.author.displayName}
-      src={embedUrl(EMBED_URL, { videoId, muted: true })}
+      src={embedUrl(page.url, { videoId, muted: true })}
       className="pointer-events-none absolute inset-0 size-full border-0"
       allow="autoplay; encrypted-media"
       referrerPolicy="strict-origin-when-cross-origin"
@@ -116,8 +121,13 @@ export function EmbedMedia({
       tabIndex={-1}
       onLoad={() => {
         // The page may have become ready before it could know we listen.
-        send({ type: 'hello' });
+        post(frame.current, page, { type: 'hello' });
       }}
     />
   );
+}
+
+/** Sends `command` to the embed page in `frame`, and to no other. */
+function post(frame: HTMLIFrameElement | null, page: EmbedPage, command: EmbedCommand): void {
+  frame?.contentWindow?.postMessage(wrap(command), page.origin);
 }

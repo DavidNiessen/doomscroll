@@ -16,6 +16,7 @@ use ts_rs::TS;
 use url::Url;
 
 use crate::backend::{Backend, FeedBatch, WatchReport};
+use crate::embed::EmbedServer;
 use crate::error::{CommandError, CommandResult};
 
 type BackendState<'a> = State<'a, Backend>;
@@ -47,6 +48,13 @@ pub fn app_info<R: Runtime>(app: AppHandle<R>, backend: BackendState<'_>) -> App
         media_cache_bytes: backend.media().cache_size(),
         updates: crate::updates::supported(crate::updates::configured_pubkey(app.config())),
     }
+}
+
+/// Where the YouTube embed page is served; see [`crate::embed`]. It can
+/// change while the app runs, if the system takes the port away.
+#[tauri::command]
+pub fn embed_page_url(server: State<'_, EmbedServer>) -> String {
+    server.page_url().into()
 }
 
 #[tauri::command]

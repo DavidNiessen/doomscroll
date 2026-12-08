@@ -19,6 +19,7 @@ import type { CollectionId } from './bindings/CollectionId';
 
 export const keys = {
   appInfo: ['appInfo'] as const,
+  embedPage: ['embedPage'] as const,
   providers: ['providers'] as const,
   boards: ['boards'] as const,
   accounts: ['accounts'] as const,
