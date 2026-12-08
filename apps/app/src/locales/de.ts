@@ -6,6 +6,14 @@ export const de: Translation = {
     tagline: 'Alle Feeds. Ein Bildschirm.',
     loading: 'Wird geladen …',
   },
+  demo: {
+    label: 'Über diese Demo',
+    short: 'Demo mit Beispielvideos',
+    title: 'Du probierst Doomscroll mit Beispielvideos aus.',
+    text: 'Beim Neuladen wird alles zurückgesetzt. Hol dir die App für deine echten Feeds.',
+    download: 'App holen',
+    close: 'Schließen',
+  },
   common: {
     cancel: 'Abbrechen',
     save: 'Speichern',

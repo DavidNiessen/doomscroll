@@ -8,6 +8,14 @@ export const en = {
     tagline: 'All your feeds. One screen.',
     loading: 'Loading…',
   },
+  demo: {
+    label: 'About this demo',
+    short: 'Demo with sample videos',
+    title: 'You are trying Doomscroll with sample videos.',
+    text: 'Everything resets when you reload. Get the app for your real feeds.',
+    download: 'Get the app',
+    close: 'Close',
+  },
   common: {
     cancel: 'Cancel',
     save: 'Save',
