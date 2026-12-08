@@ -1,6 +1,7 @@
 import { Outlet } from '@tanstack/react-router';
 
 import { useShortcuts } from '@/features/shortcuts/useShortcuts';
+import { WellbeingNudges } from '@/features/wellbeing/WellbeingNudges';
 
 import { Dialogs } from './Dialogs';
 import { Sidebar } from './Sidebar';
@@ -17,6 +18,7 @@ export function Shell() {
       </main>
       <TabBar />
       <Dialogs />
+      <WellbeingNudges />
     </div>
   );
 }

@@ -30,6 +30,17 @@
     outline-offset: 2px;
   }
 
+  /* Past the daily limit, if the user asked for it (wellbeing settings). */
+  html.ds-grayscale {
+    filter: grayscale(1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      transition: filter 1.5s ease;
+    }
+  }
+
   ::selection {
     background: var(--ds-accent-muted);
   }

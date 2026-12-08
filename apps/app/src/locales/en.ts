@@ -289,6 +289,8 @@ export const en = {
       videos: 'Videos',
       share: 'Share',
     },
+    breakStarted: 'Videos are paused until you play one again.',
+    changeReminders: 'Change reminders',
   },
   settings: {
     title: 'Settings',
