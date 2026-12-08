@@ -319,6 +319,7 @@ pub fn parse_item(item: &Value) -> Result<FeedItem, ProviderError> {
 /// The challenge (hashtag) id from `/api/challenge/detail/`.
 pub fn challenge_id(response: &Value) -> Result<String, ProviderError> {
     check_status(response)?;
+    refused_without(response, "challengeInfo", "hashtag")?;
     response
         .pointer("/challengeInfo/challenge/id")
         .and_then(|v| {
@@ -332,17 +333,44 @@ pub fn challenge_id(response: &Value) -> Result<String, ProviderError> {
         })
 }
 
+/// A lookup TikTok refused: it answers with an empty envelope instead of a
+/// challenge page. Telling the user the hashtag or creator does not exist
+/// would send them looking for a typo.
+fn refusal(what: &str) -> ProviderError {
+    ProviderError::Challenge {
+        message: format!("TikTok did not look up the {what} for this request"),
+    }
+}
+
+/// A lookup answered without its `section` at all was refused; only an
+/// answer that has the section but nobody in it means "not found".
+fn refused_without(response: &Value, section: &str, what: &str) -> Result<(), ProviderError> {
+    if response.get(section).is_some() {
+        Ok(())
+    } else {
+        Err(refusal(what))
+    }
+}
+
 /// The `secUid` of a user from `/api/user/detail/`.
+///
+/// A creator that does not exist comes with a status code (see
+/// [`check_status`]). A refused lookup comes without one, but with an empty
+/// `user`: `{"userInfo":{"shareMeta":{},"stats":{},"user":{}}}`.
 pub fn sec_uid(response: &Value) -> Result<String, ProviderError> {
     check_status(response)?;
-    response
-        .pointer("/userInfo/user/secUid")
+    let Some(user) = response
+        .pointer("/userInfo/user")
+        .and_then(Value::as_object)
+        .filter(|user| !user.is_empty())
+    else {
+        return Err(refusal("creator"));
+    };
+    user.get("secUid")
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
-        .ok_or_else(|| ProviderError::NotFound {
-            what: "creator".into(),
-        })
+        .ok_or_else(|| ProviderError::parse("TikTok described the creator without a secUid"))
 }
 
 #[cfg(test)]
@@ -371,6 +399,56 @@ mod tests {
             item_page(&json!({ "status_code": 0 })),
             Err(ProviderError::Challenge { .. })
         ));
+    }
+
+    #[test]
+    fn a_lookup_without_an_answer_is_a_refusal_not_a_missing_creator() {
+        assert!(matches!(
+            sec_uid(&json!({ "statusCode": 0 })),
+            Err(ProviderError::Challenge { .. })
+        ));
+        assert!(matches!(
+            challenge_id(&json!({ "statusCode": 0, "extra": {} })),
+            Err(ProviderError::Challenge { .. })
+        ));
+    }
+
+    #[test]
+    fn a_creator_lookup_with_an_empty_user_is_a_refusal() {
+        // What TikTok answered a signed-out lookup of @tiktok it refused.
+        let refused = json!({ "userInfo": { "shareMeta": {}, "stats": {}, "user": {} } });
+        assert!(matches!(
+            sec_uid(&refused),
+            Err(ProviderError::Challenge { .. })
+        ));
+        assert!(matches!(
+            sec_uid(&json!({ "statusCode": 0, "userInfo": {} })),
+            Err(ProviderError::Challenge { .. })
+        ));
+    }
+
+    #[test]
+    fn a_creator_described_without_its_id_is_a_change_on_tiktoks_side() {
+        assert!(matches!(
+            sec_uid(&json!({ "userInfo": { "user": { "uniqueId": "tiktok" } } })),
+            Err(ProviderError::Parse { .. })
+        ));
+    }
+
+    #[test]
+    fn a_lookup_that_finds_nobody_is_not_found() {
+        assert!(matches!(
+            sec_uid(&json!({ "statusCode": 10221, "statusMsg": "user not exist" })),
+            Err(ProviderError::NotFound { .. })
+        ));
+        assert!(matches!(
+            challenge_id(&json!({ "statusCode": 0, "challengeInfo": {} })),
+            Err(ProviderError::NotFound { .. })
+        ));
+        assert_eq!(
+            sec_uid(&json!({ "userInfo": { "user": { "secUid": "MS4w" } } })).unwrap(),
+            "MS4w"
+        );
     }
 
     #[test]
