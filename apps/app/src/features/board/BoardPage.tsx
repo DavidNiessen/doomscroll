@@ -155,6 +155,8 @@ export function BoardPage({ boardId }: { boardId: string }) {
   const setSolo = useUi((state) => state.setSolo);
   const focusedFeedId = usePlayer((state) => state.focusedFeedId);
   const focus = usePlayer((state) => state.focus);
+  const audioLockId = usePlayer((state) => state.audioLockId);
+  const lockAudio = usePlayer((state) => state.lockAudio);
   const paused = usePlayer((state) => state.paused);
   const togglePaused = usePlayer((state) => state.togglePaused);
   const muted = usePlayer((state) => state.muted);
@@ -179,10 +181,15 @@ export function BoardPage({ boardId }: { boardId: string }) {
     if (soloFeedId && !solo) setSolo(null);
   }, [soloFeedId, solo, setSolo]);
 
-  // Audio focus starts on the first feed of a board.
+  // The focus starts on the first feed of a board.
   useEffect(() => {
     if (!feeds.some((feed) => feed.id === focusedFeedId)) focus(feeds[0]?.id ?? null);
   }, [feeds, focusedFeedId, focus]);
+
+  // A sound lock ends with its feed (removed, or on another board).
+  useEffect(() => {
+    if (audioLockId && !feeds.some((feed) => feed.id === audioLockId)) lockAudio(null);
+  }, [feeds, audioLockId, lockAudio]);
 
   const compact = size.width > 0 && window.innerWidth < COMPACT_BELOW;
   const layout = layoutColumns({

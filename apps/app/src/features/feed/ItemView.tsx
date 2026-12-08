@@ -32,7 +32,7 @@ import type { FeedItem } from '@/lib/bindings/FeedItem';
 import { compactNumber, relativeTime } from '@/lib/format';
 import { providerName } from '@/lib/labels';
 import { settingsQuery } from '@/lib/queries';
-import { usePlayer } from '@/stores/player';
+import { audioFeedId, usePlayer } from '@/stores/player';
 
 import { useItemActions } from './actions';
 
@@ -59,8 +59,6 @@ export interface ItemViewProps {
   mounted: boolean;
   /** Play now: active, visible and not paused. */
   playing: boolean;
-  /** Has the audio focus. */
-  focused: boolean;
   /** The user paused this column. */
   userPaused: boolean;
   autoAdvance: boolean;
@@ -94,7 +92,6 @@ export function ItemView({
   active,
   mounted,
   playing,
-  focused,
   userPaused,
   autoAdvance,
   onTogglePause,
@@ -104,9 +101,12 @@ export function ItemView({
   const { t } = useTranslation();
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const muted = usePlayer((state) => state.muted);
+  // The sound plays here: this is the focused feed, or the sound is locked to it.
+  const hasSound = usePlayer((state) => audioFeedId(state) === focusId);
   const volume = usePlayer((state) => state.volume);
   const setMuted = usePlayer((state) => state.setMuted);
   const focus = usePlayer((state) => state.focus);
+  const hear = usePlayer((state) => state.hear);
   const actions = useItemActions();
   const [playback, setPlayback] = useState<PlaybackState>(INITIAL_PLAYBACK);
   const [holding, setHolding] = useState(false);
@@ -164,7 +164,7 @@ export function ItemView({
   const mediaProps = {
     item,
     shouldPlay: playing,
-    muted: muted || !focused,
+    muted: muted || !hasSound,
     volume,
     rate,
     loop,
@@ -408,17 +408,15 @@ export function ItemView({
           <Bookmark className={cn(saved && 'fill-accent text-accent')} />
         </IconButton>
         <IconButton
-          label={muted || !focused ? t('item.unmute') : t('item.mute')}
+          label={muted || !hasSound ? t('item.unmute') : t('item.mute')}
           shortcut="M"
           variant="overlay"
           onClick={() => {
-            if (!focused) {
-              focus(focusId);
-              setMuted(false);
-            } else setMuted(!muted);
+            if (hasSound) setMuted(!muted);
+            else hear(focusId);
           }}
         >
-          {muted || !focused ? <VolumeX /> : <Volume2 />}
+          {muted || !hasSound ? <VolumeX /> : <Volume2 />}
         </IconButton>
         <IconButton
           label={userPaused ? t('item.play') : t('item.pause')}

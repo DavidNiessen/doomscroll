@@ -4,6 +4,8 @@ import { Command } from 'cmdk';
 import {
   BarChart3,
   Bookmark,
+  Focus,
+  Headphones,
   History,
   Keyboard,
   LayoutGrid,
@@ -73,6 +75,9 @@ export function CommandPalette() {
   const closeDialog = useUi((state) => state.closeDialog);
   const openDialog = useUi((state) => state.openDialog);
   const lastBoardId = useUi((state) => state.lastBoardId);
+  const focusedFeedId = usePlayer((state) => state.focusedFeedId);
+  const soundLocked = usePlayer((state) => state.audioLockId !== null);
+  const spotlight = usePlayer((state) => state.spotlight);
   const currentBoard = boards.find((board) => board.id === lastBoardId);
   const visibleFeeds = new Set(
     [...document.querySelectorAll<HTMLElement>('section[data-feed-id]')].map(
@@ -149,6 +154,28 @@ export function CommandPalette() {
                 >
                   {t('palette.togglePlay')}
                 </Item>
+                {(soundLocked || feedsOnScreen.some((feed) => feed.id === focusedFeedId)) && (
+                  <Item
+                    icon={<Headphones />}
+                    onSelect={run(() => {
+                      const player = usePlayer.getState();
+                      if (player.audioLockId) player.lockAudio(null);
+                      else if (player.focusedFeedId) player.listen(player.focusedFeedId);
+                    })}
+                  >
+                    {soundLocked ? t('palette.unlockSound') : t('palette.lockSound')}
+                  </Item>
+                )}
+                {feedsOnScreen.length > 1 && (
+                  <Item
+                    icon={<Focus />}
+                    onSelect={run(() => {
+                      usePlayer.getState().toggleSpotlight();
+                    })}
+                  >
+                    {spotlight ? t('palette.spotlightOff') : t('palette.spotlightOn')}
+                  </Item>
+                )}
                 <Item
                   icon={<RefreshCw />}
                   onSelect={run(() => {
