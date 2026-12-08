@@ -28,6 +28,8 @@ playwright-report/
 # Env & secrets
 .env
 .env.*
+# Build modes, not secrets.
+!apps/app/.env.e2e
 !.env.example
 
 # OS / editors

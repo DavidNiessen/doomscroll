@@ -1,0 +1,11 @@
+{
+  "extends": "@doomscroll/tsconfig/node.json",
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.e2e.tsbuildinfo",
+    // Specs run on Node, but the callbacks they hand to `page.evaluate`
+    // run in the browser.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["playwright.config.ts", "e2e"]
+}
