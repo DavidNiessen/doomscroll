@@ -118,6 +118,8 @@ export class MockBackend {
   mediaCacheBytes = 48 * 1024 * 1024;
   /** See {@link MockOptions.update}; `undefined` is a build without updates. */
   update: string | null | undefined;
+  /** Release notes of the update on offer; GitHub's kind when unset. */
+  updateNotes: string | undefined;
   /** Make the next update check or install fail. */
   failUpdates = false;
   restarts = 0;
@@ -442,16 +444,17 @@ export class MockBackend {
       return {
         version: this.update,
         currentVersion: '0.1.0',
-        notes: '## What changed\n\n- TikTok feeds load again.\n- Faster start.',
+        notes: this.updateNotes ?? releaseNotes(this.update),
         date: '2026-12-01T10:00:00Z',
       };
     },
     update_install: async () => {
       if (this.failUpdates) fail({ kind: 'internal', message: 'could not install the update' });
       const total = 24 * 1024 * 1024;
+      // Like a real download: connecting first, then chunks of a known size.
       for (const downloaded of [total / 4, total / 2, total]) {
-        await emit(EVENTS.updateProgress, { downloaded, total } satisfies UpdateProgress);
         await sleep(this.latencyMs);
+        await emit(EVENTS.updateProgress, { downloaded, total } satisfies UpdateProgress);
       }
       return null;
     },
@@ -778,4 +781,17 @@ export function sampleStats(days: number, todayMs: number): UsageStats {
     totalWatchMs: totalWatch,
     totalItems,
   };
+}
+
+/** Release notes the way GitHub writes them for a release. */
+function releaseNotes(version: string): string {
+  const repository = 'https://github.com/DavidNiessen/doomscroll';
+  return [
+    '## What’s Changed',
+    '',
+    `* fix(providers): load TikTok feeds again by @someone in ${repository}/pull/41`,
+    `* perf(app): start **twice as fast** by @someone in ${repository}/pull/42`,
+    '',
+    `**Full Changelog**: ${repository}/compare/v0.1.0...v${version}`,
+  ].join('\n');
 }
