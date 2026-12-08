@@ -1,0 +1,4 @@
+[env]
+# Rust types annotated with `#[ts(export)]` are written here as TypeScript
+# when running `cargo test`. CI fails if the committed bindings are stale.
+TS_RS_EXPORT_DIR = { value = "apps/app/src/lib/bindings", relative = true }

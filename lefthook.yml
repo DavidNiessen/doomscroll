@@ -4,10 +4,10 @@ pre-commit:
   commands:
     prettier:
       glob: '*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,css,md,mdx,astro,yml,yaml}'
-      run: pnpm exec prettier --check {staged_files}
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
     eslint:
       glob: '*.{js,jsx,ts,tsx,mjs,cjs}'
-      run: pnpm exec eslint --max-warnings 0 {staged_files}
+      run: pnpm exec eslint --max-warnings 0 --no-warn-ignored {staged_files}
     rustfmt:
       glob: '*.rs'
       run: cargo fmt --all -- --check
