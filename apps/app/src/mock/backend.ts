@@ -116,10 +116,26 @@ export class MockBackend {
     if (options.seeded) this.seed();
   }
 
+  /** What a finished sign-in leaves behind: a new active account. */
+  private signIn(provider: ProviderId): Account {
+    const count = this.accounts.filter((a) => a.provider === provider).length;
+    const name = PROVIDERS.find((p) => p.id === provider)?.name.split(' ')[0] ?? provider;
+    const account: Account = {
+      id: uuid(),
+      provider,
+      label: count === 0 ? name : `${name} ${count + 1}`,
+      handle: `you_on_${provider}`,
+      status: 'active',
+      createdAt: Date.now(),
+    };
+    this.accounts.push(account);
+    return account;
+  }
+
   private seed(): void {
     this.settings.onboardingCompleted = true;
     // Several feeds of the same provider side by side, signed in and out.
-    const instagram = this.handlers.account_sign_in({ provider: 'instagram' }) as Account;
+    const instagram = this.signIn('instagram');
     this.createBoard('Everything', '🌀', [
       newFeed('tiktok', { kind: 'forYou' }),
       newFeed('tiktok', { kind: 'hashtag', tag: 'diy' }),
@@ -339,21 +355,7 @@ export class MockBackend {
     },
 
     accounts_list: () => this.accounts.map((a) => ({ ...a })),
-    account_sign_in: ({ provider }) => {
-      const id = provider as ProviderId;
-      const count = this.accounts.filter((a) => a.provider === id).length;
-      const name = PROVIDERS.find((p) => p.id === id)?.name.split(' ')[0] ?? id;
-      const account: Account = {
-        id: uuid(),
-        provider: id,
-        label: count === 0 ? name : `${name} ${count + 1}`,
-        handle: `you_on_${id}`,
-        status: 'active',
-        createdAt: Date.now(),
-      };
-      this.accounts.push(account);
-      return { ...account };
-    },
+    account_sign_in: ({ provider }) => ({ ...this.signIn(provider as ProviderId) }),
     account_reauthenticate: ({ id }) => {
       const account = this.account(id as string);
       account.status = 'active';
