@@ -77,9 +77,19 @@ phones and tablets.
 
 ## Update
 
-Download the new version and install it over the old one, the same way as above. Your boards,
-accounts, library and history are kept: they live in your user data, not in the app. To hear
-about new versions, watch the repository's releases on GitHub (**Watch → Custom → Releases**).
+Doomscroll updates itself. Soon after it starts, and twice a day while it runs, it looks for a
+new release, and tells you when there is one. Open **Settings → About** to see what changed,
+then choose **Download and install** and restart when it asks. Your boards, accounts, library
+and history are kept: they live in your user data, not in the app.
+
+Every update is signed, and Doomscroll checks the signature, including the version it was made
+for, before installing anything. On Linux this works for the AppImage, `.deb` and `.rpm`; for
+the latter two, your system asks for your password. On Windows the installer closes the app and
+opens it again by itself.
+
+You can also check by hand with **Check for updates**, or turn automatic checks off with
+**Check for updates automatically**. To install a release yourself instead, download it from
+the releases page and install it over the old one, the same way as above.
 
 ## Uninstall
 
@@ -116,5 +126,9 @@ You need [Node.js](https://nodejs.org) 22.12 or later, [pnpm](https://pnpm.io) 1
 3. Find the installers in `target/release/bundle/`.
 
 </Steps>
+
+A build of your own never updates itself and never asks GitHub for new
+versions: only the releases published from this repository do that. To update,
+pull the latest code and build again.
 
 To work on Doomscroll rather than just build it, see [Development](/doomscroll/docs/development/).
