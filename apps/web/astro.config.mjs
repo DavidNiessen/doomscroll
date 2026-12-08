@@ -1,4 +1,5 @@
 // @ts-check
+import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
@@ -14,6 +15,13 @@ export default defineConfig({
   site,
   base,
   trailingSlash: 'always',
+  markdown: {
+    // Astro's default processor, satteri (0.11.7), panics without naming
+    // the file when a closing tag such as </Steps> ends up inside a list
+    // item, which Prettier produces when no blank line precedes it. The
+    // unified (remark) pipeline reports the file and line instead.
+    processor: unified(),
+  },
   integrations: [
     starlight({
       title: 'Doomscroll',
@@ -37,13 +45,38 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Start here',
-          items: ['docs'],
+          items: ['docs', 'docs/install', 'docs/first-board'],
+        },
+        {
+          label: 'Using Doomscroll',
+          items: [
+            'docs/boards-and-feeds',
+            'docs/playback',
+            'docs/keyboard-shortcuts',
+            'docs/accounts',
+            'docs/filters',
+            'docs/library-and-history',
+            'docs/wellbeing',
+          ],
+        },
+        {
+          label: 'Help',
+          items: ['docs/privacy', 'docs/troubleshooting', 'docs/legal'],
+        },
+        {
+          label: 'Contributing',
+          items: [
+            'docs/development',
+            'docs/architecture',
+            'docs/writing-a-provider',
+            'docs/fixing-a-provider',
+          ],
         },
       ],
       plugins: [
         // Pages outside Starlight cannot be validated; these are the ones
         // the docs link to.
-        starlightLinksValidator({ exclude: [base + '/', base + '/embed/'] }),
+        starlightLinksValidator({ exclude: [base + '/', base + '/#*', base + '/embed/'] }),
       ],
     }),
   ],

@@ -1,0 +1,101 @@
+---
+title: Development
+description: Set up the repository, run the app and the website, and run every check before a pull request.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Doomscroll is a [Tauri 2](https://v2.tauri.app) app: a Rust core, and a React interface in the
+system's web view. Everything lives in one repository.
+
+## Set up
+
+You need [Node.js](https://nodejs.org) 22.12 or later, [pnpm](https://pnpm.io) 10,
+[Rust](https://rustup.rs) through `rustup` (the repository pins the version in
+`rust-toolchain.toml`), and the
+[system packages Tauri needs](https://v2.tauri.app/start/prerequisites/).
+
+<Steps>
+
+1. Clone and install:
+
+   ```sh
+   git clone https://github.com/DavidNiessen/doomscroll.git
+   cd doomscroll
+   pnpm install
+   ```
+
+   Installing also sets up the Git hooks, which format, lint and check commit messages.
+
+2. Start the app with hot reloading:
+
+   ```sh
+   pnpm dev
+   ```
+
+</Steps>
+
+### The interface without Rust
+
+`pnpm dev:ui` serves the interface alone at `http://localhost:1420`, in any browser. Outside
+Tauri it talks to an in-browser mock backend with sample boards, videos, history and stats, so
+most interface work needs no Rust build at all. Add `?mock=fresh` to the address to start as a
+new user, at onboarding.
+
+### The website
+
+`pnpm dev:web` serves this website, documentation included, at
+`http://localhost:4321/doomscroll/`. The docs are Markdown and MDX files in
+`apps/web/src/content/docs/docs/`.
+
+## Repository layout
+
+| Path                             | What it is                                                        |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `apps/app`                       | The React interface (`src`) and the Tauri app (`src-tauri`)       |
+| `apps/web`                       | This website: landing page, docs and the YouTube embed page       |
+| `crates/doomscroll-core`         | Models, the provider abstraction, the feed engine, SQLite storage |
+| `crates/doomscroll-providers`    | TikTok, Instagram and YouTube adapters, with fixture tests        |
+| `crates/doomscroll-media`        | The media proxy: streaming, caching and preloading videos         |
+| `crates/doomscroll-net`          | The HTTP client and cookie jar                                    |
+| `plugins/tauri-plugin-webbridge` | Hidden provider pages and sign-in windows, on every platform      |
+| `packages/tokens`                | Design tokens shared by the app and the website                   |
+| `packages/embed-protocol`        | Messages between the app and the YouTube embed page               |
+
+[Architecture](/doomscroll/docs/architecture/) explains how they fit together.
+
+## Checks
+
+Run what CI runs before you open a pull request:
+
+```sh
+pnpm check          # formatting, lint, types and unit tests of every package
+pnpm rust:lint      # clippy, warnings are errors
+pnpm rust:test      # Rust tests; also regenerates TypeScript bindings
+```
+
+End-to-end tests drive real browsers against a production build:
+
+```sh
+pnpm --filter @doomscroll/app e2e   # the app, at desktop, tablet and phone sizes
+pnpm --filter @doomscroll/web e2e   # the website and the embed page
+```
+
+They check accessibility with [axe](https://github.com/dequelabs/axe-core) as well, and fail on
+any error in the browser console.
+
+### Types shared with Rust
+
+The TypeScript types in `apps/app/src/lib/bindings/` are generated from the Rust types by
+`cargo test`; do not edit them by hand. After changing a Rust type marked `#[ts(export)]`, run
+`pnpm rust:test` and commit the changed bindings. CI fails if they are stale.
+
+## Commits and pull requests
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), for example
+`fix(tiktok): read the new cursor field`. Use one of these scopes when one fits: `app`, `ui`,
+`core`, `net`, `providers`, `media`, `webbridge`, `web`, `docs`, `ci`, `deps`, `release`,
+`tiktok`, `instagram`, `youtube`, `android`, `ios`.
+
+Keep pull requests to one change, describe how you tested it, and add tests for behaviour you
+change. Provider fixes have [a guide of their own](/doomscroll/docs/fixing-a-provider/).

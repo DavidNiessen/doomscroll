@@ -1,0 +1,120 @@
+---
+title: Install
+description: Download Doomscroll for macOS, Windows or Linux, or build it from source.
+---
+
+import { Steps, TabItem, Tabs } from '@astrojs/starlight/components';
+
+Doomscroll is published on the [releases page](https://github.com/DavidNiessen/doomscroll/releases)
+on GitHub. Pick the file for your system; the [download section](/doomscroll/#download) of the
+home page picks it for you.
+
+## Requirements
+
+| System  | Version                                     | Files                                |
+| ------- | ------------------------------------------- | ------------------------------------ |
+| macOS   | 11 Big Sur or later, Apple silicon or Intel | `.dmg`                               |
+| Windows | 10 or later, 64-bit                         | `-setup.exe` (recommended) or `.msi` |
+| Linux   | A desktop with WebKitGTK 4.1                | `.AppImage`, `.deb` or `.rpm`        |
+
+Android and iOS builds will follow the desktop releases. The interface is already laid out for
+phones and tablets.
+
+## Install
+
+<Tabs syncKey="os">
+  <TabItem label="macOS">
+    <Steps>
+
+    1. Open the `.dmg` file.
+    2. Drag **Doomscroll** into **Applications**.
+    3. Open Doomscroll from Applications or Spotlight.
+
+    </Steps>
+
+    If macOS says Doomscroll "cannot be opened because the developer cannot be verified", the
+    build you downloaded is not signed. Open **System Settings → Privacy & Security**, scroll to
+    the message about Doomscroll and choose **Open Anyway**. macOS asks once; after that
+    Doomscroll opens normally.
+
+  </TabItem>
+  <TabItem label="Windows">
+    <Steps>
+
+    1. Run the `-setup.exe` file. It installs Doomscroll for your user only, without
+       administrator rights.
+    2. Open Doomscroll from the Start menu.
+
+    </Steps>
+
+    If Microsoft Defender SmartScreen says it "prevented an unrecognized app from starting",
+    choose **More info**, then **Run anyway**. Use the `.msi` instead when you deploy Doomscroll
+    to several machines.
+
+  </TabItem>
+  <TabItem label="Linux">
+    The **AppImage** runs on most distributions without installing anything:
+
+    ```sh
+    chmod +x Doomscroll_*.AppImage
+    ./Doomscroll_*.AppImage
+    ```
+
+    On Debian, Ubuntu and their relatives, the `.deb` adds Doomscroll to your applications menu:
+
+    ```sh
+    sudo apt install ./Doomscroll_*.deb
+    ```
+
+    On Fedora, openSUSE and other RPM-based systems:
+
+    ```sh
+    sudo dnf install ./Doomscroll-*.rpm
+    ```
+
+  </TabItem>
+</Tabs>
+
+## Update
+
+Download the new version and install it over the old one, the same way as above. Your boards,
+accounts, library and history are kept: they live in your user data, not in the app. To hear
+about new versions, watch the repository's releases on GitHub (**Watch → Custom → Releases**).
+
+## Uninstall
+
+Remove the app the way your system usually does: drag it to the Bin on macOS, use
+**Settings → Apps** on Windows, or your package manager on Linux.
+
+That leaves your data behind, so a reinstall finds everything again. To remove that too, first
+choose **Settings → Privacy & data → Delete everything** in Doomscroll, or delete the folders
+listed under [Privacy](/doomscroll/docs/privacy/#what-is-stored-where).
+
+## Build from source
+
+You need [Node.js](https://nodejs.org) 22.12 or later, [pnpm](https://pnpm.io) 10,
+[Rust](https://rustup.rs) and the
+[system packages Tauri needs](https://v2.tauri.app/start/prerequisites/) on your platform.
+`rustup` picks the right Rust version from the repository by itself.
+
+<Steps>
+
+1. Get the code and its dependencies:
+
+   ```sh
+   git clone https://github.com/DavidNiessen/doomscroll.git
+   cd doomscroll
+   pnpm install
+   ```
+
+2. Build the app for your system:
+
+   ```sh
+   pnpm --filter @doomscroll/app tauri build
+   ```
+
+3. Find the installers in `target/release/bundle/`.
+
+</Steps>
+
+To work on Doomscroll rather than just build it, see [Development](/doomscroll/docs/development/).

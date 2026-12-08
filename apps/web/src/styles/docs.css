@@ -47,9 +47,24 @@ h3,
   letter-spacing: -0.01em;
 }
 
-/* Keys in prose, like <kbd>J</kbd>. */
-kbd {
+/*
+ * Paths and identifiers in tables may break anywhere, so a table reflows
+ * to fit a phone instead of turning into a region you have to scroll.
+ */
+.sl-markdown-content :is(td, th) code {
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Keys in prose, like <kbd>J</kbd>. Scoped to the page content: Starlight
+ * draws its own keys in the search button and hides them on small screens
+ * with a class, which an unscoped rule here would override. Starlight also
+ * spaces adjacent block siblings with a top margin, which would catch the
+ * second key of "J or ↓" because it is an inline-block, so that is reset.
+ */
+.sl-markdown-content kbd {
   display: inline-block;
+  margin-block: 0;
   min-width: 1.6em;
   padding: 0.05em 0.4em;
   border: 1px solid var(--sl-color-gray-5);
