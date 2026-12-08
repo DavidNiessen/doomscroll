@@ -1,10 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/components/ui/cn';
 import type { MediaHandle } from '@/features/player/types';
-import { api } from '@/lib/api';
+import { usePrefetch } from '@/features/player/usePrefetch';
+import { prefersReducedMotion, useSnapScroller } from '@/features/player/useSnapScroller';
 import type { BoardId } from '@/lib/bindings/BoardId';
 import type { Feed } from '@/lib/bindings/Feed';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
@@ -24,19 +25,6 @@ const NO_ITEMS: readonly FeedItem[] = [];
 
 /** Items this far from the current one render their poster. */
 const POSTER_RANGE = 2;
-
-/** The URLs worth preloading for an item: its media start and poster. */
-function prefetchUrls(item: FeedItem): string[] {
-  const urls: string[] = [];
-  if (item.media.kind === 'video' && item.media.variants[0]) urls.push(item.media.variants[0].url);
-  if (item.media.kind === 'images' && item.media.images[0]) urls.push(item.media.images[0].url);
-  if (item.thumbnail) urls.push(item.thumbnail.url);
-  return urls;
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 export interface FeedColumnProps extends Pick<
   FeedHeaderProps,
@@ -79,9 +67,7 @@ export function FeedColumn({
   const solo = useUi((state) => state.soloFeedId === feed.id);
   const setSolo = useUi((state) => state.setSolo);
   const actions = useItemActions();
-  const scroller = useRef<HTMLDivElement>(null);
   const handle = useRef<MediaHandle | null>(null);
-  const prefetched = useRef(new Set<string>());
   // The index the user paused at; moving on resumes playback.
   const [pausedAt, setPausedAt] = useState<number | null>(null);
 
@@ -107,80 +93,25 @@ export function FeedColumn({
     if (stream && wantsMore(stream)) void loadMore(feed.id);
   }, [stream, loadMore, feed.id]);
 
-  useEffect(() => {
-    if (!settings.media.prefetchCount) return;
-    const urls = items
-      .slice(index + 1, index + 1 + settings.media.prefetchCount)
-      .flatMap(prefetchUrls)
-      .filter((url) => !prefetched.current.has(url));
-    if (urls.length === 0) return;
-    for (const url of urls) prefetched.current.add(url);
-    api.media.prefetch(urls).catch(() => undefined);
-  }, [items, index, settings.media.prefetchCount]);
+  usePrefetch(items, index);
 
-  const scrollToIndex = useCallback((target: number, smooth: boolean) => {
-    const element = scroller.current;
-    if (!element || element.clientHeight === 0) return;
-    element.scrollTo({
-      top: target * element.clientHeight,
-      behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'instant',
-    });
-  }, []);
-
-  // Keep the scroll position on the current item when it was not the user
-  // who moved: items removed or added before the end slot (browsers re-snap
-  // to the previously snapped slot), a refresh, or a shortcut.
-  useLayoutEffect(() => {
-    const element = scroller.current;
-    if (!element || element.clientHeight === 0) return;
-    if (Math.round(element.scrollTop / element.clientHeight) !== index) {
-      scrollToIndex(index, false);
-    }
-  }, [index, items.length, stream?.generation, scrollToIndex]);
-
-  // Keep the current item aligned when the column is resized.
-  useEffect(() => {
-    const element = scroller.current;
-    if (!element) return;
-    const observer = new ResizeObserver(() => {
-      const latest = useFeeds.getState().streams[feed.id]?.index ?? 0;
-      element.scrollTo({ top: latest * element.clientHeight, behavior: 'instant' });
-    });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
-  }, [feed.id]);
-
-  // Where a smooth scroll started by a shortcut is heading, so repeated
-  // presses keep counting from there instead of from where it is now.
-  const target = useRef<number | null>(null);
-
-  const frame = useRef(0);
-  const onScroll = () => {
-    cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(() => {
-      const element = scroller.current;
-      if (!element || element.clientHeight === 0) return;
-      const next = Math.round(element.scrollTop / element.clientHeight);
-      if (next === target.current) target.current = null;
-      // The slot after the last item counts as a position too.
-      setIndex(feed.id, Math.min(Math.max(0, next), items.length));
-    });
-  };
-
-  /** Scrolls `delta` items from the current (or already targeted) one. */
-  const step = useCallback(
-    (delta: number) => {
-      const latest = useFeeds.getState().streams[feed.id];
-      if (!latest) return;
-      const from = target.current ?? latest.index;
-      const to = Math.min(Math.max(0, from + delta), latest.items.length);
-      target.current = to === latest.index ? null : to;
-      scrollToIndex(to, true);
+  const getIndex = useCallback(() => useFeeds.getState().streams[feed.id]?.index ?? 0, [feed.id]);
+  const onIndexChange = useCallback(
+    (next: number) => {
+      setIndex(feed.id, next);
     },
-    [feed.id, scrollToIndex],
+    [feed.id, setIndex],
   );
+  // The slot after the last item (loading, errors, the end) counts too.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const scroller = useSnapScroller(scrollerRef, {
+    index,
+    lastIndex: items.length,
+    getIndex,
+    onIndexChange,
+    generation: stream?.generation ?? 0,
+  });
+  const { step } = scroller;
 
   const next = useCallback(() => {
     step(1);
@@ -227,7 +158,7 @@ export function FeedColumn({
           void refresh(feed.id);
         },
         reveal: () => {
-          scroller.current?.parentElement?.scrollIntoView({
+          scrollerRef.current?.parentElement?.scrollIntoView({
             behavior: prefersReducedMotion() ? 'instant' : 'smooth',
             inline: 'nearest',
             block: 'nearest',
@@ -269,11 +200,9 @@ export function FeedColumn({
         onRemove={onRemove}
       />
       <div
-        ref={scroller}
-        onScroll={onScroll}
-        onScrollEnd={() => {
-          target.current = null;
-        }}
+        ref={scrollerRef}
+        onScroll={scroller.onScroll}
+        onScrollEnd={scroller.onScrollEnd}
         className="relative min-h-0 flex-1 snap-y snap-mandatory scrollbar-none overflow-y-auto overscroll-contain [overflow-anchor:none]"
       >
         {items.map((item, position) => {
@@ -285,8 +214,10 @@ export function FeedColumn({
               {near && (
                 <ItemView
                   item={item}
-                  feed={feed}
+                  focusId={feed.id}
+                  feedId={feed.id}
                   boardId={boardId}
+                  playbackRate={feed.options.playbackRate}
                   saved={stream?.saved.has(item.key) ?? false}
                   active={distance === 0}
                   mounted={mounted}

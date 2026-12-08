@@ -27,7 +27,7 @@ import { INITIAL_PLAYBACK, type MediaHandle, type PlaybackState } from '@/featur
 import { useWatchReport } from '@/features/player/useWatchReport';
 import { VideoMedia } from '@/features/player/VideoMedia';
 import type { BoardId } from '@/lib/bindings/BoardId';
-import type { Feed } from '@/lib/bindings/Feed';
+import type { FeedId } from '@/lib/bindings/FeedId';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
 import { compactNumber, relativeTime } from '@/lib/format';
 import { providerName } from '@/lib/labels';
@@ -45,8 +45,13 @@ const MOVE_TOLERANCE = 10;
 
 export interface ItemViewProps {
   item: FeedItem;
-  feed: Feed;
-  boardId: BoardId;
+  /** Where the audio focus goes when the item is touched: its feed or the viewer. */
+  focusId: string;
+  /** The feed and board it plays in, for the watch history; none in the viewer. */
+  feedId?: FeedId | undefined;
+  boardId?: BoardId | undefined;
+  /** The feed's own speed; the default speed from the settings otherwise. */
+  playbackRate?: number | undefined;
   saved: boolean;
   /** The column's current item. */
   active: boolean;
@@ -81,8 +86,10 @@ function Poster({ item }: { item: FeedItem }) {
 /** One item in a feed column: media, gestures and our own overlay controls. */
 export function ItemView({
   item,
-  feed,
+  focusId,
+  feedId,
   boardId,
+  playbackRate,
   saved,
   active,
   mounted,
@@ -122,7 +129,7 @@ export function ItemView({
 
   useWatchReport({
     itemKey: item.key,
-    feedId: feed.id,
+    feedId,
     boardId,
     active,
     playing: playback.playing,
@@ -152,7 +159,7 @@ export function ItemView({
     [],
   );
 
-  const rate = holding ? 2 : (feed.options.playbackRate ?? settings.playback.defaultRate);
+  const rate = holding ? 2 : (playbackRate ?? settings.playback.defaultRate);
   const loop = !autoAdvance && settings.playback.loopVideos;
   const mediaProps = {
     item,
@@ -246,7 +253,7 @@ export function ItemView({
             return;
           }
           if (current.moved) return;
-          focus(feed.id);
+          focus(focusId);
           const now = performance.now();
           if (now - lastTap.current < DOUBLE_TAP_MS) {
             window.clearTimeout(tapTimer.current);
@@ -404,7 +411,7 @@ export function ItemView({
           variant="overlay"
           onClick={() => {
             if (!focused) {
-              focus(feed.id);
+              focus(focusId);
               setMuted(false);
             } else setMuted(!muted);
           }}
