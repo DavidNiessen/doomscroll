@@ -172,6 +172,13 @@ pub struct BridgeRequest {
 #[async_trait]
 pub trait PageBridge: Send + Sync + fmt::Debug {
     async fn fetch(&self, request: BridgeRequest) -> Result<HttpResponse, ProviderError>;
+
+    /// Calls `function`, the JavaScript source of one function without
+    /// arguments (possibly async), in the page and returns its JSON result.
+    /// Providers use it to look at the page itself, for example to tell
+    /// whether it is showing a verification check. Comments are allowed
+    /// around the source; a trailing semicolon is not.
+    async fn evaluate(&self, function: &str) -> Result<serde_json::Value, ProviderError>;
 }
 
 /// Who a session acts as.

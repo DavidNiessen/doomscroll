@@ -11,6 +11,8 @@ use tauri_plugin_webbridge::{Error as BridgeError, FetchRequest, SessionId, WebB
 
 /// How long one in-page request may take.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long a script that looks at the page may take.
+const SCRIPT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// A [`PageBridge`] backed by one open webbridge session.
 pub struct TauriPageBridge<R: Runtime> {
@@ -55,6 +57,18 @@ impl<R: Runtime> PageBridge for TauriPageBridge<R> {
             headers: response.headers,
             body: response.body,
         })
+    }
+
+    async fn evaluate(&self, function: &str) -> Result<serde_json::Value, ProviderError> {
+        self.app
+            .webbridge()
+            .run(&self.session, function, SCRIPT_TIMEOUT)
+            .await
+            .map_err(|error| match error {
+                // A thrown error is the script's answer, not a network failure.
+                BridgeError::Script(message) => ProviderError::bridge(message),
+                other => to_provider_error(other),
+            })
     }
 }
 
