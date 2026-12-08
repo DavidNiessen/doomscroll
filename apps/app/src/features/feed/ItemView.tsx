@@ -6,7 +6,6 @@ import {
   Hash,
   MoreVertical,
   Music2,
-  Pause,
   Play,
   RotateCw,
   SquareArrowOutUpRight,
@@ -21,6 +20,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/Menu';
 import { EmbedMedia } from '@/features/player/EmbedMedia';
 import { ImageMedia } from '@/features/player/ImageMedia';
+import { PlaybackControls } from '@/features/player/PlaybackControls';
 import { ProgressBar } from '@/features/player/ProgressBar';
 import { INITIAL_PLAYBACK, type MediaHandle, type PlaybackState } from '@/features/player/types';
 import { useWatchReport } from '@/features/player/useWatchReport';
@@ -40,6 +40,8 @@ const DOUBLE_TAP_MS = 280;
 const HOLD_MS = 400;
 /** Moving further than this cancels a tap or hold (it is a scroll). */
 const MOVE_TOLERANCE = 10;
+/** The controls hide this long after the mouse stops moving over the video. */
+const CONTROLS_IDLE_MS = 2500;
 
 export interface ItemViewProps {
   item: FeedItem;
@@ -52,6 +54,8 @@ export interface ItemViewProps {
   rate: number;
   /** Repeat the video instead of ending it. */
   loop: boolean;
+  onRateChange: (rate: number) => void;
+  onToggleLoop: () => void;
   saved: boolean;
   /** The column's current item. */
   active: boolean;
@@ -88,6 +92,8 @@ export function ItemView({
   boardId,
   rate: baseRate,
   loop,
+  onRateChange,
+  onToggleLoop,
   saved,
   active,
   mounted,
@@ -103,6 +109,7 @@ export function ItemView({
   const hasSound = usePlayer((state) => audioFeedId(state) === focusId);
   const volume = usePlayer((state) => state.volume);
   const setMuted = usePlayer((state) => state.setMuted);
+  const setVolume = usePlayer((state) => state.setVolume);
   const focus = usePlayer((state) => state.focus);
   const hear = usePlayer((state) => state.hear);
   const actions = useItemActions();
@@ -110,6 +117,12 @@ export function ItemView({
   const [holding, setHolding] = useState(false);
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   const [expanded, setExpanded] = useState(false);
+  // The controls show while the mouse moves over the video, the keyboard is
+  // in it, a menu of theirs is open or the video is paused.
+  const [awake, setAwake] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const idleTimer = useRef<number | undefined>(undefined);
   const localHandle = useRef<MediaHandle | null>(null);
 
   // Only the active item exposes its controls to the column.
@@ -153,9 +166,20 @@ export function ItemView({
     () => () => {
       window.clearTimeout(tapTimer.current);
       window.clearTimeout(gesture.current?.hold);
+      window.clearTimeout(idleTimer.current);
     },
     [],
   );
+
+  const wake = () => {
+    setAwake(true);
+    window.clearTimeout(idleTimer.current);
+    idleTimer.current = window.setTimeout(() => {
+      setAwake(false);
+    }, CONTROLS_IDLE_MS);
+  };
+  const controlsShown =
+    active && !playback.failed && (awake || focusWithin || menuOpen || userPaused);
 
   const rate = holding ? 2 : baseRate;
   const mediaProps = {
@@ -187,7 +211,22 @@ export function ItemView({
   return (
     // A size container: narrow columns (many feeds side by side) get a
     // compact overlay.
-    <div className="@container relative size-full overflow-hidden bg-black text-white select-none">
+    <div
+      className="@container relative size-full overflow-hidden bg-black text-white select-none"
+      onPointerMove={(event) => {
+        if (event.pointerType === 'mouse') wake();
+      }}
+      onPointerLeave={() => {
+        window.clearTimeout(idleTimer.current);
+        setAwake(false);
+      }}
+      onFocus={() => {
+        setFocusWithin(true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
+      }}
+    >
       {item.thumbnail && (
         <img
           src={item.thumbnail.url}
@@ -335,60 +374,63 @@ export function ItemView({
 
       {/* Bottom gradient with author and caption. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-3 pt-16 pr-16 pb-4 @max-[17rem]:px-2.5 @max-[17rem]:pr-12 @max-[17rem]:pb-3">
-        <div className="pointer-events-auto flex items-center gap-2">
-          {item.author.avatar && (
-            <img
-              src={item.author.avatar.url}
-              alt=""
-              className="size-8 shrink-0 rounded-full object-cover ring-1 ring-white/30"
-              loading="lazy"
-            />
-          )}
-          <div className="min-w-0 leading-tight">
-            <div className="flex items-center gap-1 text-sm font-semibold">
-              <span className="truncate">{item.author.displayName || item.author.handle}</span>
-              {item.author.verified && (
-                <BadgeCheck className="size-3.5 shrink-0" aria-label={t('item.verified')} />
-              )}
-            </div>
-            <div className="truncate text-xs text-white/70">
-              @{item.author.handle}
-              {item.createdAt !== undefined && ` · ${relativeTime(item.createdAt)}`}
+        {/* The text moves up to make room for the controls; the shade stays. */}
+        <div className={cn('transition-transform duration-200', controlsShown && '-translate-y-9')}>
+          <div className="pointer-events-auto flex items-center gap-2">
+            {item.author.avatar && (
+              <img
+                src={item.author.avatar.url}
+                alt=""
+                className="size-8 shrink-0 rounded-full object-cover ring-1 ring-white/30"
+                loading="lazy"
+              />
+            )}
+            <div className="min-w-0 leading-tight">
+              <div className="flex items-center gap-1 text-sm font-semibold">
+                <span className="truncate">{item.author.displayName || item.author.handle}</span>
+                {item.author.verified && (
+                  <BadgeCheck className="size-3.5 shrink-0" aria-label={t('item.verified')} />
+                )}
+              </div>
+              <div className="truncate text-xs text-white/70">
+                @{item.author.handle}
+                {item.createdAt !== undefined && ` · ${relativeTime(item.createdAt)}`}
+              </div>
             </div>
           </div>
-        </div>
-        {item.caption && (
-          <p
-            className={cn(
-              'pointer-events-auto mt-2 text-sm leading-snug break-words whitespace-pre-line',
-              !(expanded && active) && 'line-clamp-2',
-            )}
-          >
-            {item.caption}
-          </p>
-        )}
-        {item.caption.length > 90 && (
-          <button
-            type="button"
-            className="pointer-events-auto text-xs font-semibold text-white/80"
-            onClick={() => {
-              setExpanded(!(expanded && active));
-            }}
-          >
-            {expanded && active ? t('item.showLess') : t('item.showMore')}
-          </button>
-        )}
-        <div className="mt-1.5 flex items-center gap-3 text-xs text-white/70">
-          {item.music && (
-            <span className="flex min-w-0 items-center gap-1 @max-[22rem]:hidden">
-              <Music2 className="size-3 shrink-0" aria-label={t('item.music')} />
-              <span className="truncate">
-                {item.music.title}
-                {item.music.artist && ` · ${item.music.artist}`}
-              </span>
-            </span>
+          {item.caption && (
+            <p
+              className={cn(
+                'pointer-events-auto mt-2 text-sm leading-snug break-words whitespace-pre-line',
+                !(expanded && active) && 'line-clamp-2',
+              )}
+            >
+              {item.caption}
+            </p>
           )}
-          {stats.length > 0 && <span className="shrink-0">{stats.join(' · ')}</span>}
+          {item.caption.length > 90 && (
+            <button
+              type="button"
+              className="pointer-events-auto text-xs font-semibold text-white/80"
+              onClick={() => {
+                setExpanded(!(expanded && active));
+              }}
+            >
+              {expanded && active ? t('item.showLess') : t('item.showMore')}
+            </button>
+          )}
+          <div className="mt-1.5 flex items-center gap-3 text-xs text-white/70">
+            {item.music && (
+              <span className="flex min-w-0 items-center gap-1 @max-[22rem]:hidden">
+                <Music2 className="size-3 shrink-0" aria-label={t('item.music')} />
+                <span className="truncate">
+                  {item.music.title}
+                  {item.music.artist && ` · ${item.music.artist}`}
+                </span>
+              </span>
+            )}
+            {stats.length > 0 && <span className="shrink-0">{stats.join(' · ')}</span>}
+          </div>
         </div>
       </div>
 
@@ -414,15 +456,6 @@ export function ItemView({
           }}
         >
           {muted || !hasSound ? <VolumeX /> : <Volume2 />}
-        </IconButton>
-        <IconButton
-          label={userPaused ? t('item.play') : t('item.pause')}
-          shortcut="Space"
-          variant="overlay"
-          className="hidden md:inline-flex"
-          onClick={onTogglePause}
-        >
-          {userPaused ? <Play /> : <Pause />}
         </IconButton>
         <Menu>
           <MenuTrigger asChild>
@@ -471,6 +504,26 @@ export function ItemView({
         </Menu>
       </div>
 
+      {active && (
+        <PlaybackControls
+          playback={playback}
+          paused={userPaused}
+          rate={baseRate}
+          loop={loop}
+          audible={hasSound && !muted}
+          volume={volume}
+          shown={controlsShown}
+          onTogglePause={onTogglePause}
+          onSeek={(seconds) => localHandle.current?.seek(seconds)}
+          onRateChange={onRateChange}
+          onToggleLoop={onToggleLoop}
+          onVolumeChange={(next) => {
+            if (!hasSound) hear(focusId);
+            setVolume(next);
+          }}
+          onMenuOpenChange={setMenuOpen}
+        />
+      )}
       {active && (
         <ProgressBar
           current={playback.current}
