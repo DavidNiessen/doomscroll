@@ -1,0 +1,103 @@
+//! Builds the JavaScript that runs a request inside the bridge page.
+
+use crate::models::FetchRequest;
+
+/// Source of the in-page fetch function (see `fetch.js`).
+const FETCH_FUNCTION: &str = include_str!("fetch.js");
+
+/// A JavaScript expression that evaluates to a `Promise` of the
+/// [`ScriptResult`](crate::models::ScriptResult) JSON for `request`.
+///
+/// `prepare` is the source of a function that may rewrite the request
+/// first (see the crate docs). Both sources are inlined, so they are
+/// evaluated by the native webview API and not subject to the page's CSP.
+pub fn invocation(request: &FetchRequest, prepare: Option<&str>) -> String {
+    let request = serde_json::to_string(request).expect("requests serialize to JSON");
+    // Newlines keep a trailing line comment in either source from swallowing
+    // the closing parenthesis.
+    let prepare = prepare.map_or_else(|| "null".to_owned(), |source| format!("(\n{source}\n)"));
+    format!("(\n{FETCH_FUNCTION}\n)({request}, {prepare})")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::process::Command;
+
+    use super::*;
+    use crate::models::ScriptResult;
+
+    /// Evaluates `expression` with Node, stubbing `window.fetch`. Returns
+    /// `None` where Node is not installed.
+    fn run_in_node(expression: &str) -> Option<ScriptResult> {
+        let program = format!(
+            r#"
+            globalThis.window = {{
+              fetch: async (url, init) => ({{
+                status: 201,
+                url,
+                headers: new Map([["content-type", "application/json"]]),
+                text: async () => JSON.stringify({{ init, url }}),
+              }}),
+            }};
+            ({expression}).then((result) => process.stdout.write(JSON.stringify(result)));
+            "#
+        );
+        let output = Command::new("node").arg("-e").arg(program).output().ok()?;
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        Some(serde_json::from_slice(&output.stdout).expect("valid result JSON"))
+    }
+
+    fn request() -> FetchRequest {
+        FetchRequest {
+            url: "https://example.com/api?q=\"quoted\"\u{2028}".into(),
+            method: "POST".into(),
+            headers: vec![("x-test".into(), "1".into())],
+            body: Some("{\"a\":1}".into()),
+        }
+    }
+
+    #[test]
+    fn runs_the_request_with_credentials() {
+        let Some(result) = run_in_node(&invocation(&request(), None)) else {
+            return;
+        };
+        let ScriptResult::Ok(response) = result else {
+            panic!("expected a response, got {result:?}");
+        };
+        assert_eq!(response.status, 201);
+        assert_eq!(
+            response.headers,
+            [("content-type".into(), "application/json".into())]
+        );
+        let echoed: serde_json::Value = serde_json::from_str(&response.body).unwrap();
+        assert_eq!(echoed["url"], request().url);
+        assert_eq!(echoed["init"]["method"], "POST");
+        assert_eq!(echoed["init"]["credentials"], "include");
+        assert_eq!(echoed["init"]["headers"][0][0], "x-test");
+        assert_eq!(echoed["init"]["body"], "{\"a\":1}");
+    }
+
+    #[test]
+    fn applies_the_prepare_function() {
+        let prepare = "// adds a header\nasync function prepare(req) {\n  return { ...req, url: req.url + '&signed=1' };\n} // trailing";
+        let Some(result) = run_in_node(&invocation(&request(), Some(prepare))) else {
+            return;
+        };
+        let ScriptResult::Ok(response) = result else {
+            panic!("expected a response, got {result:?}");
+        };
+        assert!(response.url.ends_with("&signed=1"), "{}", response.url);
+    }
+
+    #[test]
+    fn reports_errors_as_results() {
+        let prepare = "(req) => { throw new Error('boom'); }";
+        if let Some(result) = run_in_node(&invocation(&request(), Some(prepare))) {
+            assert_eq!(result, ScriptResult::Error("boom".into()));
+        }
+    }
+}
