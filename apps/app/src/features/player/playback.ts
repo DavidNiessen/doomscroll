@@ -23,7 +23,7 @@ export function stepRate(rate: number, direction: -1 | 1): number {
     direction > 0
       ? RATES.find((candidate) => candidate > rate + 1e-9)
       : RATES.findLast((candidate) => candidate < rate - 1e-9);
-  return next ?? (direction > 0 ? RATES[RATES.length - 1] : RATES[0]);
+  return next ?? (direction > 0 ? Math.max(...RATES) : Math.min(...RATES));
 }
 
 /** "1.25×", in the reader's number format. */
