@@ -1,3 +1,5 @@
+// Must stay the first import: it hardens the window before other code runs.
+import './harden';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/jetbrains-mono';
