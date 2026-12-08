@@ -224,9 +224,9 @@ impl MediaUrl {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub(crate) mod fixtures {
-    use super::*;
+    use super::{Author, FeedItem, ItemKey, Media, MediaUrl, ProviderId, Stats, VideoVariant};
 
     /// A minimal video item for tests.
     pub fn video_item(provider: ProviderId, id: &str) -> FeedItem {
