@@ -103,6 +103,6 @@ the cache is full, the videos watched longest ago go first.
 ## YouTube Shorts
 
 YouTube only allows its videos to be played through its official embedded player. Doomscroll
-loads that player from a small page on this website and drives it with its own controls, so
-Shorts look and behave like every other video. This is also why YouTube Shorts need a working
-connection to `davidniessen.github.io`.
+loads that player into a small page it serves itself, on a port of `127.0.0.1`, and drives it
+with its own controls, so Shorts look and behave like every other video. A firewall that
+blocks the app from listening on `127.0.0.1` stops YouTube Shorts from playing.
