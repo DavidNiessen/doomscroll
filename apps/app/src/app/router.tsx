@@ -93,39 +93,51 @@ const boardRoute = createRoute({
   },
 });
 
-/** A non-empty string search parameter, or nothing. */
+/**
+ * A non-empty text search parameter, or nothing. The router parses values
+ * that look like JSON, so a search for `123` arrives as a number.
+ */
 function text(value: unknown): string | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   return typeof value === 'string' && value.trim() ? value : undefined;
 }
+
+/*
+ * The router hands a page the search parameters as they are in the URL,
+ * with what `validateSearch` returns laid over them. So every validator
+ * returns each key it owns, `undefined` when the URL holds no valid
+ * value: otherwise the raw value, such as `?section=bogus`, would reach
+ * the page.
+ */
 
 const libraryRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/library',
-  validateSearch: (search: Record<string, unknown>): { collection?: string; q?: string } => {
-    const collection = text(search.collection);
-    const q = text(search.q);
-    return { ...(collection ? { collection } : {}), ...(q ? { q } : {}) };
-  },
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { collection?: string | undefined; q?: string | undefined } => ({
+    collection: text(search.collection),
+    q: text(search.q),
+  }),
   component: LibraryPage,
 });
 
 const historyRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/history',
-  validateSearch: (search: Record<string, unknown>): { q?: string } => {
-    const q = text(search.q);
-    return q ? { q } : {};
-  },
+  validateSearch: (search: Record<string, unknown>): { q?: string | undefined } => ({
+    q: text(search.q),
+  }),
   component: HistoryPage,
 });
 
 const statsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/stats',
-  validateSearch: (search: Record<string, unknown>): { range?: StatsRange } => {
+  validateSearch: (search: Record<string, unknown>): { range?: StatsRange | undefined } => {
     const range = parseStatsRange(search.range);
     // The default range keeps the URL clean.
-    return range && range !== DEFAULT_STATS_RANGE ? { range } : {};
+    return { range: range && range !== DEFAULT_STATS_RANGE ? range : undefined };
   },
   component: StatsPage,
 });
@@ -133,10 +145,12 @@ const statsRoute = createRoute({
 export const settingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/settings',
-  validateSearch: (search: Record<string, unknown>): { section?: SettingsSection } =>
-    typeof search.section === 'string' && isSettingsSection(search.section)
-      ? { section: search.section }
-      : {},
+  validateSearch: (search: Record<string, unknown>): { section?: SettingsSection | undefined } => ({
+    section:
+      typeof search.section === 'string' && isSettingsSection(search.section)
+        ? search.section
+        : undefined,
+  }),
   component: SettingsPage,
 });
 
