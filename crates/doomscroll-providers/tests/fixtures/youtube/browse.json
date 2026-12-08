@@ -1,0 +1,67 @@
+{
+  "contents": {
+    "twoColumnBrowseResultsRenderer": {
+      "tabs": [
+        { "tabRenderer": { "title": "Videos" } },
+        {
+          "tabRenderer": {
+            "title": "Shorts",
+            "content": {
+              "richGridRenderer": {
+                "contents": [
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "shortsLockupViewModel": {
+                          "entityId": "shorts-shelf-item-DDDDDDDDDD4",
+                          "accessibilityText": "Cat meets cucumber, 6.8 million views - play Short",
+                          "onTap": {
+                            "innertubeCommand": {
+                              "reelWatchEndpoint": {
+                                "videoId": "DDDDDDDDDD4",
+                                "params": "CDMw-d4",
+                                "thumbnail": { "thumbnails": [{ "url": "https://i.ytimg.com/vi/DDDDDDDDDD4/frame0.jpg" }] }
+                              }
+                            }
+                          },
+                          "overlayMetadata": {
+                            "primaryText": { "content": "Cat meets cucumber #cats" },
+                            "secondRow": { "metadataParts": [{ "text": { "content": "6.8M views" } }] }
+                          },
+                          "thumbnailViewModel": {
+                            "thumbnailViewModel": {
+                              "image": { "sources": [{ "url": "https://i.ytimg.com/vi/DDDDDDDDDD4/oardefault.jpg" }] }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "shortsLockupViewModel": {
+                          "entityId": "shorts-shelf-item-EEEEEEEEEE5",
+                          "accessibilityText": "Sleepy kitten, 47 million views - play Short",
+                          "onTap": {
+                            "innertubeCommand": { "reelWatchEndpoint": { "videoId": "EEEEEEEEEE5" } }
+                          },
+                          "overlayMetadata": { "secondaryText": { "content": "47M views" } }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "continuationItemRenderer": {
+                      "continuationEndpoint": { "continuationCommand": { "token": "BROWSE-TOKEN-2" } }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

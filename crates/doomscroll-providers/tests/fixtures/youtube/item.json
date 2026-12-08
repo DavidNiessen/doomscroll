@@ -1,0 +1,82 @@
+{
+  "overlay": {
+    "reelPlayerOverlayRenderer": {
+      "reelPlayerHeaderSupportedRenderers": {
+        "reelPlayerHeaderRenderer": { "timestampText": { "simpleText": "2 days ago" } }
+      },
+      "playerOverlay": {
+        "reelPlayerOverlayViewModel": {
+          "metapanel": {
+            "reelMetapanelViewModel": {
+              "metadataItems": [
+                {
+                  "shortsSuggestedActionViewModel": { "text": { "content": "Search \"sample\"" } }
+                },
+                {
+                  "reelChannelBarViewModel": {
+                    "decoratedAvatarViewModel": {
+                      "decoratedAvatarViewModel": {
+                        "avatar": {
+                          "avatarViewModel": {
+                            "image": { "sources": [{ "url": "https://yt3.ggpht.com/sample-avatar=s48" }] }
+                          }
+                        },
+                        "rendererContext": {
+                          "commandContext": {
+                            "onTap": {
+                              "innertubeCommand": {
+                                "browseEndpoint": {
+                                  "browseId": "UCsamplechannel0000000001",
+                                  "canonicalBaseUrl": "/@SampleChannel/shorts"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "channelName": { "content": "@SampleChannel" }
+                  }
+                },
+                {
+                  "shortsVideoTitleViewModel": { "text": { "content": "Painting a mural in 60 seconds #art #DIY" } }
+                }
+              ]
+            }
+          },
+          "actionBar": {
+            "reelActionBarViewModel": {
+              "buttonViewModels": [
+                {
+                  "likeButtonViewModel": {
+                    "toggleButtonViewModel": {
+                      "toggleButtonViewModel": {
+                        "defaultButtonViewModel": {
+                          "buttonViewModel": {
+                            "iconName": "EMPTY_HEART",
+                            "title": "2.7M",
+                            "accessibilityText": "like this video along with 2.7 million other people"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "buttonViewModel": {
+                    "iconName": "SHORTS_COMMENT",
+                    "title": "11K",
+                    "accessibilityText": "View 11,392 comments"
+                  }
+                },
+                {
+                  "buttonViewModel": { "iconName": "SHORTS_SHARE", "title": "Share", "accessibilityText": "Share" }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

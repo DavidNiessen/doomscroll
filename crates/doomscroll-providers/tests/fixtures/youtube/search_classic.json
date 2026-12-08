@@ -1,0 +1,46 @@
+{
+  "contents": {
+    "twoColumnSearchResultsRenderer": {
+      "primaryContents": {
+        "sectionListRenderer": {
+          "contents": [
+            {
+              "itemSectionRenderer": {
+                "contents": [
+                  {
+                    "videoRenderer": {
+                      "videoId": "HHHHHHHHHH8",
+                      "title": { "runs": [{ "text": "Egg paratha on a clay stove " }, { "text": "#cooking" }] },
+                      "viewCountText": { "simpleText": "332,255 views" },
+                      "publishedTimeText": { "simpleText": "2 weeks ago" },
+                      "navigationEndpoint": {
+                        "commandMetadata": { "webCommandMetadata": { "url": "/shorts/HHHHHHHHHH8" } },
+                        "reelWatchEndpoint": {
+                          "videoId": "HHHHHHHHHH8",
+                          "params": "CBQw-h8",
+                          "thumbnail": { "thumbnails": [{ "url": "https://i.ytimg.com/vi/HHHHHHHHHH8/frame0.jpg", "width": 1080, "height": 1920 }] }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "IIIIIIIIII9",
+                      "title": { "runs": [{ "text": "A 40 minute long video" }] },
+                      "navigationEndpoint": { "watchEndpoint": { "videoId": "IIIIIIIIII9" } }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "continuationItemRenderer": {
+                "continuationEndpoint": { "continuationCommand": { "token": "SEARCH-TOKEN-2" } }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

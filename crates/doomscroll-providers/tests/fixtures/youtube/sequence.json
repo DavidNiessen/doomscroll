@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "command": {
+        "reelWatchEndpoint": {
+          "videoId": "BBBBBBBBBB2",
+          "params": "CA8aEwi-b2",
+          "thumbnail": {
+            "thumbnails": [{ "url": "https://i.ytimg.com/vi/BBBBBBBBBB2/frame0.jpg", "width": 720, "height": 1280 }]
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "reelWatchEndpoint": { "videoId": "CCCCCCCCCC3", "params": "CA8aEwi-c3" }
+      }
+    },
+    {
+      "command": {
+        "reelWatchEndpoint": { "videoId": "not-a-valid-id" }
+      }
+    }
+  ],
+  "continuationEndpoint": {
+    "continuationCommand": { "token": "SEQ-TOKEN-2" }
+  }
+}

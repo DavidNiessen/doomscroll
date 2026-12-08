@@ -1,0 +1,83 @@
+{
+  "statusCode": 0,
+  "status_code": 0,
+  "hasMore": true,
+  "itemList": [
+    {
+      "id": "7400000000000000001",
+      "desc": "Morning routine but make it chaotic #fyp #MorningRoutine",
+      "createTime": 1765000000,
+      "isAd": false,
+      "author": {
+        "id": "6800000000000000001",
+        "uniqueId": "sample.creator",
+        "nickname": "Sample Creator",
+        "avatarThumb": "https://p16-sign-va.tiktokcdn.com/sample-avatar~100x100.jpeg",
+        "avatarMedium": "https://p16-sign-va.tiktokcdn.com/sample-avatar~720x720.jpeg",
+        "verified": true
+      },
+      "music": {
+        "title": "original sound",
+        "authorName": "Sample Creator",
+        "playUrl": "https://sf16-ies-music-va.tiktokcdn.com/obj/sample.mp3"
+      },
+      "stats": { "diggCount": 120000, "shareCount": 900, "commentCount": 1200, "playCount": 2500000 },
+      "statsV2": { "diggCount": "123456", "shareCount": "912", "commentCount": "1234", "playCount": "2512345" },
+      "textExtra": [{ "hashtagName": "fyp" }, { "hashtagName": "morningroutine" }],
+      "challenges": [{ "id": "1", "title": "fyp" }],
+      "video": {
+        "id": "7400000000000000001",
+        "width": 1080,
+        "height": 1920,
+        "duration": 23,
+        "cover": "https://p16-sign-va.tiktokcdn.com/sample-cover.jpeg",
+        "playAddr": "https://v16-webapp-prime.tiktok.com/video/sample-play.mp4",
+        "bitrateInfo": [
+          {
+            "Bitrate": 900000,
+            "CodecType": "h264",
+            "GearName": "normal_540_0",
+            "PlayAddr": {
+              "Width": 576,
+              "Height": 1024,
+              "UrlList": ["https://v16-webapp-prime.tiktok.com/video/sample-540.mp4", "https://v19.tiktokcdn.com/backup.mp4"]
+            }
+          },
+          {
+            "Bitrate": 1800000,
+            "CodecType": "h265_hvc1",
+            "GearName": "normal_1080_0",
+            "PlayAddr": {
+              "Width": 1080,
+              "Height": 1920,
+              "UrlList": ["https://v16-webapp-prime.tiktok.com/video/sample-1080.mp4"]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "7400000000000000002",
+      "desc": "Photo dump",
+      "createTime": "1765000100",
+      "author": { "id": "6800000000000000002", "uniqueId": "photo.person", "nickname": "Photo Person" },
+      "music": { "title": "Some song", "authorName": "Some Artist", "playUrl": "https://sf16-ies-music-va.tiktokcdn.com/obj/song.mp3" },
+      "stats": { "diggCount": 10, "shareCount": 1, "commentCount": 2, "playCount": 300 },
+      "imagePost": {
+        "images": [
+          { "imageURL": { "urlList": ["https://p16-sign-va.tiktokcdn.com/photo-1.jpeg"] }, "imageWidth": 1080, "imageHeight": 1440 },
+          { "imageURL": { "urlList": ["https://p16-sign-va.tiktokcdn.com/photo-2.jpeg"] }, "imageWidth": 1080, "imageHeight": 1440 }
+        ]
+      },
+      "video": { "width": 1080, "height": 1440, "duration": 0, "cover": "https://p16-sign-va.tiktokcdn.com/photo-cover.jpeg" }
+    },
+    {
+      "id": "7400000000000000003",
+      "desc": "Buy now",
+      "isAd": true,
+      "author": { "id": "1", "uniqueId": "brand", "nickname": "Brand" },
+      "video": { "width": 720, "height": 1280, "duration": 15, "playAddr": "https://v16-webapp-prime.tiktok.com/video/ad.mp4" }
+    },
+    { "id": "7400000000000000004", "desc": "broken item without media", "author": { "uniqueId": "x" } }
+  ]
+}

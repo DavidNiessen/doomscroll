@@ -1,0 +1,39 @@
+{
+  "contents": {
+    "twoColumnSearchResultsRenderer": {
+      "primaryContents": {
+        "sectionListRenderer": {
+          "contents": [
+            {
+              "itemSectionRenderer": {
+                "contents": [
+                  {
+                    "gridShelfViewModel": {
+                      "contents": [
+                        {
+                          "shortsLockupViewModel": {
+                            "accessibilityText": "Funny cats, 26 thousand views - play Short",
+                            "onTap": { "innertubeCommand": { "reelWatchEndpoint": { "videoId": "GGGGGGGGGG7" } } },
+                            "overlayMetadata": {
+                              "primaryText": { "content": "Funny cats #cats #funny" },
+                              "secondaryText": { "content": "26K views · 10h ago" }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "continuationItemRenderer": {
+                "continuationEndpoint": { "continuationCommand": { "token": "SEARCH-TOKEN-2" } }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
