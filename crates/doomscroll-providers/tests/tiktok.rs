@@ -10,8 +10,9 @@ use doomscroll_core::provider::Provider;
 use doomscroll_core::source::FeedSource;
 use doomscroll_core::testing::{StaticBridge, StaticHttp, bridge_session, guest_session};
 use doomscroll_core::{ProviderError, ProviderId};
-use doomscroll_providers::tiktok::{PREPARE_SCRIPT, TikTok};
+use doomscroll_providers::tiktok::{CHECK_SCRIPT, PREPARE_SCRIPT, TikTok};
 use pretty_assertions::assert_eq;
+use serde_json::json;
 
 #[tokio::test]
 async fn parses_the_recommendation_feed() {
@@ -131,15 +132,75 @@ async fn creator_feed_reports_unknown_users() {
 
 #[tokio::test]
 async fn empty_responses_are_reported_as_refusals() {
-    let bridge = Arc::new(StaticBridge::new(
-        StaticHttp::default().respond("/api/recommend/item_list/", ""),
-    ));
+    let bridge = Arc::new(
+        StaticBridge::new(StaticHttp::default().respond("/api/recommend/item_list/", ""))
+            .evaluates_to(Ok(json!(false))),
+    );
+    let session = bridge_session(bridge.clone());
+    let error = TikTok::new()
+        .fetch_page(&session, &FeedSource::ForYou, None)
+        .await
+        .unwrap_err();
+    assert!(matches!(error, ProviderError::Refused { .. }), "{error:?}");
+    // The page was asked whether it shows a check.
+    assert_eq!(bridge.evaluated(), [CHECK_SCRIPT]);
+}
+
+#[tokio::test]
+async fn a_refusal_while_the_page_shows_a_check_asks_for_verification() {
+    let bridge = Arc::new(
+        StaticBridge::new(StaticHttp::default().respond("/api/recommend/item_list/", "{}"))
+            .evaluates_to(Ok(json!(true))),
+    );
     let session = bridge_session(bridge);
     let error = TikTok::new()
         .fetch_page(&session, &FeedSource::ForYou, None)
         .await
         .unwrap_err();
-    assert!(matches!(error, ProviderError::Challenge { .. }));
+    assert!(
+        matches!(error, ProviderError::Challenge { .. }),
+        "{error:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_refused_lookup_stays_a_refusal_when_the_page_cannot_be_checked() {
+    let bridge = Arc::new(
+        StaticBridge::new(
+            StaticHttp::default().respond("/api/challenge/detail/", r#"{"statusCode":0}"#),
+        )
+        .evaluates_to(Err(ProviderError::bridge("the page did not answer"))),
+    );
+    let session = bridge_session(bridge);
+    let error = TikTok::new()
+        .fetch_page(
+            &session,
+            &FeedSource::Hashtag {
+                tag: "cooking".into(),
+            },
+            None,
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(error, ProviderError::Refused { .. }), "{error:?}");
+}
+
+#[tokio::test]
+async fn a_captcha_status_asks_for_verification_without_looking_at_the_page() {
+    let bridge = Arc::new(StaticBridge::new(StaticHttp::default().respond(
+        "/api/recommend/item_list/",
+        r#"{"statusCode":10000,"statusMsg":"Please verify"}"#,
+    )));
+    let session = bridge_session(bridge.clone());
+    let error = TikTok::new()
+        .fetch_page(&session, &FeedSource::ForYou, None)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, ProviderError::Challenge { .. }),
+        "{error:?}"
+    );
+    assert!(bridge.evaluated().is_empty());
 }
 
 #[tokio::test]

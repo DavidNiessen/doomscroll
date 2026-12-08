@@ -4,7 +4,9 @@
  * (`pnpm dev:ui`), in unit tests and in end-to-end tests.
  *
  * Special hashtags make failures reproducible: `#error` fails with a
- * network error, `#empty` has no items and `#slow` answers after a delay.
+ * network error, `#refused` with a refused request, `#check` asks for a
+ * check that the user is human until it is shown (`feed_show_check`),
+ * `#empty` has no items and `#slow` answers after a delay.
  */
 import { emit } from '@tauri-apps/api/event';
 
@@ -66,6 +68,11 @@ export function defaultSettings(): AppSettings {
   };
 }
 
+/** Feeds of one provider and account share a provider session. */
+function sessionKey(feed: Feed): string {
+  return `${feed.provider}/${feed.accountId ?? 'guest'}`;
+}
+
 function fail(error: CommandError): never {
   // The value itself is what Tauri rejects with.
   // eslint-disable-next-line @typescript-eslint/only-throw-error
@@ -125,6 +132,8 @@ export class MockBackend {
   restarts = 0;
   readonly calls: { command: string; args: Record<string, unknown> }[] = [];
 
+  /** Provider sessions (`provider/account`) whose check was solved. */
+  private verified = new Set<string>();
   private streams = new Map<string, Stream>();
   private owners = new Map<string, string>();
   private recent = new Map<string, FeedItem>();
@@ -296,6 +305,15 @@ export class MockBackend {
     },
     feed_next: ({ feedId, want, refresh }) =>
       this.nextBatch(feedId as string, want as number, refresh as boolean),
+    feed_reset_session: ({ feedId }) => {
+      this.feed(feedId as string);
+      return null;
+    },
+    feed_show_check: ({ feedId }) => {
+      // The user solves the check and closes the window.
+      this.verified.add(sessionKey(this.feed(feedId as string)));
+      return true;
+    },
 
     media_prefetch: () => null,
     media_cache_clear: () => {
@@ -568,6 +586,19 @@ export class MockBackend {
 
     if (feed.source.kind === 'hashtag' && feed.source.tag === 'error') {
       fail({ kind: 'provider', error: { code: 'network', message: 'connection reset' } });
+    }
+    if (feed.source.kind === 'hashtag' && feed.source.tag === 'refused') {
+      fail({ kind: 'provider', error: { code: 'refused', message: 'an empty reply' } });
+    }
+    if (
+      feed.source.kind === 'hashtag' &&
+      feed.source.tag === 'check' &&
+      !this.verified.has(sessionKey(feed))
+    ) {
+      fail({
+        kind: 'provider',
+        error: { code: 'challenge', message: 'the page shows a verification check' },
+      });
     }
     const account = feed.accountId ? this.account(feed.accountId) : undefined;
     if (account?.status === 'expired')

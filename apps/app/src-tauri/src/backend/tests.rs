@@ -88,6 +88,7 @@ struct FakeSessions {
     invalidated: Mutex<Vec<(ProviderId, Option<AccountId>)>>,
     invalidated_all: AtomicUsize,
     locale: Mutex<Option<Locale>>,
+    shown: Mutex<Vec<(ProviderId, Option<AccountId>, String)>>,
 }
 
 #[async_trait]
@@ -107,6 +108,19 @@ impl SessionSource for FakeSessions {
 
     fn invalidate(&self, provider: ProviderId, account: Option<AccountId>) {
         self.invalidated.lock().unwrap().push((provider, account));
+    }
+
+    async fn show_page(
+        &self,
+        provider: ProviderId,
+        account: Option<AccountId>,
+        title: &str,
+    ) -> Result<bool, ProviderError> {
+        self.shown
+            .lock()
+            .unwrap()
+            .push((provider, account, title.to_owned()));
+        Ok(true)
     }
 
     fn invalidate_all(&self) {
@@ -225,6 +239,22 @@ async fn loads_batches_with_proxied_media() {
     // A refresh starts over and may show the feed's own items again.
     let refreshed = harness.backend.next_batch(feed_id, 2, true).await.unwrap();
     assert_eq!(ids(&refreshed), ["0", "1", "2"]);
+}
+
+#[tokio::test]
+async fn prefetches_from_threads_without_a_runtime() {
+    let harness = Harness::new().await;
+    let backend = Arc::new(harness.backend);
+    let urls = vec![
+        doomscroll_media::media_url("unknown-token"),
+        "not-a-media-url/".to_owned(),
+    ];
+    // Synchronous commands run on the main thread, outside any runtime.
+    let caller = {
+        let backend = Arc::clone(&backend);
+        std::thread::spawn(move || backend.prefetch(&urls))
+    };
+    caller.join().expect("prefetching must not panic");
 }
 
 #[tokio::test]
@@ -374,6 +404,53 @@ async fn reopens_crashed_provider_pages() {
         [(ProviderId::TikTok, None)]
     );
     assert_eq!(harness.events.0.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
+async fn opens_a_fresh_page_after_a_refusal_but_keeps_one_showing_a_check() {
+    let harness = Harness::new().await;
+    let board = harness.board_with(vec![feed(FeedSource::ForYou)]).await;
+    let feed_id = board.feeds[0].id;
+
+    harness
+        .provider
+        .fail_next(ProviderError::refused("TikTok returned an empty response"));
+    harness
+        .backend
+        .next_batch(feed_id, 3, false)
+        .await
+        .unwrap_err();
+    assert_eq!(
+        harness.sessions.invalidated.lock().unwrap().as_slice(),
+        [(ProviderId::TikTok, None)]
+    );
+
+    // The page showing the check stays, so the user can solve it there.
+    harness.provider.fail_next(ProviderError::Challenge {
+        message: "the page shows a verification check".into(),
+    });
+    harness
+        .backend
+        .next_batch(feed_id, 3, false)
+        .await
+        .unwrap_err();
+    assert_eq!(harness.sessions.invalidated.lock().unwrap().len(), 1);
+
+    assert!(
+        harness
+            .backend
+            .show_feed_check(feed_id, "Check on TikTok".into())
+            .await
+            .unwrap()
+    );
+    assert_eq!(
+        harness.sessions.shown.lock().unwrap().as_slice(),
+        [(ProviderId::TikTok, None, "Check on TikTok".to_owned())]
+    );
+
+    // Trying again instead opens a fresh page.
+    harness.backend.reset_feed_session(feed_id).await.unwrap();
+    assert_eq!(harness.sessions.invalidated.lock().unwrap().len(), 2);
 }
 
 #[tokio::test]

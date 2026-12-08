@@ -96,14 +96,29 @@ impl HttpClient for StaticHttp {
 pub struct StaticBridge {
     pub http: StaticHttp,
     prepared: Mutex<Vec<Option<String>>>,
+    /// What [`PageBridge::evaluate`] answers, in order; then `null`.
+    evaluations: Mutex<VecDeque<Result<serde_json::Value, ProviderError>>>,
+    evaluated: Mutex<Vec<String>>,
 }
 
 impl StaticBridge {
     pub fn new(http: StaticHttp) -> Self {
         Self {
             http,
-            prepared: Mutex::new(Vec::new()),
+            ..Self::default()
         }
+    }
+
+    /// Registers the answer of the next [`PageBridge::evaluate`] call.
+    #[must_use]
+    pub fn evaluates_to(self, result: Result<serde_json::Value, ProviderError>) -> Self {
+        self.evaluations.lock().push_back(result);
+        self
+    }
+
+    /// The functions passed to [`PageBridge::evaluate`] so far.
+    pub fn evaluated(&self) -> Vec<String> {
+        self.evaluated.lock().clone()
     }
 
     /// The `prepare` scripts passed with each request.
@@ -117,6 +132,14 @@ impl PageBridge for StaticBridge {
     async fn fetch(&self, request: BridgeRequest) -> Result<HttpResponse, ProviderError> {
         self.prepared.lock().push(request.prepare.clone());
         self.http.answer(request.request)
+    }
+
+    async fn evaluate(&self, function: &str) -> Result<serde_json::Value, ProviderError> {
+        self.evaluated.lock().push(function.to_owned());
+        self.evaluations
+            .lock()
+            .pop_front()
+            .unwrap_or(Ok(serde_json::Value::Null))
     }
 }
 

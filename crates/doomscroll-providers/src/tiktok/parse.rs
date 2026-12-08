@@ -76,9 +76,9 @@ pub fn item_page(response: &Value) -> Result<ItemPage, ProviderError> {
         }
         // An envelope without any list means TikTok refused the request,
         // typically because it was not signed or the session is flagged.
-        return Err(ProviderError::Challenge {
-            message: "TikTok returned no items for this request".into(),
-        });
+        return Err(ProviderError::refused(
+            "TikTok returned no items for this request",
+        ));
     };
 
     let items = list
@@ -333,13 +333,13 @@ pub fn challenge_id(response: &Value) -> Result<String, ProviderError> {
         })
 }
 
-/// A lookup TikTok refused: it answers with an empty envelope instead of a
-/// challenge page. Telling the user the hashtag or creator does not exist
-/// would send them looking for a typo.
+/// A lookup TikTok refused: it answers with an empty envelope. Telling the
+/// user the hashtag or creator does not exist would send them looking for
+/// a typo.
 fn refusal(what: &str) -> ProviderError {
-    ProviderError::Challenge {
-        message: format!("TikTok did not look up the {what} for this request"),
-    }
+    ProviderError::refused(format!(
+        "TikTok did not look up the {what} for this request"
+    ))
 }
 
 /// A lookup answered without its `section` at all was refused; only an
@@ -397,7 +397,7 @@ mod tests {
     fn empty_envelope_is_a_refusal() {
         assert!(matches!(
             item_page(&json!({ "status_code": 0 })),
-            Err(ProviderError::Challenge { .. })
+            Err(ProviderError::Refused { .. })
         ));
     }
 
@@ -405,11 +405,11 @@ mod tests {
     fn a_lookup_without_an_answer_is_a_refusal_not_a_missing_creator() {
         assert!(matches!(
             sec_uid(&json!({ "statusCode": 0 })),
-            Err(ProviderError::Challenge { .. })
+            Err(ProviderError::Refused { .. })
         ));
         assert!(matches!(
             challenge_id(&json!({ "statusCode": 0, "extra": {} })),
-            Err(ProviderError::Challenge { .. })
+            Err(ProviderError::Refused { .. })
         ));
     }
 
@@ -419,11 +419,11 @@ mod tests {
         let refused = json!({ "userInfo": { "shareMeta": {}, "stats": {}, "user": {} } });
         assert!(matches!(
             sec_uid(&refused),
-            Err(ProviderError::Challenge { .. })
+            Err(ProviderError::Refused { .. })
         ));
         assert!(matches!(
             sec_uid(&json!({ "statusCode": 0, "userInfo": {} })),
-            Err(ProviderError::Challenge { .. })
+            Err(ProviderError::Refused { .. })
         ));
     }
 

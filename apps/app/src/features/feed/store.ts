@@ -7,10 +7,12 @@
 import { create } from 'zustand';
 
 import { api } from '@/lib/api';
+import type { AccountId } from '@/lib/bindings/AccountId';
 import type { Feed } from '@/lib/bindings/Feed';
 import type { FeedId } from '@/lib/bindings/FeedId';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
 import type { ItemKey } from '@/lib/bindings/ItemKey';
+import type { ProviderId } from '@/lib/bindings/ProviderId';
 import { type IpcError, toIpcError } from '@/lib/ipc';
 
 /** Items requested per batch. The backend may return a few more. */
@@ -50,6 +52,11 @@ interface FeedsState {
   ensure: (feed: Feed) => void;
   loadMore: (feedId: FeedId) => Promise<void>;
   refresh: (feedId: FeedId) => Promise<void>;
+  /**
+   * Loads again every failed stream of `provider` as `accountId`: they
+   * share one provider session, so what fixed one fixes them all.
+   */
+  retryFailed: (provider: ProviderId, accountId: AccountId | null) => Promise<void>;
   /** Forgets the stream; the next `ensure` starts from scratch. */
   reset: (feedId: FeedId) => void;
   setIndex: (feedId: FeedId, index: number) => void;
@@ -166,6 +173,21 @@ export const useFeeds = create<FeedsState>()((set, get) => {
         },
       }));
       await fetchBatch(feedId, true);
+    },
+
+    retryFailed: async (provider, accountId) => {
+      const session = (signature: string) => {
+        const [streamProvider, , streamAccount] = JSON.parse(signature) as [
+          ProviderId,
+          unknown,
+          AccountId | null,
+        ];
+        return streamProvider === provider && streamAccount === accountId;
+      };
+      const failed = Object.entries(get().streams).filter(
+        ([, stream]) => stream?.status === 'error' && session(stream.signature),
+      );
+      await Promise.all(failed.map(([feedId]) => fetchBatch(feedId, false)));
     },
 
     reset: (feedId) => {

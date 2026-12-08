@@ -3,15 +3,12 @@
 /**
  * A newer version than the one running.
  */
-export type UpdateInfo = {
-  version: string;
-  currentVersion: string;
-  /**
-   * The release notes, as Markdown.
-   */
-  notes?: string;
-  /**
-   * When it was published, as RFC 3339.
-   */
-  date?: string;
-};
+export type UpdateInfo = { version: string, currentVersion: string, 
+/**
+ * The release notes, as Markdown.
+ */
+notes?: string, 
+/**
+ * When it was published, as RFC 3339.
+ */
+date?: string, };

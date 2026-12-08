@@ -3,4 +3,4 @@
 /**
  * How a source relates to signing in.
  */
-export type AuthRequirement = 'none' | 'optional' | 'required';
+export type AuthRequirement = "none" | "optional" | "required";

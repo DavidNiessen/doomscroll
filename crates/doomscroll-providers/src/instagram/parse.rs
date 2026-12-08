@@ -32,6 +32,41 @@ pub fn check_status(response: &Value) -> Result<(), ProviderError> {
     })
 }
 
+/// What Instagram said when it did not accept a request, for the log:
+/// its `message` (and `feedback_title`, if any), or the start of a reply
+/// that is not JSON. `None` for a successful answer.
+///
+/// Only Instagram's own error text is kept; error replies carry no
+/// cookies or tokens.
+pub fn failure(status: u16, body: &str) -> Option<String> {
+    let json: Option<Value> = serde_json::from_str(body).ok();
+    let failed_envelope = json
+        .as_ref()
+        .and_then(|json| json.get("status"))
+        .and_then(Value::as_str)
+        .is_some_and(|status| status != "ok");
+    if (200..300).contains(&status) && !failed_envelope {
+        return None;
+    }
+    if let Some(json) = &json {
+        let said: Vec<&str> = ["message", "feedback_title", "feedback_message"]
+            .iter()
+            .filter_map(|key| str_of(json, key))
+            .collect();
+        if !said.is_empty() {
+            return Some(said.join(" / "));
+        }
+    }
+    let trimmed = body.trim_start();
+    Some(if trimmed.is_empty() {
+        "an empty reply".to_owned()
+    } else if trimmed.starts_with('<') {
+        "an HTML page".to_owned()
+    } else {
+        trimmed.chars().take(160).collect()
+    })
+}
+
 fn str_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
     value
         .get(key)
@@ -288,6 +323,33 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn keeps_what_instagram_said_when_it_fails() {
+        assert_eq!(failure(200, r#"{"status":"ok","items":[]}"#), None);
+        assert_eq!(failure(200, "{}"), None);
+        assert_eq!(
+            failure(
+                429,
+                r#"{"message":"Please wait a few minutes before you try again.","require_login":false,"status":"fail"}"#
+            )
+            .as_deref(),
+            Some("Please wait a few minutes before you try again.")
+        );
+        assert_eq!(
+            failure(
+                200,
+                r#"{"status":"fail","message":"feedback_required","feedback_title":"Try again later"}"#
+            )
+            .as_deref(),
+            Some("feedback_required / Try again later")
+        );
+        assert_eq!(
+            failure(302, "<!DOCTYPE html>").as_deref(),
+            Some("an HTML page")
+        );
+        assert_eq!(failure(500, "").as_deref(), Some("an empty reply"));
+    }
 
     #[test]
     fn maps_error_envelopes() {

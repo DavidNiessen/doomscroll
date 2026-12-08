@@ -8,6 +8,17 @@ const FETCH_FUNCTION: &str = include_str!("fetch.js");
 /// An expression resolving to the webview's real user agent.
 pub const USER_AGENT: &str = "Promise.resolve({ ok: navigator.userAgent })";
 
+/// A JavaScript expression that calls `function` (the source of one
+/// function without arguments, possibly async) and evaluates to a `Promise`
+/// of the [`ScriptResult`](crate::models::ScriptResult) JSON for what it
+/// returns or throws. Like [`invocation`], it is inlined and not subject to
+/// the page's CSP.
+pub fn call(function: &str) -> String {
+    format!(
+        "(async () => {{ try {{ return {{ ok: (await (\n{function}\n)()) ?? null }}; }} catch (error) {{ return {{ error: String(error?.message ?? error) }}; }} }})()"
+    )
+}
+
 /// A JavaScript expression that evaluates to a `Promise` of the
 /// [`ScriptResult`](crate::models::ScriptResult) JSON for `request`.
 ///
@@ -103,10 +114,37 @@ mod tests {
     }
 
     #[test]
+    fn calls_a_function_and_returns_its_value() {
+        let function = "// checks the page\nasync () => ({ found: 1 + 1 }) // trailing";
+        if let Some(result) = run_in_node(&call(function)) {
+            assert_eq!(
+                result.into_result::<serde_json::Value>().unwrap(),
+                serde_json::json!({ "found": 2 })
+            );
+        }
+        if let Some(result) = run_in_node(&call("function nothing() {}")) {
+            assert_eq!(result, ScriptResult::Ok(serde_json::Value::Null));
+        }
+        if let Some(result) = run_in_node(&call("() => { throw new Error('nope'); }")) {
+            assert_eq!(result, ScriptResult::Error("nope".into()));
+        }
+    }
+
+    #[test]
     fn reports_errors_as_results() {
         let prepare = "(req) => { throw new Error('boom'); }";
         if let Some(result) = run_in_node(&invocation(&request(), Some(prepare))) {
-            assert_eq!(result, ScriptResult::Error("boom".into()));
+            assert_eq!(result, ScriptResult::Prepare("boom".into()));
+        }
+        // A failing request is not a failing preparation.
+        let unreachable = "(req) => ({ ...req, url: 'unreachable' })";
+        let program = invocation(&request(), Some(unreachable)).replacen(
+            "await window.fetch(",
+            "await (async () => { throw new Error('offline'); })(",
+            1,
+        );
+        if let Some(result) = run_in_node(&program) {
+            assert_eq!(result, ScriptResult::Error("offline".into()));
         }
     }
 }

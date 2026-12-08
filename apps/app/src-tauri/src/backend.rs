@@ -387,8 +387,12 @@ impl Backend {
         tracing::warn!(provider = %feed.provider, %error, "feed failed to load");
         let account_id = account.map(|account| account.id);
         match &error {
-            // The page crashed or closed; the next attempt opens a new one.
-            ProviderError::Bridge { .. } => self.sessions.invalidate(feed.provider, account_id),
+            // The page crashed or closed, or the provider stopped trusting
+            // it; the next attempt opens a new one. A page showing a check
+            // is kept, so the user can solve it there (`show_feed_check`).
+            ProviderError::Bridge { .. } | ProviderError::Refused { .. } => {
+                self.sessions.invalidate(feed.provider, account_id);
+            }
             ProviderError::SessionExpired => {
                 self.sessions.invalidate(feed.provider, account_id);
                 if let Some(id) = account_id {
@@ -403,6 +407,25 @@ impl Backend {
             _ => {}
         }
         error.into()
+    }
+
+    /// Makes the feed's next load open a fresh provider page, for example
+    /// when the user tries again instead of solving a check.
+    pub async fn reset_feed_session(&self, feed_id: FeedId) -> CommandResult<()> {
+        let feed = self.db(move |db| db.get_feed(feed_id)).await?;
+        self.sessions.invalidate(feed.provider, feed.account_id);
+        Ok(())
+    }
+
+    /// Shows the feed's hidden provider page in a window titled `title`, so
+    /// the user can solve the check it shows, and returns once they close
+    /// it. `false` when no page is open (the next load opens one).
+    pub async fn show_feed_check(&self, feed_id: FeedId, title: String) -> CommandResult<bool> {
+        let feed = self.db(move |db| db.get_feed(feed_id)).await?;
+        self.sessions
+            .show_page(feed.provider, feed.account_id, &title)
+            .await
+            .map_err(Into::into)
     }
 
     /// Records that an account works, reviving it if it was marked expired.
@@ -424,6 +447,11 @@ impl Backend {
     }
 
     /// Downloads the start of each media URL so it plays without waiting.
+    ///
+    /// Returns at once. The downloads run on Tauri's async runtime, not
+    /// the caller's: synchronous commands such as `media_prefetch` are
+    /// called on the main thread (from the webview's request handler on
+    /// Windows), where no Tokio runtime is running.
     pub fn prefetch(&self, urls: &[String]) {
         for url in urls {
             let Some(token) = url.rsplit('/').next().filter(|token| !token.is_empty()) else {
@@ -431,7 +459,7 @@ impl Backend {
             };
             let media = Arc::clone(&self.media);
             let token = token.to_owned();
-            tokio::spawn(async move {
+            tauri::async_runtime::spawn(async move {
                 if let Err(error) = media.prefetch(&token, PREFETCH_BYTES).await {
                     tracing::debug!(%error, "prefetch failed");
                 }

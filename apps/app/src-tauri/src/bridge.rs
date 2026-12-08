@@ -11,6 +11,8 @@ use tauri_plugin_webbridge::{Error as BridgeError, FetchRequest, SessionId, WebB
 
 /// How long one in-page request may take.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long a script that looks at the page may take.
+const SCRIPT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// A [`PageBridge`] backed by one open webbridge session.
 pub struct TauriPageBridge<R: Runtime> {
@@ -56,6 +58,18 @@ impl<R: Runtime> PageBridge for TauriPageBridge<R> {
             body: response.body,
         })
     }
+
+    async fn evaluate(&self, function: &str) -> Result<serde_json::Value, ProviderError> {
+        self.app
+            .webbridge()
+            .run(&self.session, function, SCRIPT_TIMEOUT)
+            .await
+            .map_err(|error| match error {
+                // A thrown error is the script's answer, not a network failure.
+                BridgeError::Script(message) => ProviderError::bridge(message),
+                other => to_provider_error(other),
+            })
+    }
 }
 
 /// Encodes the request body the way the page's `fetch` expects it.
@@ -94,6 +108,9 @@ pub fn to_provider_error(error: BridgeError) -> ProviderError {
         // `fetch` rejects on network failures, so these are network errors.
         BridgeError::Script(message) => ProviderError::network(message),
         BridgeError::Timeout(_) => ProviderError::network("the request timed out"),
+        // The provider's page could not set the request up (for example its
+        // security script never loaded); a fresh page is the way out.
+        BridgeError::Prepare(message) => ProviderError::bridge(message),
         other => ProviderError::bridge(other.to_string()),
     }
 }
@@ -129,6 +146,23 @@ mod tests {
                 "application/x-www-form-urlencoded".into()
             )]
         );
+    }
+
+    #[test]
+    fn maps_plugin_failures_to_provider_errors() {
+        assert!(matches!(
+            to_provider_error(BridgeError::Script("Failed to fetch".into())),
+            ProviderError::Network { .. }
+        ));
+        // Only a fresh page helps when the page cannot set requests up.
+        assert!(matches!(
+            to_provider_error(BridgeError::Prepare("no SDK".into())),
+            ProviderError::Bridge { .. }
+        ));
+        assert!(matches!(
+            to_provider_error(BridgeError::SessionClosed),
+            ProviderError::Bridge { .. }
+        ));
     }
 
     #[test]

@@ -3,4 +3,4 @@
 /**
  * Engagement counters. Missing values mean the provider did not report them.
  */
-export type Stats = { views?: number; likes?: number; comments?: number; shares?: number };
+export type Stats = { views?: number, likes?: number, comments?: number, shares?: number, };

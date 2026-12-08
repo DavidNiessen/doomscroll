@@ -14,6 +14,9 @@ pub enum Error {
     /// The request failed inside the page (network error, CORS, script error).
     #[error("the request failed in the page: {0}")]
     Script(String),
+    /// The request's prepare function threw, so the request was not sent.
+    #[error("the page could not prepare the request: {0}")]
+    Prepare(String),
     /// The page answered with something of an unexpected shape.
     #[error("the page returned an unexpected result: {0}")]
     InvalidResult(String),

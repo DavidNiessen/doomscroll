@@ -3,12 +3,4 @@
 /**
  * Why an item was filtered out.
  */
-export type FilterReason =
-  | { reason: 'keyword'; value: string }
-  | { reason: 'hashtag'; value: string }
-  | { reason: 'creator'; value: string }
-  | { reason: 'sponsored' }
-  | { reason: 'tooShort' }
-  | { reason: 'tooLong' }
-  | { reason: 'alreadySeen' }
-  | { reason: 'duplicate' };
+export type FilterReason = { "reason": "keyword", "value": string } | { "reason": "hashtag", "value": string } | { "reason": "creator", "value": string } | { "reason": "sponsored" } | { "reason": "tooShort" } | { "reason": "tooLong" } | { "reason": "alreadySeen" } | { "reason": "duplicate" };

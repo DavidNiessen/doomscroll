@@ -80,6 +80,8 @@ pub fn run() {
             commands::feed_remove,
             commands::feeds_reorder,
             commands::feed_next,
+            commands::feed_reset_session,
+            commands::feed_show_check,
             commands::media_prefetch,
             commands::media_cache_clear,
             commands::watch_record,

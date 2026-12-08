@@ -28,6 +28,8 @@ const ORIGIN: &str = "https://www.tiktok.com";
 const PAGE_SIZE: u32 = 16;
 /// The in-page request preparation script (see `prepare.js`).
 pub const PREPARE_SCRIPT: &str = include_str!("prepare.js");
+/// Tells whether the page shows a verification check (see `check.js`).
+pub const CHECK_SCRIPT: &str = include_str!("check.js");
 
 /// Pagination state, serialized into the opaque [`Cursor`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -242,9 +244,7 @@ impl TikTok {
         let response = session.bridge()?.fetch(request).await?.error_for_status()?;
         if response.body.trim().is_empty() {
             // TikTok answers refused requests with an empty 200.
-            return Err(ProviderError::Challenge {
-                message: "TikTok returned an empty response".into(),
-            });
+            return Err(ProviderError::refused("TikTok returned an empty response"));
         }
         response.json()
     }
@@ -294,6 +294,42 @@ impl Provider for TikTok {
     }
 
     async fn fetch_page(
+        &self,
+        session: &Session,
+        source: &FeedSource,
+        cursor: Option<&Cursor>,
+    ) -> Result<Page, ProviderError> {
+        match self.load_page(session, source, cursor).await {
+            Err(ProviderError::Refused { message }) => {
+                Err(Self::explain_refusal(session, message).await)
+            }
+            result => result,
+        }
+    }
+}
+
+impl TikTok {
+    /// TikTok refuses requests the same way whether it distrusts the page
+    /// or waits for the user to solve a verification check. Only the page
+    /// itself tells the two apart.
+    async fn explain_refusal(session: &Session, message: String) -> ProviderError {
+        let showing = match session.bridge() {
+            Ok(bridge) => bridge.evaluate(CHECK_SCRIPT).await,
+            Err(error) => Err(error),
+        };
+        match showing {
+            Ok(Value::Bool(true)) => ProviderError::Challenge {
+                message: format!("{message}; the page shows a verification check"),
+            },
+            Ok(_) => ProviderError::Refused { message },
+            Err(error) => {
+                tracing::debug!(%error, "could not look for a verification check");
+                ProviderError::Refused { message }
+            }
+        }
+    }
+
+    async fn load_page(
         &self,
         session: &Session,
         source: &FeedSource,

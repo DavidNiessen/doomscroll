@@ -142,6 +142,20 @@ impl<R: Runtime> WebBridge<R> {
             .into_result()
     }
 
+    /// Calls `function`, the source of one JavaScript function without
+    /// arguments (possibly async), in the session's page and returns what
+    /// it returns as `T`. A thrown error becomes [`Error::Script`].
+    pub async fn run<T: serde::de::DeserializeOwned>(
+        &self,
+        session: &SessionId,
+        function: &str,
+        timeout: Duration,
+    ) -> Result<T> {
+        self.evaluate(session, script::call(function), timeout)
+            .await?
+            .into_result()
+    }
+
     /// The user agent the session's webview really sends.
     pub async fn user_agent(&self, session: &SessionId) -> Result<String> {
         self.evaluate(
@@ -183,6 +197,12 @@ impl<R: Runtime> WebBridge<R> {
             .run_mobile_plugin_async("cookies", CookiesArgs { session, url })
             .await?;
         Ok(response.cookies)
+    }
+
+    /// Showing a session's page is not available on mobile yet: the page
+    /// lives in an off-screen native web view.
+    pub async fn reveal(&self, _session: &SessionId, _title: &str) -> Result<()> {
+        Err(Error::Unsupported("showing a bridge page".into()))
     }
 
     /// Closes a session. Pending requests fail.

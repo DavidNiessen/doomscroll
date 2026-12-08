@@ -3,10 +3,9 @@
 /**
  * Self-updates, in builds that can update themselves.
  */
-export type UpdateSettings = {
-  /**
-   * Look for a new version at start and twice a day. Each check asks
-   * GitHub for the latest release, so it can be turned off.
-   */
-  checkAutomatically: boolean;
-};
+export type UpdateSettings = { 
+/**
+ * Look for a new version at start and twice a day. Each check asks
+ * GitHub for the latest release, so it can be turned off.
+ */
+checkAutomatically: boolean, };

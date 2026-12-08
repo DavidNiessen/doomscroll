@@ -32,6 +32,8 @@ pub struct LiveSession {
     pub session: Session,
     /// Downloads this identity's media, with its cookies and user agent.
     pub media: Arc<MediaContext>,
+    /// The hidden page requests go through, for providers that need one.
+    page: Option<SessionId>,
     /// Runs when the session is dropped, closing its hidden page.
     on_drop: Option<Box<dyn FnOnce() + Send + Sync>>,
 }
@@ -41,6 +43,7 @@ impl LiveSession {
         Self {
             session,
             media,
+            page: None,
             on_drop: None,
         }
     }
@@ -76,6 +79,17 @@ pub trait SessionSource: Send + Sync {
     /// Forgets a session so the next request creates a new one, for example
     /// after its page crashed or the account signed in again.
     fn invalidate(&self, provider: ProviderId, account: Option<AccountId>);
+
+    /// Shows the hidden page of the open session for `provider` as
+    /// `account`, so the user can solve what it shows (a check that they
+    /// are human), and waits until they close it. The session keeps the
+    /// page. `Ok(false)` when no page is open.
+    async fn show_page(
+        &self,
+        provider: ProviderId,
+        account: Option<AccountId>,
+        title: &str,
+    ) -> Result<bool, ProviderError>;
 
     /// Forgets every session, for example after the language changed.
     fn invalidate_all(&self);
@@ -180,6 +194,7 @@ impl<R: Runtime> BridgeSessions<R> {
         let mut live = LiveSession::new(session, Arc::new(media));
         if let Some(mut page) = page {
             let id = page.id.take();
+            live.page.clone_from(&id);
             let app = self.app.clone();
             live.on_drop = Some(Box::new(move || {
                 if let Some(id) = id {
@@ -213,6 +228,28 @@ impl<R: Runtime> SessionSource for BridgeSessions<R> {
 
     fn invalidate(&self, provider: ProviderId, account: Option<AccountId>) {
         self.slots().remove(&(provider, account));
+    }
+
+    async fn show_page(
+        &self,
+        provider: ProviderId,
+        account: Option<AccountId>,
+        title: &str,
+    ) -> Result<bool, ProviderError> {
+        // Only a session that is already open has a page worth showing.
+        let live = self
+            .slots()
+            .get(&(provider, account))
+            .and_then(|slot| slot.get().cloned());
+        let Some(page) = live.as_ref().and_then(|live| live.page.clone()) else {
+            return Ok(false);
+        };
+        self.app
+            .webbridge()
+            .reveal(&page, title)
+            .await
+            .map_err(to_provider_error)?;
+        Ok(true)
     }
 
     fn invalidate_all(&self) {

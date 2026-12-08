@@ -54,6 +54,9 @@ struct Pending {
 struct State {
     sessions: HashMap<SessionId, Profile>,
     pending: HashMap<Uuid, Pending>,
+    /// Sessions shown to the user, each with the `reveal` call waiting for
+    /// the window to be closed.
+    revealed: HashMap<SessionId, oneshot::Sender<()>>,
     /// Host sets that already have a `respond` capability.
     granted: HashSet<Vec<String>>,
 }
@@ -128,11 +131,17 @@ impl<R: Runtime> WebBridge<R> {
 
         self.state().sessions.insert(id.clone(), options.profile);
         let state = Arc::clone(&self.state);
+        let app = self.app.clone();
         let closed_id = id.clone();
-        window.on_window_event(move |event| {
-            if matches!(event, WindowEvent::Destroyed) {
-                forget_session(&state, &closed_id);
+        window.on_window_event(move |event| match event {
+            // Only a revealed page can be closed by the user, and closing it
+            // just hides it again: the session lives on.
+            WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
+                conceal(&app, &state, &closed_id);
             }
+            WindowEvent::Destroyed => forget_session(&state, &closed_id),
+            _ => {}
         });
 
         match tokio::time::timeout(options.load_timeout, loaded_rx).await {
@@ -157,6 +166,20 @@ impl<R: Runtime> WebBridge<R> {
         timeout: Duration,
     ) -> Result<FetchResponse> {
         self.evaluate(session, &script::invocation(&request, prepare), timeout)
+            .await?
+            .into_result()
+    }
+
+    /// Calls `function`, the source of one JavaScript function without
+    /// arguments (possibly async), in the session's page and returns what
+    /// it returns as `T`. A thrown error becomes [`Error::Script`].
+    pub async fn run<T: serde::de::DeserializeOwned>(
+        &self,
+        session: &SessionId,
+        function: &str,
+        timeout: Duration,
+    ) -> Result<T> {
+        self.evaluate(session, &script::call(function), timeout)
             .await?
             .into_result()
     }
@@ -232,6 +255,32 @@ impl<R: Runtime> WebBridge<R> {
     /// All cookies the session's profile would send to `url`.
     pub async fn cookies(&self, session: &SessionId, url: &Url) -> Result<Vec<Cookie>> {
         read_cookies(self.window(session)?, url.clone()).await
+    }
+
+    /// Shows a session's page in a normal window, titled `title`, so the
+    /// user can deal with what it shows (for example a check that they are
+    /// human). Returns once they close the window, which only hides the
+    /// page again, or once the session ends.
+    pub async fn reveal(&self, session: &SessionId, title: &str) -> Result<()> {
+        let window = self.window(session)?;
+        let (closed_tx, closed_rx) = oneshot::channel();
+        // A second reveal of the same page takes over; the first returns.
+        self.state().revealed.insert(session.clone(), closed_tx);
+        let shown = (|| {
+            window.set_title(title)?;
+            window.set_skip_taskbar(false)?;
+            window.center()?;
+            window.show()?;
+            window.unminimize()?;
+            window.set_focus()
+        })();
+        if let Err(error) = shown {
+            conceal(&self.app, &self.state, session);
+            return Err(error.into());
+        }
+        // An error means the session ended while shown; either way it is over.
+        let _ = closed_rx.await;
+        Ok(())
     }
 
     /// Closes a session. Pending requests fail with [`Error::SessionClosed`].
@@ -403,10 +452,31 @@ fn fire(signal: &Signal) {
     }
 }
 
+/// Hides a revealed session's page again and wakes its `reveal` call.
+fn conceal<R: Runtime>(app: &AppHandle<R>, state: &Mutex<State>, session: &SessionId) {
+    if let Some(window) = app.get_webview_window(session.as_str()) {
+        let hidden = window.hide().and_then(|()| window.set_skip_taskbar(true));
+        if let Err(error) = hidden {
+            tracing::warn!(%error, "could not hide a bridge page");
+        }
+    }
+    let waiting = state
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .revealed
+        .remove(session);
+    if let Some(closed) = waiting {
+        // The `reveal` call may be gone already.
+        let _ = closed.send(());
+    }
+}
+
 /// Removes a session and fails its pending requests.
 fn forget_session(state: &Mutex<State>, session: &SessionId) {
     let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
     state.sessions.remove(session);
+    // Dropping the sender ends a `reveal` that is waiting.
+    state.revealed.remove(session);
     // Dropping the senders wakes the waiting `fetch` calls.
     state
         .pending
