@@ -3,4 +3,4 @@
 /**
  * The kind of a [`FeedSource`], without its arguments.
  */
-export type SourceKind = "forYou" | "following" | "hashtag" | "creator" | "search";
+export type SourceKind = 'forYou' | 'following' | 'hashtag' | 'creator' | 'search';

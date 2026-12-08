@@ -3,16 +3,17 @@
 /**
  * How to sign in to a provider.
  */
-export type LoginSpec = { 
-/**
- * The provider's own sign-in page, shown in a dedicated login window.
- */
-url: string, 
-/**
- * The URL whose cookies are inspected to detect a successful login.
- */
-cookieUrl: string, 
-/**
- * The login is complete once all of these cookies exist.
- */
-sessionCookies: Array<string>, };
+export type LoginSpec = {
+  /**
+   * The provider's own sign-in page, shown in a dedicated login window.
+   */
+  url: string;
+  /**
+   * The URL whose cookies are inspected to detect a successful login.
+   */
+  cookieUrl: string;
+  /**
+   * The login is complete once all of these cookies exist.
+   */
+  sessionCookies: Array<string>;
+};

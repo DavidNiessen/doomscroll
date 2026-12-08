@@ -10,11 +10,20 @@ export interface ColumnController {
   togglePause: () => void;
   /** Seconds relative to the current position. */
   seekBy: (delta: number) => void;
+  /** Back to the start of the current video. */
+  restart: () => void;
+  /** Changes the speed by one step and returns the new one. */
+  stepRate: (direction: -1 | 1) => number;
+  /** Switches repeating and returns whether it is on now. */
+  toggleLoop: () => boolean;
   toggleSave: () => void;
   openOriginal: () => void;
+  copyLink: () => void;
   refresh: () => void;
   /** Brings the column into view (board pagers, narrow windows). */
   reveal: () => void;
+  /** Moves the feed one place on its board; absent where there is no board (the viewer). */
+  move?: (direction: -1 | 1) => void;
 }
 
 const controllers = new Map<FeedId, ColumnController>();

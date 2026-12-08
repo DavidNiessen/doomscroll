@@ -26,6 +26,7 @@ import {
   MenuTrigger,
 } from '@/components/ui/Menu';
 import { ProviderBadge } from '@/components/ui/ProviderBadge';
+import { shortcutHint } from '@/features/shortcuts/shortcuts';
 import type { Feed } from '@/lib/bindings/Feed';
 import { feedTitle } from '@/lib/labels';
 import { useAccounts } from '@/lib/queries';
@@ -121,7 +122,7 @@ export function FeedHeader({
       </div>
       <IconButton
         label={t('feed.refresh')}
-        shortcut="R"
+        shortcut={shortcutHint('refresh')}
         size="sm"
         onClick={onRefresh}
         disabled={refreshing}
@@ -130,7 +131,7 @@ export function FeedHeader({
       </IconButton>
       <IconButton
         label={t('feed.lockSound')}
-        shortcut="A"
+        shortcut={shortcutHint('lockSound')}
         size="sm"
         aria-pressed={soundLocked}
         active={soundLocked}
@@ -141,7 +142,7 @@ export function FeedHeader({
       </IconButton>
       <IconButton
         label={solo ? t('feed.leaveFocus') : t('feed.focus')}
-        shortcut="F"
+        shortcut={shortcutHint('expand')}
         size="sm"
         className="hidden md:@min-[20rem]:inline-flex"
         onClick={onToggleSolo}

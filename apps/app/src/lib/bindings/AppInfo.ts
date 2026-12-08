@@ -3,16 +3,19 @@
 /**
  * Facts about the running app, for the about and diagnostics screens.
  */
-export type AppInfo = { version: string, 
-/**
- * `macos`, `windows`, `linux`, `android` or `ios`.
- */
-platform: string, mobile: boolean, 
-/**
- * Bytes in the media cache.
- */
-mediaCacheBytes: number, 
-/**
- * Whether this build updates itself; see `updates`.
- */
-updates: boolean, };
+export type AppInfo = {
+  version: string;
+  /**
+   * `macos`, `windows`, `linux`, `android` or `ios`.
+   */
+  platform: string;
+  mobile: boolean;
+  /**
+   * Bytes in the media cache.
+   */
+  mediaCacheBytes: number;
+  /**
+   * Whether this build updates itself; see `updates`.
+   */
+  updates: boolean;
+};

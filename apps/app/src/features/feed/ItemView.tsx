@@ -25,6 +25,7 @@ import { ProgressBar } from '@/features/player/ProgressBar';
 import { INITIAL_PLAYBACK, type MediaHandle, type PlaybackState } from '@/features/player/types';
 import { useWatchReport } from '@/features/player/useWatchReport';
 import { VideoMedia } from '@/features/player/VideoMedia';
+import { shortcutHint } from '@/features/shortcuts/shortcuts';
 import type { BoardId } from '@/lib/bindings/BoardId';
 import type { FeedId } from '@/lib/bindings/FeedId';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
@@ -448,7 +449,7 @@ export function ItemView({
         </IconButton>
         <IconButton
           label={muted || !hasSound ? t('item.unmute') : t('item.mute')}
-          shortcut="M"
+          shortcut={shortcutHint('mute')}
           variant="overlay"
           onClick={() => {
             if (hasSound) setMuted(!muted);

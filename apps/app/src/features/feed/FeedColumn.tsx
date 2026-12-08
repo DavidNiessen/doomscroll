@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/components/ui/cn';
+import { Osd } from '@/features/player/Osd';
 import { usePlaybackOptions } from '@/features/player/playback';
 import type { MediaHandle } from '@/features/player/types';
 import { usePrefetch } from '@/features/player/usePrefetch';
@@ -85,7 +86,7 @@ export function FeedColumn({
     rate: feed.options.playbackRate ?? settings.playback.defaultRate,
     loop: !autoAdvance && settings.playback.loopVideos,
   });
-  const { loop } = options;
+  const { loop, stepRate, toggleLoop } = options;
   // The feed you listen to keeps playing when it is scrolled out of view.
   // The others play when autoplay is on and they are not set aside.
   const playing =
@@ -145,6 +146,12 @@ export function FeedColumn({
     return item ? { item, saved: latest.saved.has(item.key) } : null;
   }, [feed.id]);
 
+  // The board hands a new callback every render; the controller reads the latest.
+  const moving = useRef({ canMoveLeft, canMoveRight, onMove });
+  useEffect(() => {
+    moving.current = { canMoveLeft, canMoveRight, onMove };
+  });
+
   // Shortcuts and the palette reach this column through the registry.
   useEffect(
     () =>
@@ -158,6 +165,11 @@ export function FeedColumn({
           const media = handle.current;
           if (media) media.seek(Math.max(0, media.time() + delta));
         },
+        restart: () => {
+          handle.current?.seek(0);
+        },
+        stepRate,
+        toggleLoop,
         toggleSave: () => {
           const current = currentItem();
           if (current) void actions.setSaved(current.item, !current.saved);
@@ -166,18 +178,26 @@ export function FeedColumn({
           const current = currentItem();
           if (current) actions.openOriginal(current.item);
         },
+        copyLink: () => {
+          const current = currentItem();
+          if (current) void actions.copyLink(current.item);
+        },
         refresh: () => {
           void refresh(feed.id);
         },
         reveal: () => {
-          scrollerRef.current?.parentElement?.scrollIntoView({
+          scrollerRef.current?.closest('section')?.scrollIntoView({
             behavior: prefersReducedMotion() ? 'instant' : 'smooth',
             inline: 'nearest',
             block: 'nearest',
           });
         },
+        move: (direction) => {
+          const latest = moving.current;
+          if (direction < 0 ? latest.canMoveLeft : latest.canMoveRight) latest.onMove(direction);
+        },
       }),
-    [feed.id, next, step, togglePause, currentItem, actions, refresh],
+    [feed.id, next, step, togglePause, stepRate, toggleLoop, currentItem, actions, refresh],
   );
 
   return (
@@ -226,43 +246,46 @@ export function FeedColumn({
         onMove={onMove}
         onRemove={onRemove}
       />
-      <div
-        ref={scrollerRef}
-        onScroll={scroller.onScroll}
-        onScrollEnd={scroller.onScrollEnd}
-        className="relative min-h-0 flex-1 snap-y snap-mandatory scrollbar-none overflow-y-auto overscroll-contain [overflow-anchor:none]"
-      >
-        {items.map((item, position) => {
-          const distance = position - index;
-          const near = Math.abs(distance) <= POSTER_RANGE;
-          const mounted = distance === 0 || (preloadNext && distance === 1);
-          return (
-            <div key={item.key} className="relative h-full snap-start snap-always">
-              {near && (
-                <ItemView
-                  item={item}
-                  focusId={feed.id}
-                  feedId={feed.id}
-                  boardId={boardId}
-                  rate={options.rate}
-                  loop={loop}
-                  onRateChange={options.setRate}
-                  onToggleLoop={options.toggleLoop}
-                  saved={stream?.saved.has(item.key) ?? false}
-                  active={distance === 0}
-                  mounted={mounted}
-                  playing={distance === 0 && playing}
-                  userPaused={userPaused}
-                  onTogglePause={togglePause}
-                  onEnded={onEnded}
-                  handleRef={handle}
-                />
-              )}
-            </div>
-          );
-        })}
-        <div className="relative h-full snap-start snap-always">
-          <FeedEnd feed={feed} boardId={boardId} stream={stream} />
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <Osd target={feed.id} />
+        <div
+          ref={scrollerRef}
+          onScroll={scroller.onScroll}
+          onScrollEnd={scroller.onScrollEnd}
+          className="relative min-h-0 flex-1 snap-y snap-mandatory scrollbar-none overflow-y-auto overscroll-contain [overflow-anchor:none]"
+        >
+          {items.map((item, position) => {
+            const distance = position - index;
+            const near = Math.abs(distance) <= POSTER_RANGE;
+            const mounted = distance === 0 || (preloadNext && distance === 1);
+            return (
+              <div key={item.key} className="relative h-full snap-start snap-always">
+                {near && (
+                  <ItemView
+                    item={item}
+                    focusId={feed.id}
+                    feedId={feed.id}
+                    boardId={boardId}
+                    rate={options.rate}
+                    loop={loop}
+                    onRateChange={options.setRate}
+                    onToggleLoop={options.toggleLoop}
+                    saved={stream?.saved.has(item.key) ?? false}
+                    active={distance === 0}
+                    mounted={mounted}
+                    playing={distance === 0 && playing}
+                    userPaused={userPaused}
+                    onTogglePause={togglePause}
+                    onEnded={onEnded}
+                    handleRef={handle}
+                  />
+                )}
+              </div>
+            );
+          })}
+          <div className="relative h-full snap-start snap-always">
+            <FeedEnd feed={feed} boardId={boardId} stream={stream} />
+          </div>
         </div>
       </div>
     </section>

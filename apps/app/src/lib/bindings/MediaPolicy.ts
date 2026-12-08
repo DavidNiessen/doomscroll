@@ -3,17 +3,18 @@
 /**
  * How the media proxy must request this provider's media.
  */
-export type MediaPolicy = { 
-/**
- * Hosts (or parent domains) media may be loaded from. Requests for any
- * other host are rejected by the proxy.
- */
-allowedHosts: Array<string>, 
-/**
- * `Referer` header to send, if the CDN checks it.
- */
-referer?: string, 
-/**
- * Whether the account's cookies must accompany media requests.
- */
-sendCookies: boolean, };
+export type MediaPolicy = {
+  /**
+   * Hosts (or parent domains) media may be loaded from. Requests for any
+   * other host are rejected by the proxy.
+   */
+  allowedHosts: Array<string>;
+  /**
+   * `Referer` header to send, if the CDN checks it.
+   */
+  referer?: string;
+  /**
+   * Whether the account's cookies must accompany media requests.
+   */
+  sendCookies: boolean;
+};
