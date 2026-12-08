@@ -1,0 +1,96 @@
+# Every check a change has to pass. Runs on pull requests and on main, and
+# the release workflow runs it before building a release.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request cancels its older run; main runs them all.
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  web:
+    name: Format, lint, types and unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  rust:
+    name: Rust
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the system packages Tauri needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libxdo-dev libssl-dev
+      # Installs the version and components rust-toolchain.toml pins.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Check that the TypeScript bindings are up to date
+        run: |
+          if [ -n "$(git status --porcelain -- apps/app/src/lib/bindings)" ]; then
+            git status --short -- apps/app/src/lib/bindings
+            git diff -- apps/app/src/lib/bindings
+            echo "::error::The bindings changed: run pnpm rust:test and commit apps/app/src/lib/bindings."
+            exit 1
+          fi
+
+  deny:
+    name: Rust dependencies
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      # Licences, advisories, bans and sources, as deny.toml sets them.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  e2e:
+    name: End-to-end (${{ matrix.package }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [app, web]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @doomscroll/${{ matrix.package }} exec playwright install --with-deps chromium
+      - run: pnpm --filter @doomscroll/${{ matrix.package }} e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.package }}
+          path: |
+            apps/${{ matrix.package }}/playwright-report
+            apps/${{ matrix.package }}/test-results
+          retention-days: 14
