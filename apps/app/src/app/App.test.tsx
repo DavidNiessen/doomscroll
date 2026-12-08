@@ -23,7 +23,9 @@ describe('App', () => {
   it('starts onboarding on the first run', async () => {
     installMockBackend({ seeded: false });
     render(<App />);
-    await screen.findByText('Onboarding');
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to Doomscroll' }),
+    ).toBeInTheDocument();
     expect(window.location.hash).toBe('#/welcome');
   });
 });

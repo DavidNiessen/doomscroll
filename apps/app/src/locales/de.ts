@@ -328,6 +328,9 @@ export const de: Translation = {
       empty: { name: 'Leer starten', body: 'Bau dir dein eigenes Board von Grund auf.' },
     },
     hashtagPrompt: 'Hashtag',
+    searchPrompt: 'Suche nach',
+    step: 'Schritt {{step}} von {{total}}',
+    signedIn: 'Angemeldet',
     accountsTitle: 'Anmelden (optional)',
     accountsBody:
       'Angemeldete Feeds zeigen deine eigenen Empfehlungen. Für Instagram Reels brauchst du ein Konto.',

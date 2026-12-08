@@ -84,3 +84,12 @@
     display: none;
   }
 }
+
+@keyframes drift {
+  from {
+    translate: 0 -50%;
+  }
+  to {
+    translate: 0 0;
+  }
+}
