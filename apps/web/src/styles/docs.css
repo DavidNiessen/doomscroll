@@ -48,11 +48,13 @@ h3,
 }
 
 /*
- * Paths and identifiers in tables may break anywhere, so a table reflows
- * to fit a phone instead of turning into a region you have to scroll.
+ * Paths in tables break after their separators (see the break-paths
+ * rehype plugin), so a table reflows to fit a phone instead of turning
+ * into a region you have to scroll. A segment still too long for its
+ * cell may break anywhere as a last resort.
  */
 .sl-markdown-content :is(td, th) code {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /*

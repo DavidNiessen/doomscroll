@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 
+import rehypeBreakPaths from './src/markdown/break-paths';
+
 // Served from GitHub Pages at https://davidniessen.github.io/doomscroll/.
 // The app loads `embed/` from there too, so these must stay in step with
 // `apps/app/src/features/player/embed.ts`.
@@ -20,7 +22,7 @@ export default defineConfig({
     // the file when a closing tag such as </Steps> ends up inside a list
     // item, which Prettier produces when no blank line precedes it. The
     // unified (remark) pipeline reports the file and line instead.
-    processor: unified(),
+    processor: unified({ rehypePlugins: [rehypeBreakPaths] }),
   },
   integrations: [
     starlight({
