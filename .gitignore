@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+target/
+.astro/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Tauri / mobile
+apps/app/src-tauri/gen/schemas/
+apps/app/src-tauri/gen/android/.gradle/
+apps/app/src-tauri/gen/android/build/
+apps/app/src-tauri/gen/android/app/build/
+apps/app/src-tauri/gen/android/local.properties
+apps/app/src-tauri/gen/android/keystore.properties
+*.keystore
+*.jks
+
+# Test output
+test-results/
+playwright-report/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.log

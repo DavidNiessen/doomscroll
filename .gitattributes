@@ -1,0 +1,14 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary
+*.woff2 binary
+
+# Generated files: collapsed in diffs, excluded from language stats
+pnpm-lock.yaml linguist-generated=true -diff
+Cargo.lock linguist-generated=true
+apps/app/src/lib/bindings.ts linguist-generated=true
+apps/app/src-tauri/gen/** linguist-generated=true
+**/fixtures/** linguist-generated=true

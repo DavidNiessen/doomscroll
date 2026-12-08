@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+target/
+dist/
+.astro/
+.turbo/
+coverage/
+apps/app/src-tauri/gen/
+apps/app/src/lib/bindings.ts
+**/fixtures/**
+*.rs
+CHANGELOG.md
