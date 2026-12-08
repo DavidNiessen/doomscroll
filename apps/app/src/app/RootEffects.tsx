@@ -28,7 +28,7 @@ export function RootEffects() {
   // Nothing plays while the window is hidden or minimized.
   useEffect(() => {
     const update = () => {
-      setSuspended(document.visibilityState === 'hidden');
+      setSuspended('hidden', document.visibilityState === 'hidden');
     };
     update();
     document.addEventListener('visibilitychange', update);
