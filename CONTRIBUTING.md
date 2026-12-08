@@ -50,21 +50,22 @@ stats. Add `?mock=fresh` to the address to start as a new user.
 
 ## How the code fits together
 
-| Path                             | What it is                                                           |
-| -------------------------------- | -------------------------------------------------------------------- |
-| `apps/app/src`                   | The React interface. Features live in `src/features/<feature>/`      |
-| `apps/app/src/mock`              | The mock backend behind `pnpm dev:ui`, the unit and the e2e tests    |
-| `apps/app/src-tauri`             | The Tauri app: commands, windows, the updater                        |
-| `apps/app/src/lib/bindings`      | TypeScript types generated from Rust; never edit them by hand        |
-| `apps/web`                       | The website: landing page, docs, the demo and the YouTube embed page |
-| `crates/doomscroll-core`         | Models, the provider abstraction, the feed engine, SQLite storage    |
-| `crates/doomscroll-providers`    | TikTok, Instagram and YouTube adapters, with fixture tests           |
-| `crates/doomscroll-media`        | The media proxy: streaming, caching and preloading videos            |
-| `crates/doomscroll-net`          | The HTTP client and cookie jar                                       |
-| `plugins/tauri-plugin-webbridge` | Hidden provider pages and sign-in windows                            |
-| `packages/tokens`                | Design tokens shared by the app and the website                      |
-| `packages/embed-protocol`        | Messages between the app and the YouTube embed page                  |
-| `scripts`                        | Repository scripts, such as `pnpm release`                           |
+| Path                             | What it is                                                        |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `apps/app/src`                   | The React interface. Features live in `src/features/<feature>/`   |
+| `apps/app/src/mock`              | The mock backend behind `pnpm dev:ui`, the unit and the e2e tests |
+| `apps/app/src-tauri`             | The Tauri app: commands, windows, the updater                     |
+| `apps/app/src/lib/bindings`      | TypeScript types generated from Rust; never edit them by hand     |
+| `apps/app/embed`, `src/embed`    | The YouTube embed page the app serves itself and frames           |
+| `apps/web`                       | The website: landing page, docs and the demo                      |
+| `crates/doomscroll-core`         | Models, the provider abstraction, the feed engine, SQLite storage |
+| `crates/doomscroll-providers`    | TikTok, Instagram and YouTube adapters, with fixture tests        |
+| `crates/doomscroll-media`        | The media proxy: streaming, caching and preloading videos         |
+| `crates/doomscroll-net`          | The HTTP client and cookie jar                                    |
+| `plugins/tauri-plugin-webbridge` | Hidden provider pages and sign-in windows                         |
+| `packages/tokens`                | Design tokens shared by the app and the website                   |
+| `packages/embed-protocol`        | Messages between the app and the YouTube embed page               |
+| `scripts`                        | Repository scripts, such as `pnpm release`                        |
 
 [Architecture](https://davidniessen.github.io/doomscroll/docs/architecture/) explains how a
 feed gets from a provider to the screen.

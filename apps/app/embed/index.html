@@ -1,20 +1,18 @@
----
-/*
- * The YouTube player the app frames for every YouTube Short. It is
- * deliberately bare: no site styles, no fonts, nothing but the player.
- * See src/embed/page.ts.
- */
-import { href } from '../site';
----
-
 <!doctype html>
+<!--
+  The YouTube player the app frames for every YouTube Short. The app
+  serves it itself from a port on 127.0.0.1 (see src-tauri/src/embed.rs),
+  because YouTube's player only plays for a page on a web origin. It is
+  deliberately bare: no app styles, no fonts, nothing but the player.
+  See src/embed/page.ts.
+-->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Doomscroll YouTube player</title>
-    <script is:inline>
+    <script>
       // Decided before the first paint, so the app never sees the notice.
       if (window.parent !== window) document.documentElement.dataset.framed = '';
     </script>
@@ -57,14 +55,10 @@ import { href } from '../site';
     <main class="notice">
       <h1>Nothing to see here</h1>
       <p>
-        The <a href={href()}>Doomscroll</a> app opens this page inside itself to play YouTube Shorts
-        with its own controls. On its own, it does nothing.
+        The <a href="https://davidniessen.github.io/doomscroll/">Doomscroll</a> app opens this page
+        inside itself to play YouTube Shorts with its own controls. On its own, it does nothing.
       </p>
     </main>
-    <script>
-      import { start } from '../embed/page';
-
-      start();
-    </script>
+    <script type="module" src="../src/embed/main.ts"></script>
   </body>
 </html>

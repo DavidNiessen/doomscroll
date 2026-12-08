@@ -50,17 +50,17 @@ new user, at onboarding.
 
 ## Repository layout
 
-| Path                             | What it is                                                        |
-| -------------------------------- | ----------------------------------------------------------------- |
-| `apps/app`                       | The React interface (`src`) and the Tauri app (`src-tauri`)       |
-| `apps/web`                       | This website: landing page, docs and the YouTube embed page       |
-| `crates/doomscroll-core`         | Models, the provider abstraction, the feed engine, SQLite storage |
-| `crates/doomscroll-providers`    | TikTok, Instagram and YouTube adapters, with fixture tests        |
-| `crates/doomscroll-media`        | The media proxy: streaming, caching and preloading videos         |
-| `crates/doomscroll-net`          | The HTTP client and cookie jar                                    |
-| `plugins/tauri-plugin-webbridge` | Hidden provider pages and sign-in windows, on every platform      |
-| `packages/tokens`                | Design tokens shared by the app and the website                   |
-| `packages/embed-protocol`        | Messages between the app and the YouTube embed page               |
+| Path                             | What it is                                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `apps/app`                       | The React interface (`src`), the YouTube embed page (`embed`) and the Tauri app (`src-tauri`) |
+| `apps/web`                       | This website: landing page, docs and the demo                                                 |
+| `crates/doomscroll-core`         | Models, the provider abstraction, the feed engine, SQLite storage                             |
+| `crates/doomscroll-providers`    | TikTok, Instagram and YouTube adapters, with fixture tests                                    |
+| `crates/doomscroll-media`        | The media proxy: streaming, caching and preloading videos                                     |
+| `crates/doomscroll-net`          | The HTTP client and cookie jar                                                                |
+| `plugins/tauri-plugin-webbridge` | Hidden provider pages and sign-in windows, on every platform                                  |
+| `packages/tokens`                | Design tokens shared by the app and the website                                               |
+| `packages/embed-protocol`        | Messages between the app and the YouTube embed page                                           |
 
 [Architecture](/doomscroll/docs/architecture/) explains how they fit together.
 
@@ -77,8 +77,8 @@ pnpm rust:test      # Rust tests; also regenerates TypeScript bindings
 End-to-end tests drive real browsers against a production build:
 
 ```sh
-pnpm --filter @doomscroll/app e2e   # the app, at desktop, tablet and phone sizes
-pnpm --filter @doomscroll/web e2e   # the website and the embed page
+pnpm --filter @doomscroll/app e2e   # the app and its YouTube embed page
+pnpm --filter @doomscroll/web e2e   # the website
 ```
 
 They check accessibility with [axe](https://github.com/dequelabs/axe-core) as well, and fail on

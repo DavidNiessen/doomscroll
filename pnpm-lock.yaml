@@ -189,9 +189,6 @@ importers:
       '@astrojs/starlight':
         specifier: ^0.43.2
         version: 0.43.2(@astrojs/markdown-remark@7.3.10)(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@22.20.7)(jiti@2.7.0)(yaml@2.9.1))(typescript@6.0.3)
-      '@doomscroll/embed-protocol':
-        specifier: workspace:*
-        version: link:../../packages/embed-protocol
       '@doomscroll/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens

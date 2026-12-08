@@ -4,5 +4,5 @@
     "composite": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "scripts"]
+  "include": ["vite.config.ts", "vite.embed.config.ts", "scripts"]
 }
