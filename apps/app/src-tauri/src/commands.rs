@@ -229,9 +229,11 @@ pub async fn history_delete(backend: BackendState<'_>, id: i64) -> CommandResult
     backend.delete_history_entry(id).await
 }
 
+/// Deletes the views watched since `since_ms` (e.g. the last hour), or the
+/// whole history if it is missing.
 #[tauri::command]
-pub async fn history_clear(backend: BackendState<'_>, before_ms: Option<i64>) -> CommandResult<()> {
-    backend.clear_history(before_ms).await
+pub async fn history_clear(backend: BackendState<'_>, since_ms: Option<i64>) -> CommandResult<()> {
+    backend.clear_history(since_ms).await
 }
 
 #[tauri::command]

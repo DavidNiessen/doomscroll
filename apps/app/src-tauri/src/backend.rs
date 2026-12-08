@@ -543,8 +543,9 @@ impl Backend {
         self.db(move |db| db.delete_history_entry(id)).await
     }
 
-    pub async fn clear_history(&self, before_ms: Option<i64>) -> CommandResult<()> {
-        self.db(move |db| db.clear_history(before_ms)).await
+    /// Deletes the views since `since_ms`, or the whole history.
+    pub async fn clear_history(&self, since_ms: Option<i64>) -> CommandResult<()> {
+        self.db(move |db| db.clear_history(since_ms)).await
     }
 
     pub async fn collections(&self) -> CommandResult<Vec<Collection>> {
@@ -684,7 +685,7 @@ impl Backend {
         let settings = self.settings().await?;
         if let Some(days) = settings.privacy.history_retention_days {
             let before = now_ms() - i64::from(days) * DAY_MS;
-            self.clear_history(Some(before)).await?;
+            self.db(move |db| db.prune_history(before)).await?;
         }
         Ok(())
     }

@@ -259,10 +259,10 @@ export class MockBackend {
       this.history = this.history.filter((e) => e.id !== id);
       return null;
     },
-    history_clear: ({ beforeMs }) => {
-      this.history = isNone(beforeMs)
+    history_clear: ({ sinceMs }) => {
+      this.history = isNone(sinceMs)
         ? []
-        : this.history.filter((e) => e.watchedAt >= (beforeMs as number));
+        : this.history.filter((e) => e.watchedAt < (sinceMs as number));
       return null;
     },
 

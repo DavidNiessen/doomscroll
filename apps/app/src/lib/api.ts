@@ -75,7 +75,8 @@ export const api = {
   history: {
     list: (query: LibraryQuery) => invoke<HistoryEntry[]>('history_list', { query }),
     remove: (id: number) => invoke<null>('history_delete', { id }),
-    clear: (beforeMs: number | null = null) => invoke<null>('history_clear', { beforeMs }),
+    /** Deletes the views since `sinceMs` (e.g. the last hour), or all of them. */
+    clear: (sinceMs: number | null = null) => invoke<null>('history_clear', { sinceMs }),
   },
 
   collections: {
