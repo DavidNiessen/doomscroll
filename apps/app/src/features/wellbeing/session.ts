@@ -22,6 +22,8 @@ const MAX_TICK_MS = 5_000;
 const MIN_SEGMENT_MS = 1_000;
 
 interface SessionState {
+  /** When the current session began; identifies it. */
+  startedAt: number;
   /** Visible time in the current session. */
   activeMs: number;
   /** Visible time today that the backend does not know about yet. */
@@ -36,6 +38,7 @@ interface SessionState {
 }
 
 export const useSession = create<SessionState>()((set) => ({
+  startedAt: Date.now(),
   activeMs: 0,
   unreportedMs: 0,
   segmentStart: null,
@@ -95,6 +98,7 @@ function onVisible(now: number): void {
   const { hiddenAt } = useSession.getState();
   const newSession = hiddenAt !== null && now - hiddenAt >= SESSION_GAP_MS;
   useSession.setState((state) => ({
+    startedAt: newSession ? now : state.startedAt,
     activeMs: newSession ? 0 : state.activeMs,
     hiddenAt: null,
     lastTick: now,

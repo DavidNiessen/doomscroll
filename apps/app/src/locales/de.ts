@@ -290,6 +290,8 @@ export const de: Translation = {
       videos: 'Videos',
       share: 'Anteil',
     },
+    breakStarted: 'Videos sind pausiert, bis du wieder eins abspielst.',
+    changeReminders: 'Erinnerungen ändern',
   },
   settings: {
     title: 'Einstellungen',
