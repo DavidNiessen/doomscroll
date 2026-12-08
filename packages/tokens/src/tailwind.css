@@ -29,6 +29,9 @@
   --color-provider-tiktok: var(--ds-provider-tiktok);
   --color-provider-instagram: var(--ds-provider-instagram);
   --color-provider-youtube: var(--ds-provider-youtube);
+  --color-chart-series: var(--ds-chart-series);
+  --color-chart-grid: var(--ds-chart-grid);
+  --color-chart-axis: var(--ds-chart-axis);
 
   --font-sans: var(--ds-font-sans);
   --font-display: var(--ds-font-display);
