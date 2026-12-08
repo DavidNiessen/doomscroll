@@ -845,10 +845,17 @@ dependencies = [
 name = "doomscroll"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
+ "doomscroll-core",
+ "doomscroll-net",
+ "doomscroll-providers",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
+ "tauri-plugin-webbridge",
+ "tracing",
+ "url",
 ]
 
 [[package]]
