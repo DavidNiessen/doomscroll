@@ -249,44 +249,45 @@ function HistoryRow({ entry, onPlay }: { entry: HistoryEntry; onPlay: () => void
   const { item } = entry;
   const author = item.author.displayName || item.author.handle;
   return (
-    <li className="hover:bg-surface-hover/60 flex items-center gap-3 p-2 pe-3">
-      <button
-        type="button"
-        onClick={onPlay}
-        className="group focus-visible:ring-accent flex min-w-0 flex-1 items-center gap-3 rounded-md text-start outline-none focus-visible:ring-2"
-        aria-label={t('library.play', { author })}
-      >
-        <ItemThumbnail
-          item={item}
-          showDuration={false}
-          className="aspect-[9/16] w-12 shrink-0 rounded-md sm:w-14"
-        />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5">
-            <ProviderBadge provider={item.provider} compact />
-            <span className="truncate text-sm font-medium">{author}</span>
-            <span className="text-fg-subtle truncate text-xs max-sm:hidden">
-              @{item.author.handle}
-            </span>
+    // As in the library: the author's name is the button, stretched over
+    // the row so the whole row plays the video.
+    <li className="group hover:bg-surface-hover/60 relative flex items-center gap-3 p-2 pe-3">
+      <ItemThumbnail
+        item={item}
+        showDuration={false}
+        className="aspect-[9/16] w-12 shrink-0 rounded-md sm:w-14"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <ProviderBadge provider={item.provider} compact />
+          <button
+            type="button"
+            onClick={onPlay}
+            aria-label={t('library.play', { author })}
+            className="after:ring-accent min-w-0 truncate text-start text-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset"
+          >
+            {author}
+          </button>
+          <span className="text-fg-subtle truncate text-xs max-sm:hidden">
+            @{item.author.handle}
           </span>
-          {item.caption && (
-            <span className="text-fg-muted mt-0.5 line-clamp-1 text-sm break-all">
-              {item.caption}
-            </span>
+        </div>
+        {item.caption && (
+          <p className="text-fg-muted mt-0.5 line-clamp-1 text-sm break-all">{item.caption}</p>
+        )}
+        <p className="text-fg-subtle mt-0.5 flex items-center gap-1.5 text-xs">
+          <time dateTime={new Date(entry.watchedAt).toISOString()}>{time(entry.watchedAt)}</time>
+          <span aria-hidden>·</span>
+          <span>{t('history.watched', { duration: duration(entry.watchMs) })}</span>
+          {entry.completed && (
+            <CheckCircle2 className="size-3.5" aria-label={t('history.completed')} />
           )}
-          <span className="text-fg-subtle mt-0.5 flex items-center gap-1.5 text-xs">
-            <time dateTime={new Date(entry.watchedAt).toISOString()}>{time(entry.watchedAt)}</time>
-            <span aria-hidden>·</span>
-            <span>{t('history.watched', { duration: duration(entry.watchMs) })}</span>
-            {entry.completed && (
-              <CheckCircle2 className="size-3.5" aria-label={t('history.completed')} />
-            )}
-          </span>
-        </span>
-      </button>
+        </p>
+      </div>
       <IconButton
         label={saved ? t('item.unsave') : t('item.save')}
         size="sm"
+        className="relative z-10"
         aria-pressed={saved}
         onClick={() => {
           void itemActions.setSaved(item, !saved);
@@ -297,6 +298,7 @@ function HistoryRow({ entry, onPlay }: { entry: HistoryEntry; onPlay: () => void
       <IconButton
         label={t('history.remove')}
         size="sm"
+        className="relative z-10"
         onClick={() => {
           void historyActions.remove(entry.id);
         }}

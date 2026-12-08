@@ -42,7 +42,7 @@ export function ItemThumbnail({
           className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
       )}
-      <span className="absolute inset-0 grid place-items-center bg-black/0 opacity-0 transition group-hover:bg-black/20 group-hover:opacity-100 group-focus-visible:opacity-100">
+      <span className="absolute inset-0 grid place-items-center bg-black/0 opacity-0 transition group-hover:bg-black/20 group-hover:opacity-100 group-has-focus-visible:opacity-100">
         <span className="grid size-11 place-items-center rounded-full bg-black/50 text-white backdrop-blur">
           <Play className="size-5 fill-white" aria-hidden />
         </span>
@@ -81,26 +81,28 @@ export function LibraryCard({
   const actions = useItemActions();
   const author = item.author.displayName || item.author.handle;
   return (
-    <article className="group/card relative">
-      <button
-        type="button"
-        onClick={onPlay}
-        className="group focus-visible:ring-accent block w-full rounded-lg text-start outline-none focus-visible:ring-2"
-        aria-label={t('library.play', { author })}
-      >
-        <ItemThumbnail item={item} className="aspect-[9/16] rounded-lg" />
-        <span className="mt-2 block min-w-0 px-0.5">
-          <span className="flex items-center gap-1.5">
-            <ProviderBadge provider={item.provider} compact />
-            <span className="truncate text-sm font-medium">{author}</span>
-          </span>
-          {item.caption && (
-            <span className="text-fg-muted mt-0.5 line-clamp-2 text-xs leading-snug break-words">
-              {item.caption}
-            </span>
-          )}
-        </span>
-      </button>
+    // The button names the video by its visible author; its ::after
+    // stretches over the card, so the whole card plays it.
+    <article className="group group/card relative">
+      <ItemThumbnail item={item} className="aspect-[9/16] rounded-lg" />
+      <div className="mt-2 min-w-0 px-0.5">
+        <div className="flex items-center gap-1.5">
+          <ProviderBadge provider={item.provider} compact />
+          <button
+            type="button"
+            onClick={onPlay}
+            aria-label={t('library.play', { author })}
+            className="after:ring-accent min-w-0 truncate text-start text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2"
+          >
+            {author}
+          </button>
+        </div>
+        {item.caption && (
+          <p className="text-fg-muted mt-0.5 line-clamp-2 text-xs leading-snug break-words">
+            {item.caption}
+          </p>
+        )}
+      </div>
       <Menu>
         <MenuTrigger asChild>
           <IconButton
@@ -108,7 +110,7 @@ export function LibraryCard({
             tooltip={false}
             variant="overlay"
             size="sm"
-            className="absolute top-1.5 right-1.5 opacity-100 transition-opacity data-[state=open]:opacity-100 md:opacity-0 md:group-focus-within/card:opacity-100 md:group-hover/card:opacity-100"
+            className="absolute top-1.5 right-1.5 z-10 opacity-100 transition-opacity data-[state=open]:opacity-100 md:opacity-0 md:group-focus-within/card:opacity-100 md:group-hover/card:opacity-100"
           >
             <MoreVertical />
           </IconButton>
