@@ -5,18 +5,19 @@ description: What Doomscroll's error messages mean and what to do about them.
 
 ## Feed messages
 
-| The feed says                       | What happened, and what to do                                                                       |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
-| This feed needs you to sign in.     | The provider only shows this to signed-in people. Pick an account in **Edit feed**, or sign in.     |
-| Your … sign-in expired.             | The provider ended the session. Choose **Sign in again**.                                           |
-| … is limiting requests.             | Too many requests in a short time. Wait a minute, then **Try again**.                               |
-| … wants to check you are human.     | The provider asks for a captcha Doomscroll cannot show. Try again later, or sign in.                |
-| … does not offer this kind of feed. | The provider has no such feed, e.g. Instagram search. Change what the feed shows.                   |
-| Not found on ….                     | The hashtag or creator does not exist. Check the spelling.                                          |
-| Could not reach ….                  | No connection to the provider. Check your internet connection.                                      |
-| … answered with an error (…).       | The provider had a problem. Try again later.                                                        |
-| … changed something on its side.    | The provider changed its website and Doomscroll needs an update. [Report it](#reporting-a-problem). |
-| The connection to … broke.          | The hidden page Doomscroll fetches through stopped. **Try again**.                                  |
+| The feed says                       | What happened, and what to do                                                                                                                                                                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| This feed needs you to sign in.     | The provider only shows this to signed-in people. Pick an account in **Edit feed**, or sign in.                                                                                                                                                                                                         |
+| Your … sign-in expired.             | The provider ended the session. Choose **Sign in again**.                                                                                                                                                                                                                                               |
+| … is limiting requests.             | Too many requests in a short time. Wait a minute, then **Try again**.                                                                                                                                                                                                                                   |
+| … turned the request down.          | The provider did not trust the request this time. **Try again**: Doomscroll opens a fresh page for it. If it keeps happening, sign in.                                                                                                                                                                  |
+| … wants to check you are human.     | The provider wants you to solve a check, such as a puzzle. Choose **Show the check**, solve it in the window that opens, then close the window: every feed of that provider loads again. **Try again** skips the check and starts over on a fresh page. On Android and iOS, try again later or sign in. |
+| … does not offer this kind of feed. | The provider has no such feed, e.g. Instagram search. Change what the feed shows.                                                                                                                                                                                                                       |
+| Not found on ….                     | The hashtag or creator does not exist. Check the spelling.                                                                                                                                                                                                                                              |
+| Could not reach ….                  | No connection to the provider. Check your internet connection.                                                                                                                                                                                                                                          |
+| … answered with an error (…).       | The provider had a problem. Try again later.                                                                                                                                                                                                                                                            |
+| … changed something on its side.    | The provider changed its website and Doomscroll needs an update. [Report it](#reporting-a-problem).                                                                                                                                                                                                     |
+| The connection to … broke.          | The hidden page Doomscroll fetches through stopped. **Try again**.                                                                                                                                                                                                                                      |
 
 ## Video messages
 
@@ -33,6 +34,18 @@ you see the provider's home page signed in and the window stays open, close it a
 
 **Google will not let me sign in to YouTube.** Google sometimes refuses sign-ins in embedded
 browser windows. Try again later; if it keeps refusing, use YouTube feeds signed out.
+
+## Checking the log
+
+Doomscroll writes what went wrong to a log file, which tells more than the message on screen:
+for example, a feed that failed to load and what the provider answered. The log is in
+
+- **Windows**: `%LOCALAPPDATA%\dev.niessen.doomscroll\logs`
+- **macOS**: `~/Library/Logs/dev.niessen.doomscroll`
+- **Linux**: `~/.local/share/dev.niessen.doomscroll/logs`
+
+Lines with `feed failed to load` name the provider and the reason. The log holds no cookies or
+passwords, but it can name the feeds you watch; read it before you share it.
 
 ## The app
 
@@ -54,7 +67,8 @@ may have reported it already. If not, open a new one:
 
 - For a feed that stopped working, use the
   [provider form](https://github.com/DavidNiessen/doomscroll/issues/new?template=provider-broken.yml).
-  Say which provider and which kind of feed, and the message it shows.
+  Say which provider and which kind of feed, the message it shows, and the matching lines from
+  [the log](#checking-the-log).
 - For anything else, [open an issue](https://github.com/DavidNiessen/doomscroll/issues/new/choose)
   with your system, Doomscroll's version (in **Settings → About**) and what you did.
 
