@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/Menu';
 import { Slider } from '@/components/ui/Slider';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { shortcutHint } from '@/features/shortcuts/shortcuts';
 import { clock } from '@/lib/format';
 
 import { formatRate, RATES, SEEK_SECONDS } from './playback';
@@ -88,7 +89,7 @@ export function PlaybackControls({
     >
       <IconButton
         label={paused ? t('item.play') : t('item.pause')}
-        shortcut="Space"
+        shortcut={shortcutHint('playPause')}
         size="sm"
         onClick={onTogglePause}
       >
@@ -96,7 +97,7 @@ export function PlaybackControls({
       </IconButton>
       <IconButton
         label={t('item.back', { count: SEEK_SECONDS })}
-        shortcut=","
+        shortcut={shortcutHint('seekBack')}
         size="sm"
         className="@max-[20rem]:hidden"
         disabled={!known}
@@ -108,7 +109,7 @@ export function PlaybackControls({
       </IconButton>
       <IconButton
         label={t('item.forward', { count: SEEK_SECONDS })}
-        shortcut="."
+        shortcut={shortcutHint('seekForward')}
         size="sm"
         className="@max-[20rem]:hidden"
         disabled={!known}
@@ -128,7 +129,10 @@ export function PlaybackControls({
       <span className="flex-1" />
 
       <Menu onOpenChange={onMenuOpenChange}>
-        <Tooltip content={t('item.speedLabel')} shortcut="< >">
+        <Tooltip
+          content={t('item.speedLabel')}
+          shortcut={`${shortcutHint('slower')} ${shortcutHint('faster')}`}
+        >
           <MenuTrigger asChild>
             <button
               type="button"
@@ -160,7 +164,7 @@ export function PlaybackControls({
       </Menu>
       <IconButton
         label={t('item.repeat')}
-        shortcut="Shift R"
+        shortcut={shortcutHint('repeat')}
         size="sm"
         aria-pressed={loop}
         className={cn(loop && 'text-accent!')}

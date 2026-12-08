@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Dialog } from '@/components/ui/Dialog';
@@ -5,13 +6,14 @@ import { Kbd } from '@/components/ui/Kbd';
 import { modKey } from '@/features/shell/keys';
 import { useUi } from '@/stores/ui';
 
-import { type Shortcut, SHORTCUTS } from './shortcuts';
+import { bindingKeys, helpLines, type ShortcutGroup } from './shortcuts';
 
-const GROUPS: readonly Shortcut['group'][] = ['navigation', 'playback', 'app'];
+const GROUPS: readonly ShortcutGroup[] = ['videos', 'feeds', 'playback', 'app'];
 
 export function ShortcutsDialog() {
   const { t } = useTranslation();
   const closeDialog = useUi((state) => state.closeDialog);
+  const mod = modKey().trim();
   return (
     <Dialog
       open
@@ -21,25 +23,34 @@ export function ShortcutsDialog() {
       title={t('shortcuts.title')}
       size="lg"
     >
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         {GROUPS.map((group) => (
           <section key={group}>
             <h3 className="text-fg-subtle mb-2 text-xs font-semibold tracking-wide uppercase">
               {t(`shortcuts.groups.${group}`)}
             </h3>
             <dl className="flex flex-col gap-1.5">
-              {SHORTCUTS.filter((shortcut) => shortcut.group === group && !shortcut.hidden).map(
-                (shortcut) => (
-                  <div key={shortcut.action} className="flex items-center justify-between gap-4">
-                    <dt className="text-sm">{t(shortcut.label)}</dt>
-                    <dd className="flex shrink-0 gap-1">
-                      {shortcut.keys.map((key) => (
-                        <Kbd key={key}>{key === 'mod' ? modKey().trim() : key}</Kbd>
-                      ))}
-                    </dd>
-                  </div>
-                ),
-              )}
+              {helpLines(group).map((line) => (
+                <div key={line.label} className="flex items-start justify-between gap-4">
+                  <dt className="min-w-0 flex-1 text-sm">{t(line.label)}</dt>
+                  <dd className="flex max-w-[60%] flex-wrap justify-end gap-x-1.5 gap-y-1">
+                    {line.bindings.map((binding, index) => (
+                      <Fragment key={index}>
+                        {index > 0 && (
+                          <span className="text-fg-subtle text-xs" aria-hidden>
+                            /
+                          </span>
+                        )}
+                        <span className="flex gap-0.5">
+                          {bindingKeys(binding, mod).map((name) => (
+                            <Kbd key={name}>{name}</Kbd>
+                          ))}
+                        </span>
+                      </Fragment>
+                    ))}
+                  </dd>
+                </div>
+              ))}
             </dl>
           </section>
         ))}

@@ -20,6 +20,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/Menu';
 import { FeedColumn } from '@/features/feed/FeedColumn';
 import { BoardIcon } from '@/features/shell/BoardIcon';
+import { shortcutHint } from '@/features/shortcuts/shortcuts';
 import { useSessionBoard } from '@/features/wellbeing/session';
 import { SessionTimer } from '@/features/wellbeing/SessionTimer';
 import type { Board } from '@/lib/bindings/Board';
@@ -283,6 +284,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
         </div>
         <IconButton
           label={paused ? t('item.play') : t('palette.togglePlay')}
+          shortcut={shortcutHint('pauseAll')}
           size="sm"
           onClick={togglePaused}
         >
@@ -290,7 +292,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
         </IconButton>
         <IconButton
           label={muted ? t('item.unmute') : t('item.mute')}
-          shortcut="M"
+          shortcut={shortcutHint('mute')}
           size="sm"
           onClick={toggleMuted}
         >

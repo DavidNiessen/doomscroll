@@ -3,4 +3,4 @@
 /**
  * Audio track information.
  */
-export type Music = { title: string, artist: string, };
+export type Music = { title: string; artist: string };

@@ -9,20 +9,25 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useItemActions } from '@/features/feed/actions';
 import { columns } from '@/features/feed/columns';
 import { ItemView } from '@/features/feed/ItemView';
+import { Osd } from '@/features/player/Osd';
 import { usePlaybackOptions } from '@/features/player/playback';
 import type { MediaHandle } from '@/features/player/types';
 import { usePrefetch } from '@/features/player/usePrefetch';
 import { useSnapScroller } from '@/features/player/useSnapScroller';
+import { shortcutHint } from '@/features/shortcuts/shortcuts';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
 import type { ItemKey } from '@/lib/bindings/ItemKey';
 import { settingsQuery } from '@/lib/queries';
 import { usePlayer } from '@/stores/player';
+
+import { VIEWER_ID } from './id';
+
+export { VIEWER_ID };
 import { useSaved } from '@/stores/saved';
 
 import { mergeStable } from './stableList';
 
 /** The audio focus and shortcut target while the viewer is open. */
-export const VIEWER_ID = 'viewer';
 
 /** Items this far from the current one render their poster. */
 const POSTER_RANGE = 2;
@@ -147,6 +152,13 @@ function ViewerBody({
     };
   }, []);
 
+  const autoAdvance = settings.playback.autoAdvance;
+  const options = usePlaybackOptions(VIEWER_ID, {
+    rate: settings.playback.defaultRate,
+    loop: !autoAdvance && settings.playback.loopVideos,
+  });
+  const { loop } = options;
+
   const next = useCallback(() => {
     step(1);
   }, [step]);
@@ -170,6 +182,11 @@ function ViewerBody({
           const media = handle.current;
           if (media) media.seek(Math.max(0, media.time() + delta));
         },
+        restart: () => {
+          handle.current?.seek(0);
+        },
+        stepRate: options.stepRate,
+        toggleLoop: options.toggleLoop,
         toggleSave: () => {
           const entry = current();
           if (!entry) return;
@@ -180,18 +197,16 @@ function ViewerBody({
           const entry = current();
           if (entry) actions.openOriginal(entry.item);
         },
+        copyLink: () => {
+          const entry = current();
+          if (entry) void actions.copyLink(entry.item);
+        },
         refresh: () => undefined,
         reveal: () => undefined,
       }),
-    [next, step, togglePause, current, actions],
+    [next, step, togglePause, current, actions, options.stepRate, options.toggleLoop],
   );
 
-  const autoAdvance = settings.playback.autoAdvance;
-  const options = usePlaybackOptions(VIEWER_ID, {
-    rate: settings.playback.defaultRate,
-    loop: !autoAdvance && settings.playback.loopVideos,
-  });
-  const { loop } = options;
   const onEnded = useCallback(() => {
     if (autoAdvance && !loop) next();
   }, [autoAdvance, loop, next]);
@@ -217,7 +232,8 @@ function ViewerBody({
           </IconButton>
         </Primitive.Close>
       </header>
-      <div className="flex min-h-0 flex-1 items-center justify-center gap-3 pb-[env(safe-area-inset-bottom)] md:px-3 md:pb-4">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center gap-3 pb-[env(safe-area-inset-bottom)] md:px-3 md:pb-4">
+        <Osd target={VIEWER_ID} />
         <div
           ref={scrollerRef}
           onScroll={scroller.onScroll}
@@ -258,7 +274,7 @@ function ViewerBody({
         <div className="hidden flex-col gap-2 md:flex">
           <IconButton
             label={t('viewer.previous')}
-            shortcut="K"
+            shortcut={shortcutHint('previous')}
             variant="overlay"
             disabled={index === 0}
             onClick={() => {
@@ -269,7 +285,7 @@ function ViewerBody({
           </IconButton>
           <IconButton
             label={t('viewer.next')}
-            shortcut="J"
+            shortcut={shortcutHint('next')}
             variant="overlay"
             disabled={atEnd}
             onClick={next}
