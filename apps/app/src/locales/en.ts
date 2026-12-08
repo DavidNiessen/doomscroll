@@ -325,6 +325,9 @@ export const en = {
       empty: { name: 'Start empty', body: 'Build your own board from scratch.' },
     },
     hashtagPrompt: 'Hashtag',
+    searchPrompt: 'Search for',
+    step: 'Step {{step}} of {{total}}',
+    signedIn: 'Signed in',
     accountsTitle: 'Sign in (optional)',
     accountsBody:
       'Signed-in feeds show your own recommendations. Instagram Reels needs an account.',
