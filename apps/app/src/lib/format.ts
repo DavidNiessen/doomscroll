@@ -13,20 +13,35 @@ export function compactNumber(value: number | undefined): string {
   );
 }
 
+function unit(value: number, name: 'hour' | 'minute' | 'second'): string {
+  return new Intl.NumberFormat(locale(), {
+    style: 'unit',
+    unit: name,
+    unitDisplay: 'short',
+  }).format(value);
+}
+
 /** A length of time, e.g. "1 hr 5 min" or "45 sec". */
 export function duration(ms: number): string {
   const totalSeconds = Math.max(0, Math.round(ms / 1000));
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  const unit = (value: number, name: 'hour' | 'minute' | 'second') =>
-    new Intl.NumberFormat(locale(), { style: 'unit', unit: name, unitDisplay: 'short' }).format(
-      value,
-    );
   if (hours > 0)
     return minutes > 0 ? `${unit(hours, 'hour')} ${unit(minutes, 'minute')}` : unit(hours, 'hour');
   if (minutes > 0) return unit(minutes, 'minute');
   return unit(seconds, 'second');
+}
+
+/** Time spent, in whole minutes: "1 hr 5 min", "0 min". */
+export function screenTime(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  return minutes === 0 ? unit(0, 'minute') : duration(minutes * 60_000);
+}
+
+/** A figure that stands alone: in full below 10,000, then compact ("12.9K"). */
+export function statNumber(value: number): string {
+  return value < 10_000 ? new Intl.NumberFormat(locale()).format(value) : compactNumber(value);
 }
 
 /** A playback clock, e.g. "0:07" or "1:02:03". */

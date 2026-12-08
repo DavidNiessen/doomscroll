@@ -1,6 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { bytes, clock, compactNumber, duration, relativeTime } from './format';
+import {
+  bytes,
+  clock,
+  compactNumber,
+  duration,
+  relativeTime,
+  screenTime,
+  statNumber,
+} from './format';
 import { i18n } from './i18n';
 
 beforeAll(async () => {
@@ -26,6 +34,20 @@ describe('duration', () => {
     expect(duration(5 * 60_000)).toBe('5 min');
     expect(duration(65 * 60_000)).toBe('1 hr 5 min');
     expect(duration(2 * 3_600_000)).toBe('2 hr');
+  });
+});
+
+describe('screenTime', () => {
+  it('counts whole minutes', () => {
+    expect(screenTime(59_000)).toBe('0 min');
+    expect(screenTime(65 * 60_000 + 59_000)).toBe('1 hr 5 min');
+  });
+});
+
+describe('statNumber', () => {
+  it('writes numbers in full below 10,000, compact above', () => {
+    expect(statNumber(1284)).toBe('1,284');
+    expect(statNumber(12_900)).toBe('12.9K');
   });
 });
 
