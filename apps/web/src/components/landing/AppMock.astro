@@ -1,0 +1,313 @@
+---
+/*
+ * A board as the app shows it: four feeds side by side, each advancing on
+ * its own rhythm, sound only in the focused one. Drawn in HTML from the
+ * app's own tokens, so it never goes stale like a screenshot, and it is
+ * hidden from assistive tech: the copy around it says the same.
+ */
+import {
+  ChartColumn,
+  Bookmark,
+  Ellipsis,
+  RotateCcwClock,
+  Library,
+  Plus,
+  Settings,
+  Share2,
+  Timer,
+  Volume2,
+  VolumeX,
+} from '@lucide/astro';
+
+type Provider = 'tiktok' | 'youtube' | 'instagram';
+
+interface Video {
+  author: string;
+  caption: string;
+  /** Two colours of the gradient standing in for the video. */
+  colors: [string, string];
+}
+
+interface Feed {
+  provider: Provider;
+  label: string;
+  /** Seconds per round of four videos, and where in it the feed starts. */
+  duration: number;
+  delay: number;
+  focused?: boolean;
+  /** From which breakpoint the feed shows; narrow screens show fewer. */
+  from?: 'sm' | 'lg';
+  videos: [Video, Video, Video, Video];
+}
+
+const PROVIDERS: Record<Provider, { name: string; dot: string }> = {
+  tiktok: { name: 'TikTok', dot: 'bg-provider-tiktok' },
+  youtube: { name: 'YouTube', dot: 'bg-provider-youtube' },
+  instagram: { name: 'Instagram', dot: 'bg-provider-instagram' },
+};
+
+const FEEDS: Feed[] = [
+  {
+    provider: 'tiktok',
+    label: 'For You',
+    duration: 17,
+    delay: -2,
+    videos: [
+      {
+        author: 'Paper Planes',
+        caption: 'Folded 40 planes, only one flew. Worth it',
+        colors: ['#00e5ff', '#0a3d91'],
+      },
+      {
+        author: 'Trail Runner',
+        caption: '6 a.m. ridge run, no filter',
+        colors: ['#ffd23f', '#c1370f'],
+      },
+      {
+        author: 'Lofi Loops',
+        caption: 'A beat made from kitchen sounds',
+        colors: ['#4c1d95', '#ff3d7f'],
+      },
+      {
+        author: 'Pixel Garden',
+        caption: 'Day 112 of growing a bonsai',
+        colors: ['#14532d', '#c6ff00'],
+      },
+    ],
+  },
+  {
+    provider: 'tiktok',
+    label: '#cooking',
+    duration: 14,
+    delay: -9,
+    focused: true,
+    videos: [
+      {
+        author: 'Tiny Kitchen',
+        caption: 'Tiny pasta for a tiny dinner party',
+        colors: ['#ff9a3d', '#b4161b'],
+      },
+      {
+        author: 'Bread Lab',
+        caption: 'Sourdough, attempt number 37',
+        colors: ['#f5d0a9', '#8a4b1d'],
+      },
+      {
+        author: 'Street Eats',
+        caption: 'The best dumplings are in a car park',
+        colors: ['#00c9a7', '#1e3a8a'],
+      },
+      {
+        author: 'Slow Morning',
+        caption: 'Three-ingredient brunch',
+        colors: ['#ffe066', '#ff5d8f'],
+      },
+    ],
+  },
+  {
+    provider: 'youtube',
+    label: 'For You',
+    duration: 19,
+    delay: -5,
+    from: 'sm',
+    videos: [
+      {
+        author: 'Urban Birds',
+        caption: 'This crow knows my schedule',
+        colors: ['#1b4332', '#95d5b2'],
+      },
+      {
+        author: 'Night Sky',
+        caption: 'Saturn through a $200 telescope',
+        colors: ['#0b0b2b', '#7b2ff7'],
+      },
+      {
+        author: 'Build Log',
+        caption: 'A desk from one sheet of plywood',
+        colors: ['#d4a373', '#3d2b1f'],
+      },
+      {
+        author: 'Retro Tech',
+        caption: 'Booting a 1998 laptop again',
+        colors: ['#2ec4b6', '#1a1a2e'],
+      },
+    ],
+  },
+  {
+    provider: 'instagram',
+    label: 'Reels',
+    duration: 15,
+    delay: -12,
+    from: 'lg',
+    videos: [
+      {
+        author: 'Studio Hana',
+        caption: 'Glazing day in the studio',
+        colors: ['#ff8fab', '#6a0572'],
+      },
+      {
+        author: 'Balcony Jungle',
+        caption: 'Before and after: one summer',
+        colors: ['#38b000', '#004b23'],
+      },
+      {
+        author: 'Rain Room',
+        caption: 'Rain on a tin roof, 4 a.m.',
+        colors: ['#90e0ef', '#03045e'],
+      },
+      {
+        author: 'Skate at 34',
+        caption: 'Week three: still falling',
+        colors: ['#fb5607', '#3a0ca3'],
+      },
+    ],
+  },
+];
+
+const BOARDS = [
+  { icon: '☕', name: 'Morning mix', feeds: '4 feeds', active: true },
+  { icon: '🌀', name: 'Everything', feeds: '5 feeds' },
+  { icon: '🍜', name: 'Food', feeds: '1 feed' },
+];
+
+const NAV = [
+  { icon: Library, name: 'Library' },
+  { icon: RotateCcwClock, name: 'History' },
+  { icon: ChartColumn, name: 'Wellbeing' },
+  { icon: Settings, name: 'Settings' },
+];
+
+const visibility = { sm: 'hidden sm:block', lg: 'hidden lg:block' } as const;
+---
+
+<div
+  aria-hidden="true"
+  class="border-border-strong bg-bg-elevated overflow-hidden rounded-xl border shadow-[0_40px_120px_-30px_hsl(var(--ds-shadow-color)/0.8)] select-none"
+>
+  <div class="border-border flex h-9 items-center gap-1.5 border-b px-3">
+    <span class="bg-surface-active size-2.5 rounded-full"></span>
+    <span class="bg-surface-active size-2.5 rounded-full"></span>
+    <span class="bg-surface-active size-2.5 rounded-full"></span>
+    <span class="text-fg-subtle mx-auto pr-10 text-xs">Doomscroll</span>
+  </div>
+
+  <div class="flex h-[30rem] sm:h-[34rem] lg:h-[38rem]">
+    <aside class="border-border hidden w-52 shrink-0 flex-col border-r p-3 lg:flex">
+      <p class="text-fg-subtle px-2 pb-2 text-[0.65rem] font-semibold tracking-wider uppercase">
+        Boards
+      </p>
+      <ul class="flex flex-col gap-0.5">
+        {BOARDS.map((board) => (
+          <li
+            class:list={[
+              'flex items-center gap-2.5 rounded-md px-2 py-1.5',
+              board.active && 'bg-surface-active',
+            ]}
+          >
+            <span class="bg-surface flex size-7 items-center justify-center rounded-md text-sm">
+              {board.icon}
+            </span>
+            <span class="flex flex-col leading-tight">
+              <span class="text-sm">{board.name}</span>
+              <span class="text-fg-subtle text-[0.7rem]">{board.feeds}</span>
+            </span>
+          </li>
+        ))}
+        <li class="text-fg-muted flex items-center gap-2.5 px-2 py-1.5 text-sm">
+          <span class="border-border-strong flex size-7 items-center justify-center rounded-md border border-dashed">
+            <Plus class="size-3.5" />
+          </span>
+          New board
+        </li>
+      </ul>
+      <ul class="border-border mt-auto flex flex-col gap-0.5 border-t pt-2">
+        {NAV.map(({ icon: Icon, name }) => (
+          <li class="text-fg-muted flex items-center gap-2.5 px-2 py-1.5 text-sm">
+            <Icon class="size-4" />
+            {name}
+          </li>
+        ))}
+      </ul>
+      <p class="text-fg-subtle flex items-center gap-1.5 px-2 pt-2 font-mono text-xs">
+        <Timer class="size-3.5" /> 0:12
+      </p>
+    </aside>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div class="flex h-12 shrink-0 items-center gap-3 px-4">
+        <span class="font-display font-semibold">Morning mix</span>
+        <span class="text-fg-subtle text-xs">4 feeds</span>
+        <span class="bg-surface text-fg-muted ml-auto flex items-center gap-1.5 rounded-full px-3 py-1 text-xs">
+          <Plus class="size-3.5" /> Add feed
+        </span>
+      </div>
+
+      <div class="flex min-h-0 flex-1 gap-2 px-2 pb-2">
+        {FEEDS.map((feed) => {
+          const provider = PROVIDERS[feed.provider];
+          const loop = [...feed.videos, feed.videos[0]];
+          return (
+            <section
+              class:list={[
+                'relative min-w-0 flex-1 overflow-hidden rounded-lg',
+                feed.from && visibility[feed.from],
+                feed.focused && 'ring-accent ring-2',
+              ]}
+              style={`--feed-duration: ${feed.duration}s; --feed-delay: ${feed.delay}s`}
+            >
+              <div class="animate-feed absolute inset-0">
+                {loop.map((video) => (
+                  <div
+                    class="relative h-full w-full"
+                    style={`background: linear-gradient(160deg, ${video.colors[0]}, ${video.colors[1]})`}
+                  >
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-black/30" />
+                    <div class="absolute right-2 bottom-16 flex flex-col gap-2.5 text-white">
+                      <span class="flex size-8 items-center justify-center rounded-full bg-black/35 backdrop-blur-sm">
+                        <Bookmark class="size-4" />
+                      </span>
+                      <span class="flex size-8 items-center justify-center rounded-full bg-black/35 backdrop-blur-sm">
+                        <Share2 class="size-4" />
+                      </span>
+                      <span class="flex size-8 items-center justify-center rounded-full bg-black/35 backdrop-blur-sm">
+                        <Ellipsis class="size-4" />
+                      </span>
+                    </div>
+                    <div class="absolute inset-x-3 bottom-5 pr-10 text-white">
+                      <p class="flex items-center gap-1.5 text-sm font-semibold">
+                        <span class:list={['size-1.5 rounded-full', provider.dot]} />
+                        {video.author}
+                      </p>
+                      <p class="mt-1 line-clamp-2 text-xs text-white/85">{video.caption}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div class="absolute inset-x-2 top-2 flex items-center gap-1.5">
+                <span class="flex min-w-0 items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs text-white backdrop-blur-sm">
+                  <span class:list={['size-1.5 shrink-0 rounded-full', provider.dot]} />
+                  <span class="truncate">
+                    {provider.name} · {feed.label}
+                  </span>
+                </span>
+                <span
+                  class:list={[
+                    'ml-auto flex size-6 shrink-0 items-center justify-center rounded-full backdrop-blur-sm',
+                    feed.focused ? 'bg-accent text-fg-on-accent' : 'bg-black/45 text-white/70',
+                  ]}
+                >
+                  {feed.focused ? <Volume2 class="size-3.5" /> : <VolumeX class="size-3.5" />}
+                </span>
+              </div>
+
+              <div class="absolute inset-x-0 bottom-0 h-0.5 bg-white/20">
+                <div class="animate-progress h-full bg-white" />
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</div>

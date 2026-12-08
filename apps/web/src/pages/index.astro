@@ -1,0 +1,28 @@
+---
+import Download from '../components/landing/Download.astro';
+import Faq from '../components/landing/Faq.astro';
+import Features from '../components/landing/Features.astro';
+import Footer from '../components/landing/Footer.astro';
+import Header from '../components/landing/Header.astro';
+import Hero from '../components/landing/Hero.astro';
+import Privacy from '../components/landing/Privacy.astro';
+import Landing from '../layouts/Landing.astro';
+import { latestRelease } from '../release';
+
+const release = await latestRelease();
+---
+
+<Landing
+  title="Doomscroll: all your feeds, one screen"
+  description="Scroll TikTok, Instagram Reels and YouTube Shorts side by side in one fast, private, open-source app for macOS, Windows and Linux."
+>
+  <Header />
+  <main id="main">
+    <Hero release={release} />
+    <Features />
+    <Privacy />
+    <Download release={release} />
+    <Faq />
+  </main>
+  <Footer />
+</Landing>

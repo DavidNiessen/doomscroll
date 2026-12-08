@@ -1,0 +1,82 @@
+---
+import { ArrowRight } from '@lucide/astro';
+
+import type { Release } from '../../release';
+import { href } from '../../site';
+import AppMock from './AppMock.astro';
+import DownloadButton from './DownloadButton.astro';
+
+interface Props {
+  release: Release | null;
+}
+
+const { release } = Astro.props;
+---
+
+<section class="relative overflow-hidden">
+  <!-- A soft lime glow behind the headline, the only decoration. -->
+  <div
+    aria-hidden="true"
+    class="bg-accent/15 pointer-events-none absolute -top-40 left-1/2 h-[28rem] w-[48rem] -translate-x-1/2 rounded-full blur-3xl"
+  ></div>
+
+  <div class="relative mx-auto max-w-6xl px-4 pt-16 pb-20 sm:px-6 sm:pt-24">
+    <div class="mx-auto max-w-3xl text-center">
+      <p class="border-border-strong text-fg-muted mx-auto inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs sm:text-sm">
+        <span class="bg-accent size-1.5 rounded-full"></span>
+        Free and open source · macOS, Windows and Linux
+      </p>
+      <h1 class="font-display mt-6 text-5xl leading-[1.02] font-bold tracking-tight text-balance sm:text-7xl">
+        All your feeds. <span class="text-accent">One screen.</span>
+      </h1>
+      <p class="text-fg-muted mx-auto mt-6 max-w-2xl text-lg text-pretty sm:text-xl">
+        Scroll TikTok, Instagram Reels and YouTube Shorts side by side, as many feeds as you like,
+        in one fast, keyboard-first player. No sign-in needed, and nothing leaves your device.
+      </p>
+
+      <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <DownloadButton release={release} />
+        <a
+          href={href('docs/')}
+          class="border-border-strong hover:bg-surface flex items-center gap-2 rounded-full border px-6 py-3 font-medium"
+        >
+          Read the docs
+          <ArrowRight class="size-4" aria-hidden="true" />
+        </a>
+      </div>
+      <p class="text-fg-subtle mt-4 text-sm">
+        {release ? (
+          <>Version {release.version} · MIT License</>
+        ) : (
+          <>
+            The first release is on its way.{' '}
+            <a
+              href={href('docs/install/#build-from-source')}
+              class="text-fg-muted hover:text-fg underline"
+            >
+              Build it from source
+            </a>{' '}
+            today.
+          </>
+        )}
+      </p>
+    </div>
+
+    <div class="mt-16 sm:mt-20">
+      <AppMock />
+    </div>
+
+    <p class="text-fg-muted mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
+      <span class="text-fg-subtle">Works with</span>
+      <span class="flex items-center gap-2">
+        <span class="bg-provider-tiktok size-2 rounded-full"></span>TikTok
+      </span>
+      <span class="flex items-center gap-2">
+        <span class="bg-provider-instagram size-2 rounded-full"></span>Instagram Reels
+      </span>
+      <span class="flex items-center gap-2">
+        <span class="bg-provider-youtube size-2 rounded-full"></span>YouTube Shorts
+      </span>
+    </p>
+  </div>
+</section>

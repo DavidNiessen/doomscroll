@@ -1,0 +1,218 @@
+---
+import {
+  Check,
+  Columns3,
+  EyeOff,
+  Hourglass,
+  Keyboard,
+  Library,
+  ListFilter,
+  Play,
+  Search,
+  UserRound,
+  Volume2,
+  VolumeX,
+} from '@lucide/astro';
+
+import Feature from './Feature.astro';
+
+const BOARD = [
+  { label: 'TikTok · For You', dot: 'bg-provider-tiktok', colors: ['#00e5ff', '#0a3d91'] },
+  { label: 'TikTok · #cooking', dot: 'bg-provider-tiktok', colors: ['#ff9a3d', '#b4161b'] },
+  { label: 'YouTube · Search', dot: 'bg-provider-youtube', colors: ['#2ec4b6', '#1a1a2e'] },
+  { label: 'Instagram · Reels', dot: 'bg-provider-instagram', colors: ['#ff8fab', '#6a0572'] },
+];
+
+/** Minutes per day for the wellbeing card; drawn, not read. */
+const WEEK = [38, 52, 24, 47, 31, 58, 22];
+const LIMIT = 45;
+const WEEK_MAX = 60;
+---
+
+<section id="features" class="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+  <div class="max-w-2xl">
+    <p class="text-accent text-sm font-semibold">Features</p>
+    <h2 class="font-display mt-3 text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+      Everything a feed should have. Nothing it shouldn’t.
+    </h2>
+    <p class="text-fg-muted mt-5 text-lg text-pretty">
+      Doomscroll fetches the videos itself and plays them in its own interface. You decide how they
+      play.
+    </p>
+  </div>
+
+  <div class="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+    <Feature
+      class="lg:col-span-4"
+      icon={Columns3}
+      title="Boards: your mix, side by side"
+      text="Put any feeds next to each other: two TikTok feeds, a YouTube search and Instagram Reels. Use a provider as often as you like, and keep a board for every mood."
+    >
+      <ul class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {BOARD.map((feed) => (
+          <li class="flex flex-col gap-2">
+            <span
+              class="aspect-[9/14] rounded-lg"
+              style={`background: linear-gradient(160deg, ${feed.colors[0]}, ${feed.colors[1]})`}
+            />
+            <span class="text-fg-muted flex items-center gap-1.5 text-xs">
+              <span class:list={['size-1.5 shrink-0 rounded-full', feed.dot]} />
+              <span class="truncate">{feed.label}</span>
+            </span>
+          </li>
+        ))}
+        <li class="hidden flex-col gap-2 sm:flex">
+          <span class="border-border-strong text-fg-subtle flex aspect-[9/14] items-center justify-center rounded-lg border border-dashed text-2xl">
+            +
+          </span>
+          <span class="text-fg-muted text-xs">Add feed</span>
+        </li>
+      </ul>
+    </Feature>
+
+    <Feature
+      class="lg:col-span-2"
+      icon={Volume2}
+      title="Sound follows your focus"
+      text="Every visible feed plays. Only the one you point at, click or pick with the keyboard has sound."
+    >
+      <div class="flex gap-2">
+        {[false, true, false].map((focused) => (
+          <span
+            class:list={[
+              'bg-surface relative flex aspect-[9/14] flex-1 items-start justify-end rounded-lg p-1.5',
+              focused && 'ring-accent ring-2',
+            ]}
+          >
+            <span
+              class:list={[
+                'flex size-6 items-center justify-center rounded-full',
+                focused ? 'bg-accent text-fg-on-accent' : 'bg-surface-active text-fg-subtle',
+              ]}
+            >
+              {focused ? <Volume2 class="size-3.5" /> : <VolumeX class="size-3.5" />}
+            </span>
+          </span>
+        ))}
+      </div>
+    </Feature>
+
+    <Feature
+      class="lg:col-span-2"
+      icon={Play}
+      title="One player for everything"
+      text="The same controls for every provider: scrub, change speed, hold for 2×, loop, or move on by itself. Videos are cached and preloaded, so they start at once."
+    >
+      <div class="bg-surface flex items-center gap-3 rounded-lg px-3 py-3">
+        <Play class="size-4 shrink-0 fill-current" />
+        <span class="bg-surface-active relative h-1 flex-1 rounded-full">
+          <span class="bg-fg absolute inset-y-0 left-0 w-2/5 rounded-full"></span>
+          <span class="bg-fg absolute top-1/2 left-2/5 size-3 -translate-1/2 rounded-full"></span>
+        </span>
+        <span class="text-fg-muted font-mono text-xs">0:14</span>
+        <span class="bg-accent-muted text-accent rounded-full px-2 py-0.5 text-xs font-semibold">
+          1.5×
+        </span>
+      </div>
+    </Feature>
+
+    <Feature
+      class="lg:col-span-2"
+      icon={Keyboard}
+      title="Made for the keyboard"
+      text="J and K scroll, H and L switch feeds, 1 to 9 jump straight to one. ⌘K finds anything and ? shows the rest. On touch screens, swipe."
+    >
+      <div class="flex flex-wrap gap-1.5 font-mono text-sm">
+        {['J', 'K', 'H', 'L', 'Space', 'M', 'S', '⌘ K', '?'].map((key) => (
+          <kbd class="border-border-strong bg-surface min-w-9 rounded-md border border-b-2 px-2 py-1 text-center">
+            {key}
+          </kbd>
+        ))}
+      </div>
+    </Feature>
+
+    <Feature
+      class="lg:col-span-2"
+      icon={ListFilter}
+      title="Filters that work everywhere"
+      text="Hide words, hashtags, creators and sponsored videos in every feed at once. Skip what you have watched, and never see one video in two feeds."
+    >
+      <div class="flex flex-wrap gap-1.5">
+        {['#spoilers', '@someone', '“giveaway”', 'Sponsored'].map((filter) => (
+          <span class="bg-surface text-fg-muted flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs">
+            <EyeOff class="size-3" />
+            {filter}
+          </span>
+        ))}
+      </div>
+    </Feature>
+
+    <Feature
+      class="lg:col-span-2"
+      icon={Library}
+      title="A library that’s yours"
+      text="Save videos into collections, find them again with search, and look back through your history. None of it is shared with anyone."
+    >
+      <div class="flex flex-col gap-2">
+        <span class="bg-surface text-fg-subtle flex items-center gap-2 rounded-lg px-3 py-2 text-sm">
+          <Search class="size-4" /> Search your library
+        </span>
+        <span class="flex gap-1.5 text-xs">
+          <span class="bg-fg text-bg rounded-full px-2.5 py-1 font-medium">All</span>
+          <span class="border-border-strong text-fg-muted rounded-full border px-2.5 py-1">
+            Saved 14
+          </span>
+          <span class="border-border-strong text-fg-muted rounded-full border px-2.5 py-1">
+            Recipes 5
+          </span>
+        </span>
+      </div>
+    </Feature>
+
+    <Feature
+      class="lg:col-span-2"
+      icon={Hourglass}
+      title="Scrolling you chose"
+      text="Set a daily limit and break reminders if you want them. Past your limit, colour can drain from the app. Your stats never leave the device."
+    >
+      <div>
+        <div class="relative flex h-20 items-end justify-around gap-0.5">
+          {WEEK.map((minutes) => (
+            <span
+              class="bg-chart-series w-full max-w-6 rounded-t-[4px]"
+              style={`height: ${(minutes / WEEK_MAX) * 100}%`}
+            />
+          ))}
+          <span
+            class="bg-fg-muted absolute inset-x-0 h-px"
+            style={`bottom: ${(LIMIT / WEEK_MAX) * 100}%`}
+          ></span>
+        </div>
+        <p class="text-fg-muted mt-2 flex items-center gap-2 text-xs">
+          <span class="bg-fg-muted h-px w-4"></span>
+          Daily limit (45 min)
+        </p>
+      </div>
+    </Feature>
+
+    <Feature
+      class="lg:col-span-2"
+      icon={UserRound}
+      title="Signed in, or not at all"
+      text="Most feeds work without an account. Sign in for your own recommendations, or make a feed incognito so nothing lands in your history."
+    >
+      <ul class="flex flex-col gap-1.5 text-sm">
+        <li class="bg-surface flex items-center gap-2 rounded-lg px-3 py-2">
+          <span class="bg-provider-tiktok size-1.5 rounded-full"></span> TikTok
+          <span class="text-fg-subtle ml-auto text-xs">Signed out</span>
+        </li>
+        <li class="bg-surface flex items-center gap-2 rounded-lg px-3 py-2">
+          <span class="bg-provider-youtube size-1.5 rounded-full"></span> YouTube
+          <span class="text-success ml-auto flex items-center gap-1 text-xs">
+            <Check class="size-3.5" /> Signed in
+          </span>
+        </li>
+      </ul>
+    </Feature>
+  </div>
+</section>

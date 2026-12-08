@@ -1,0 +1,67 @@
+---
+import logo from '../../assets/logo.svg';
+import { href, ISSUES_URL, LICENSE_URL, RELEASES_URL, REPOSITORY_URL } from '../../site';
+
+const COLUMNS = [
+  {
+    title: 'Doomscroll',
+    links: [
+      { label: 'Features', href: '#features' },
+      { label: 'Download', href: '#download' },
+      { label: 'Documentation', href: href('docs/') },
+      { label: 'Privacy', href: href('docs/privacy/') },
+    ],
+  },
+  {
+    title: 'Project',
+    links: [
+      { label: 'Source code', href: REPOSITORY_URL },
+      { label: 'Releases', href: RELEASES_URL },
+      { label: 'Report a problem', href: ISSUES_URL },
+      { label: 'Contribute', href: href('docs/development/') },
+    ],
+  },
+];
+---
+
+<footer class="border-border bg-bg-elevated/40 border-t">
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[2fr_1fr_1fr]">
+    <div>
+      <a href={href()} class="flex items-center gap-2.5">
+        <img src={logo.src} alt="" width="28" height="28" class="size-7" />
+        <span class="font-display text-lg font-semibold">Doomscroll</span>
+      </a>
+      <p class="text-fg-muted mt-3 max-w-sm text-sm text-pretty">
+        All your feeds. One screen. Made in the open by
+        <a href={REPOSITORY_URL + '/graphs/contributors'} class="text-fg underline">
+          its contributors
+        </a>
+        .
+      </p>
+    </div>
+    {COLUMNS.map((column) => (
+      <nav aria-label={column.title}>
+        <h2 class="text-sm font-semibold">{column.title}</h2>
+        <ul class="mt-3 flex flex-col gap-2 text-sm">
+          {column.links.map((link) => (
+            <li>
+              <a href={link.href} class="text-fg-muted hover:text-fg">
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    ))}
+  </div>
+  <div class="border-border border-t">
+    <p class="text-fg-subtle mx-auto max-w-6xl px-4 py-6 text-xs text-pretty sm:px-6">
+      © 2026 David Nießen and Doomscroll contributors ·
+      <a href={LICENSE_URL} class="hover:text-fg-muted underline">
+        MIT License
+      </a>{' '}
+      · Doomscroll is not affiliated with TikTok, Instagram or YouTube. Product names are trademarks
+      of their owners. You are responsible for following each platform’s terms.
+    </p>
+  </div>
+</footer>

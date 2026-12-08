@@ -1,0 +1,74 @@
+---
+import { Plus } from '@lucide/astro';
+
+import { href, ISSUES_URL } from '../../site';
+
+const QUESTIONS = [
+  {
+    question: 'Is Doomscroll free?',
+    answer:
+      'Yes. It is free and open source under the MIT License, with no ads of its own, no subscription and no account to create.',
+  },
+  {
+    question: 'Is it made by TikTok, Instagram or YouTube?',
+    answer:
+      'No. Doomscroll is an independent project, not affiliated with or endorsed by any of them. You are responsible for following each platform’s terms.',
+  },
+  {
+    question: 'Do I need an account?',
+    answer:
+      'Not for TikTok or YouTube Shorts: their feeds work signed out, and signing in only makes them yours. Instagram Reels needs an Instagram account.',
+  },
+  {
+    question: 'Is my password safe?',
+    answer:
+      'You sign in on the provider’s own sign-in page, in a separate window. Doomscroll never reads or stores your password; it keeps the signed-in session on your device, as a browser would.',
+  },
+  {
+    question: 'Why did a feed stop working?',
+    answer: `Doomscroll reads the same data the providers’ websites use. When a provider changes it, a feed can break until Doomscroll is updated. <a href="${ISSUES_URL}">Report it</a> and it gets fixed.`,
+  },
+  {
+    question: 'Does it run on phones?',
+    answer:
+      'Its interface is built for phones and tablets as much as for desktops. Android and iOS builds follow once the desktop releases are out.',
+  },
+  {
+    question: 'Does it hide ads?',
+    answer:
+      'It shows what each provider’s feed contains. Videos marked as sponsored can be hidden everywhere with one switch in the settings.',
+  },
+];
+---
+
+<section id="faq" class="border-border border-t">
+  <div class="mx-auto max-w-3xl px-4 py-24 sm:px-6">
+    <h2 class="font-display text-center text-4xl font-bold tracking-tight sm:text-5xl">
+      Questions
+    </h2>
+    <div class="divide-border border-border mt-12 divide-y border-y">
+      {QUESTIONS.map(({ question, answer }) => (
+        <details class="group">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-medium [&::-webkit-details-marker]:hidden">
+            {question}
+            <Plus
+              class="text-fg-muted size-5 shrink-0 transition-transform group-open:rotate-45"
+              aria-hidden="true"
+            />
+          </summary>
+          <p
+            class="text-fg-muted -mt-1 pb-5 text-pretty [&_a]:text-fg [&_a]:underline"
+            set:html={answer}
+          />
+        </details>
+      ))}
+    </div>
+    <p class="text-fg-muted mt-8 text-center">
+      More answers in the{' '}
+      <a href={href('docs/')} class="text-fg underline">
+        documentation
+      </a>
+      .
+    </p>
+  </div>
+</section>

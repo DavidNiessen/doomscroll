@@ -1,0 +1,38 @@
+---
+/*
+ * "Download", pointing at the download section; a script upgrades it to
+ * the file for the visitor's system when the release has one.
+ */
+import { Download } from '@lucide/astro';
+
+import { type Platform, recommended, type Release } from '../../release';
+
+interface Props {
+  release: Release | null;
+}
+
+const { release } = Astro.props;
+const platforms: Platform[] = ['macos', 'windows', 'linux', 'android'];
+const files = Object.fromEntries(
+  platforms.flatMap((platform) => {
+    const file = release && recommended(release.downloads, platform);
+    return file ? [[platform, file.url]] : [];
+  }),
+);
+---
+
+<a
+  href="#download"
+  data-download-button
+  data-files={JSON.stringify(files)}
+  class="bg-accent text-fg-on-accent hover:bg-accent-hover flex items-center gap-2 rounded-full px-6 py-3 font-semibold"
+>
+  <Download class="size-5" aria-hidden="true" />
+  <span data-label>Download</span>
+</a>
+
+<script>
+  import { upgradeDownloadButtons } from '../../scripts/download';
+
+  upgradeDownloadButtons();
+</script>
