@@ -1,5 +1,5 @@
 ---
-import { ArrowRight } from '@lucide/astro';
+import { Play } from '@lucide/astro';
 
 import type { Release } from '../../release';
 import { href } from '../../site';
@@ -37,11 +37,11 @@ const { release } = Astro.props;
       <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <DownloadButton release={release} />
         <a
-          href={href('docs/')}
+          href={href('demo/')}
           class="border-border-strong hover:bg-surface flex items-center gap-2 rounded-full border px-6 py-3 font-medium"
         >
-          Read the docs
-          <ArrowRight class="size-4" aria-hidden="true" />
+          <Play class="size-4 fill-current" aria-hidden="true" />
+          Try it in your browser
         </a>
       </div>
       <p class="text-fg-subtle mt-4 text-sm">
