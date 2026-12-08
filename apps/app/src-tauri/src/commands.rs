@@ -220,6 +220,20 @@ pub async fn feed_next(
 }
 
 #[tauri::command]
+pub async fn feed_reset_session(backend: BackendState<'_>, feed_id: FeedId) -> CommandResult<()> {
+    backend.reset_feed_session(feed_id).await
+}
+
+#[tauri::command]
+pub async fn feed_show_check(
+    backend: BackendState<'_>,
+    feed_id: FeedId,
+    title: String,
+) -> CommandResult<bool> {
+    backend.show_feed_check(feed_id, title).await
+}
+
+#[tauri::command]
 pub fn media_prefetch(backend: BackendState<'_>, urls: Vec<String>) {
     backend.prefetch(&urls);
 }
