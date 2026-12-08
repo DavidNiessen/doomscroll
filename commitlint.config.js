@@ -9,6 +9,7 @@ export default {
         'app',
         'ui',
         'core',
+        'net',
         'providers',
         'media',
         'webbridge',
