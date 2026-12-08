@@ -1,0 +1,641 @@
+/**
+ * An in-memory stand-in for the Rust backend, answering the same commands
+ * with the same rules. It lets the UI run in a plain browser
+ * (`pnpm dev:ui`), in unit tests and in end-to-end tests.
+ *
+ * Special hashtags make failures reproducible: `#error` fails with a
+ * network error, `#empty` has no items and `#slow` answers after a delay.
+ */
+import type { Account } from '@/lib/bindings/Account';
+import type { AppSettings } from '@/lib/bindings/AppSettings';
+import type { Board } from '@/lib/bindings/Board';
+import type { Collection } from '@/lib/bindings/Collection';
+import type { CommandError } from '@/lib/bindings/CommandError';
+import type { Feed } from '@/lib/bindings/Feed';
+import type { FeedBatch } from '@/lib/bindings/FeedBatch';
+import type { FeedItem } from '@/lib/bindings/FeedItem';
+import type { FilterRule } from '@/lib/bindings/FilterRule';
+import type { FilterRuleKind } from '@/lib/bindings/FilterRuleKind';
+import type { HistoryEntry } from '@/lib/bindings/HistoryEntry';
+import type { LibraryEntry } from '@/lib/bindings/LibraryEntry';
+import type { LibraryQuery } from '@/lib/bindings/LibraryQuery';
+import type { NewFeed } from '@/lib/bindings/NewFeed';
+import type { ProviderId } from '@/lib/bindings/ProviderId';
+import type { UsageStats } from '@/lib/bindings/UsageStats';
+import type { WatchReport } from '@/lib/bindings/WatchReport';
+
+import { hash, makeItem, PROVIDERS, random } from './data';
+
+export const DEFAULT_COLLECTION = '00000000-0000-0000-0000-000000000000';
+const PAGE_SIZE = 6;
+
+export function defaultSettings(): AppSettings {
+  return {
+    theme: 'system',
+    playback: {
+      autoplay: true,
+      autoAdvance: false,
+      loopVideos: true,
+      startMuted: false,
+      defaultRate: 1,
+      volume: 0.8,
+      audioFocus: 'hover',
+      quality: 'auto',
+    },
+    feed: {
+      hideWatched: false,
+      dedupeAcrossFeeds: true,
+      hideSponsored: true,
+    },
+    privacy: { recordHistory: true, historyRetentionDays: 90 },
+    wellbeing: {
+      breakReminderMinutes: 30,
+      grayscaleAfterLimit: true,
+      showSessionTimer: true,
+    },
+    media: { cacheSizeMb: 1024, prefetchCount: 2 },
+    onboardingCompleted: false,
+  };
+}
+
+function fail(error: CommandError): never {
+  // The value itself is what Tauri rejects with.
+  // eslint-disable-next-line @typescript-eslint/only-throw-error
+  throw error;
+}
+
+/** Whether an optional IPC argument is absent; Rust's `Option` accepts both. */
+function isNone(value: unknown): value is null | undefined {
+  return value === null || value === undefined;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function uuid(): string {
+  return crypto.randomUUID();
+}
+
+interface Stream {
+  page: number;
+  delivered: Set<string>;
+  exhausted: boolean;
+}
+
+export interface MockOptions {
+  /** Start with onboarding done and a sample board. */
+  seeded?: boolean;
+  /** Delay every command by this many milliseconds. */
+  latencyMs?: number;
+}
+
+export class MockBackend {
+  settings = defaultSettings();
+  boards: Board[] = [];
+  accounts: Account[] = [];
+  filters: FilterRule[] = [];
+  collections: Collection[] = [
+    { id: DEFAULT_COLLECTION, name: 'Saved', itemCount: 0, createdAt: Date.now() },
+  ];
+  saved: LibraryEntry[] = [];
+  history: HistoryEntry[] = [];
+  usage: { startedAt: number; endedAt: number }[] = [];
+  mediaCacheBytes = 48 * 1024 * 1024;
+  readonly calls: { command: string; args: Record<string, unknown> }[] = [];
+
+  private streams = new Map<string, Stream>();
+  private owners = new Map<string, string>();
+  private recent = new Map<string, FeedItem>();
+  private historyId = 1;
+  private readonly latencyMs: number;
+
+  constructor(options: MockOptions = {}) {
+    this.latencyMs = options.latencyMs ?? 0;
+    if (options.seeded) this.seed();
+  }
+
+  private seed(): void {
+    this.settings.onboardingCompleted = true;
+    this.createBoard('Morning mix', null, [
+      newFeed('tiktok', { kind: 'forYou' }),
+      newFeed('youtube', { kind: 'forYou' }),
+      newFeed('tiktok', { kind: 'hashtag', tag: 'calm' }),
+    ]);
+    this.createBoard('Food', null, [newFeed('youtube', { kind: 'hashtag', tag: 'food' })]);
+  }
+
+  async handle(command: string, args: Record<string, unknown> = {}): Promise<unknown> {
+    this.calls.push({ command, args });
+    // Real IPC is always asynchronous; never answer in the same task.
+    await sleep(this.latencyMs);
+    const handler = this.handlers[command];
+    if (!handler) fail({ kind: 'internal', message: `unknown command ${command}` });
+    return handler(args);
+  }
+
+  private readonly handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
+    app_info: () => ({
+      version: '0.1.0',
+      platform: 'mock',
+      mobile: false,
+      mediaCacheBytes: this.mediaCacheBytes,
+    }),
+    providers: () => PROVIDERS,
+    open_in_browser: ({ url }) => {
+      window.open(url as string, '_blank', 'noopener');
+      return null;
+    },
+
+    boards_list: () => this.boards.map(cloneBoard),
+    board_create: ({ name, icon, feeds }) =>
+      cloneBoard(this.createBoard(name as string, icon as string | null, feeds as NewFeed[])),
+    board_update: ({ id, name, icon }) => {
+      const board = this.board(id as string);
+      board.name = checkName(name as string, 'board');
+      if (icon) board.icon = icon as string;
+      else delete board.icon;
+      board.updatedAt = Date.now();
+      return cloneBoard(board);
+    },
+    board_delete: ({ id }) => {
+      const board = this.board(id as string);
+      board.feeds.forEach((feed) => {
+        this.dropStream(feed.id);
+      });
+      this.boards = this.boards.filter((b) => b.id !== id);
+      return null;
+    },
+    boards_reorder: ({ ids }) => {
+      (ids as string[]).forEach((id, position) => {
+        this.board(id).position = position;
+      });
+      this.boards.sort((a, b) => a.position - b.position);
+      return null;
+    },
+
+    feed_add: ({ boardId, feed }) => {
+      const board = this.board(boardId as string);
+      const created = this.makeFeed(board, this.checkFeed(feed as NewFeed), board.feeds.length);
+      board.feeds.push(created);
+      return { ...created };
+    },
+    feed_update: ({ id, feed }) => {
+      const existing = this.feed(id as string);
+      const checked = this.checkFeed(feed as NewFeed);
+      const board = this.board(existing.boardId);
+      const updated = this.makeFeed(board, checked, existing.position, existing.id);
+      board.feeds = board.feeds.map((f) => (f.id === id ? updated : f));
+      this.dropStream(existing.id);
+      return { ...updated };
+    },
+    feed_remove: ({ id }) => {
+      const feed = this.feed(id as string);
+      const board = this.board(feed.boardId);
+      board.feeds = board.feeds.filter((f) => f.id !== id);
+      board.feeds.forEach((f, position) => (f.position = position));
+      this.dropStream(feed.id);
+      return null;
+    },
+    feeds_reorder: ({ boardId, ids }) => {
+      const board = this.board(boardId as string);
+      const order = ids as string[];
+      board.feeds.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      board.feeds.forEach((f, position) => (f.position = position));
+      return null;
+    },
+    feed_next: ({ feedId, want, refresh }) =>
+      this.nextBatch(feedId as string, want as number, refresh as boolean),
+
+    media_prefetch: () => null,
+    media_cache_clear: () => {
+      this.mediaCacheBytes = 0;
+      return null;
+    },
+
+    watch_record: ({ report }) => {
+      this.recordWatch(report as WatchReport);
+      return null;
+    },
+    library_save: ({ itemKey, collectionId }) => {
+      const item = this.recent.get(itemKey as string);
+      if (!item) fail({ kind: 'notFound', what: 'item' });
+      const collection = (collectionId as string | null) ?? DEFAULT_COLLECTION;
+      if (!this.saved.some((e) => e.item.key === item.key && e.collectionId === collection)) {
+        this.saved.unshift({ item, collectionId: collection, savedAt: Date.now() });
+      }
+      return null;
+    },
+    library_unsave: ({ itemKey, collectionId }) => {
+      this.saved = this.saved.filter(
+        (e) => e.item.key !== itemKey || (!isNone(collectionId) && e.collectionId !== collectionId),
+      );
+      return null;
+    },
+    library_list: ({ query }) => {
+      const q = query as LibraryQuery;
+      return page(
+        this.saved.filter(
+          (e) =>
+            (isNone(q.collectionId) || e.collectionId === q.collectionId) &&
+            matches(e.item, q.search),
+        ),
+        q,
+      );
+    },
+    history_list: ({ query }) => {
+      const q = query as LibraryQuery;
+      return page(
+        this.history.filter((e) => matches(e.item, q.search)),
+        q,
+      );
+    },
+    history_delete: ({ id }) => {
+      this.history = this.history.filter((e) => e.id !== id);
+      return null;
+    },
+    history_clear: ({ beforeMs }) => {
+      this.history = isNone(beforeMs)
+        ? []
+        : this.history.filter((e) => e.watchedAt >= (beforeMs as number));
+      return null;
+    },
+
+    collections_list: () =>
+      this.collections.map((c) => ({
+        ...c,
+        itemCount: this.saved.filter((e) => e.collectionId === c.id).length,
+      })),
+    collection_create: ({ name }) => {
+      const collection: Collection = {
+        id: uuid(),
+        name: checkName(name as string, 'collection'),
+        itemCount: 0,
+        createdAt: Date.now(),
+      };
+      this.collections.push(collection);
+      return collection;
+    },
+    collection_rename: ({ id, name }) => {
+      const collection = this.collections.find((c) => c.id === id);
+      if (!collection) fail({ kind: 'notFound', what: 'collection' });
+      collection.name = checkName(name as string, 'collection');
+      return null;
+    },
+    collection_delete: ({ id }) => {
+      if (id === DEFAULT_COLLECTION) fail({ kind: 'invalid', message: 'cannot delete' });
+      this.collections = this.collections.filter((c) => c.id !== id);
+      this.saved = this.saved.filter((e) => e.collectionId !== id);
+      return null;
+    },
+
+    accounts_list: () => this.accounts.map((a) => ({ ...a })),
+    account_sign_in: ({ provider }) => {
+      const id = provider as ProviderId;
+      const count = this.accounts.filter((a) => a.provider === id).length;
+      const name = PROVIDERS.find((p) => p.id === id)?.name.split(' ')[0] ?? id;
+      const account: Account = {
+        id: uuid(),
+        provider: id,
+        label: count === 0 ? name : `${name} ${count + 1}`,
+        handle: `you_on_${id}`,
+        status: 'active',
+        createdAt: Date.now(),
+      };
+      this.accounts.push(account);
+      return { ...account };
+    },
+    account_reauthenticate: ({ id }) => {
+      const account = this.account(id as string);
+      account.status = 'active';
+      return { ...account };
+    },
+    account_rename: ({ id, label }) => {
+      const account = this.account(id as string);
+      account.label = checkName(label as string, 'account');
+      return { ...account };
+    },
+    account_remove: ({ id }) => {
+      this.account(id as string);
+      this.accounts = this.accounts.filter((a) => a.id !== id);
+      for (const board of this.boards) {
+        for (const feed of board.feeds) {
+          if (feed.accountId === id) delete feed.accountId;
+        }
+      }
+      return null;
+    },
+
+    settings_get: () => structuredClone(this.settings),
+    settings_save: ({ settings }) => {
+      this.settings = structuredClone(settings as AppSettings);
+      return structuredClone(this.settings);
+    },
+    filters_list: () => [...this.filters],
+    filter_add: ({ kind, value, provider }) => {
+      const trimmed = (value as string).trim();
+      if (!trimmed) fail({ kind: 'invalid', message: 'the filter needs a value' });
+      const rule: FilterRule = {
+        id: uuid(),
+        kind: kind as FilterRuleKind,
+        value: trimmed,
+        ...(provider ? { provider: provider as ProviderId } : {}),
+        createdAt: Date.now(),
+      };
+      this.filters.push(rule);
+      return rule;
+    },
+    filter_remove: ({ id }) => {
+      this.filters = this.filters.filter((f) => f.id !== id);
+      return null;
+    },
+
+    usage_record: ({ startedAt, endedAt }) => {
+      this.usage.push({ startedAt: startedAt as number, endedAt: endedAt as number });
+      return null;
+    },
+    usage_stats: ({ days }) => sampleStats(days as number),
+    usage_today: () => {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      return this.usage
+        .filter((u) => u.endedAt >= start.getTime())
+        .reduce((sum, u) => sum + (u.endedAt - Math.max(u.startedAt, start.getTime())), 0);
+    },
+
+    data_wipe: () => {
+      const settings = this.settings;
+      Object.assign(this, new MockBackend());
+      this.settings = settings;
+      return null;
+    },
+  };
+
+  private board(id: string): Board {
+    return this.boards.find((b) => b.id === id) ?? fail({ kind: 'notFound', what: 'board' });
+  }
+
+  private feed(id: string): Feed {
+    for (const board of this.boards) {
+      const feed = board.feeds.find((f) => f.id === id);
+      if (feed) return feed;
+    }
+    return fail({ kind: 'notFound', what: 'feed' });
+  }
+
+  private account(id: string): Account {
+    return this.accounts.find((a) => a.id === id) ?? fail({ kind: 'notFound', what: 'account' });
+  }
+
+  private createBoard(name: string, icon: string | null, feeds: NewFeed[]): Board {
+    const now = Date.now();
+    const board: Board = {
+      id: uuid(),
+      name: checkName(name, 'board'),
+      position: this.boards.length,
+      feeds: [],
+      createdAt: now,
+      updatedAt: now,
+      ...(icon ? { icon } : {}),
+    };
+    board.feeds = feeds.map((feed, position) =>
+      this.makeFeed(board, this.checkFeed(feed), position),
+    );
+    this.boards.push(board);
+    return board;
+  }
+
+  private makeFeed(board: Board, feed: NewFeed, position: number, id = uuid()): Feed {
+    return {
+      id,
+      boardId: board.id,
+      provider: feed.provider,
+      source: feed.source,
+      position,
+      options: { ...feed.options },
+      ...(feed.accountId ? { accountId: feed.accountId } : {}),
+      ...(feed.title ? { title: feed.title } : {}),
+    };
+  }
+
+  /** The same checks as the Rust backend's `check_feed`. */
+  private checkFeed(feed: NewFeed): NewFeed {
+    const provider = PROVIDERS.find((p) => p.id === feed.provider);
+    if (!provider) fail({ kind: 'notFound', what: `provider ${feed.provider}` });
+    const source = normalize(feed.source);
+    if (
+      (source.kind === 'hashtag' && !source.tag) ||
+      (source.kind === 'creator' && !source.handle) ||
+      (source.kind === 'search' && !source.query)
+    ) {
+      fail({ kind: 'invalid', message: 'the feed needs a hashtag, creator or search' });
+    }
+    const support = provider.sources.find((s) => s.kind === source.kind);
+    if (!support) {
+      fail({ kind: 'provider', error: { code: 'unsupported', sourceKind: source.kind } });
+    }
+    if (feed.accountId) {
+      const account = this.account(feed.accountId);
+      if (account.provider !== feed.provider) {
+        fail({ kind: 'invalid', message: 'the account belongs to another provider' });
+      }
+    } else if (support.auth === 'required') {
+      fail({ kind: 'provider', error: { code: 'authRequired' } });
+    }
+    const title = feed.title?.trim();
+    const { title: _omit, ...rest } = feed;
+    return { ...rest, source, ...(title ? { title } : {}) };
+  }
+
+  private dropStream(feedId: string): void {
+    this.streams.delete(feedId);
+    for (const [key, owner] of this.owners) {
+      if (owner === feedId) this.owners.delete(key);
+    }
+  }
+
+  private async nextBatch(feedId: string, want: number, refresh: boolean): Promise<FeedBatch> {
+    const feed = this.feed(feedId);
+    if (feed.source.kind === 'hashtag' && feed.source.tag === 'slow') await sleep(1500);
+
+    if (feed.source.kind === 'hashtag' && feed.source.tag === 'error') {
+      fail({ kind: 'provider', error: { code: 'network', message: 'connection reset' } });
+    }
+    const account = feed.accountId ? this.account(feed.accountId) : undefined;
+    if (account?.status === 'expired')
+      fail({ kind: 'provider', error: { code: 'sessionExpired' } });
+    const support = PROVIDERS.find((p) => p.id === feed.provider)?.sources.find(
+      (s) => s.kind === feed.source.kind,
+    );
+    if (support?.auth === 'required' && !account) {
+      fail({ kind: 'provider', error: { code: 'authRequired' } });
+    }
+
+    let stream = this.streams.get(feedId);
+    if (!stream || refresh) {
+      stream = { page: 0, delivered: new Set(), exhausted: false };
+      this.streams.set(feedId, stream);
+    }
+    const empty = feed.source.kind === 'hashtag' && feed.source.tag === 'empty';
+    const items: FeedItem[] = [];
+    let hidden = 0;
+    let pages = 0;
+    const settings = this.settings.feed;
+    while (items.length < Math.max(1, want) && !stream.exhausted && pages < 4) {
+      const start = stream.page * PAGE_SIZE;
+      const page = empty
+        ? []
+        : Array.from({ length: PAGE_SIZE }, (_, i) =>
+            makeItem(feed.provider, feed.source, start + i),
+          );
+      stream.page += 1;
+      pages += 1;
+      if (page.length === 0 || stream.page >= 40) stream.exhausted = true;
+      for (const item of page) {
+        if (stream.delivered.has(item.key)) continue;
+        stream.delivered.add(item.key);
+        const owner = this.owners.get(item.key);
+        if (
+          this.isFiltered(item) ||
+          (settings.hideWatched && this.history.some((e) => e.item.key === item.key)) ||
+          (settings.dedupeAcrossFeeds && owner !== undefined && owner !== feedId)
+        ) {
+          hidden += 1;
+          continue;
+        }
+        if (settings.dedupeAcrossFeeds) this.owners.set(item.key, feedId);
+        this.recent.set(item.key, item);
+        items.push(item);
+      }
+    }
+    return {
+      items,
+      saved: items.filter((i) => this.saved.some((e) => e.item.key === i.key)).map((i) => i.key),
+      exhausted: stream.exhausted,
+      hidden,
+    };
+  }
+
+  private isFiltered(item: FeedItem): boolean {
+    const settings = this.settings.feed;
+    if (settings.hideSponsored && item.sponsored) return true;
+    const seconds = (item.durationMs ?? 0) / 1000;
+    if (!isNone(settings.minDurationSecs) && seconds < settings.minDurationSecs) return true;
+    if (!isNone(settings.maxDurationSecs) && seconds > settings.maxDurationSecs) return true;
+    const caption = item.caption.toLowerCase();
+    return this.filters.some((rule) => {
+      const value = rule.value.toLowerCase().replace(/^[#@]/, '');
+      switch (rule.kind) {
+        case 'keyword':
+          return caption.includes(value);
+        case 'hashtag':
+          return item.hashtags.some((tag) => tag.toLowerCase() === value);
+        case 'creator':
+          return (
+            (isNone(rule.provider) || rule.provider === item.provider) &&
+            item.author.handle.toLowerCase() === value
+          );
+      }
+    });
+  }
+
+  private recordWatch(report: WatchReport): void {
+    if (!this.settings.privacy.recordHistory) return;
+    if (report.feedId) {
+      const feed = this.boards.flatMap((b) => b.feeds).find((f) => f.id === report.feedId);
+      if (feed?.options.incognito) return;
+    }
+    const item = this.recent.get(report.itemKey);
+    if (!item) return;
+    this.history.unshift({
+      id: this.historyId++,
+      item,
+      watchedAt: Date.now(),
+      watchMs: report.watchMs,
+      completed: report.completed,
+    });
+  }
+}
+
+export function newFeed(provider: ProviderId, source: NewFeed['source']): NewFeed {
+  return { provider, source, options: { incognito: false } };
+}
+
+function normalize(source: NewFeed['source']): NewFeed['source'] {
+  switch (source.kind) {
+    case 'hashtag':
+      return { kind: 'hashtag', tag: source.tag.trim().replace(/^#/, '').trim().toLowerCase() };
+    case 'creator':
+      return { kind: 'creator', handle: source.handle.trim().replace(/^@/, '').trim() };
+    case 'search':
+      return { kind: 'search', query: source.query.trim() };
+    default:
+      return source;
+  }
+}
+
+function checkName(name: string, what: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) fail({ kind: 'invalid', message: `the ${what} needs a name` });
+  return trimmed.slice(0, 60);
+}
+
+function cloneBoard(board: Board): Board {
+  return { ...board, feeds: board.feeds.map((f) => ({ ...f, options: { ...f.options } })) };
+}
+
+function matches(item: FeedItem, search: string | undefined): boolean {
+  if (!search) return true;
+  const needle = search.toLowerCase();
+  return (
+    item.caption.toLowerCase().includes(needle) ||
+    item.author.handle.toLowerCase().includes(needle) ||
+    item.author.displayName.toLowerCase().includes(needle)
+  );
+}
+
+function page<T>(entries: T[], query: LibraryQuery): T[] {
+  const limit = query.limit === 0 ? 50 : Math.min(query.limit, 500);
+  return entries.slice(query.offset, query.offset + limit);
+}
+
+/** Plausible statistics for the wellbeing dashboard. */
+/** How the sample watch time splits across TikTok, YouTube and Instagram. */
+const SHARES = [0.5, 0.35, 0.15] as const;
+
+export function sampleStats(days: number): UsageStats {
+  const next = random(hash(`stats:${days}`));
+  const today = new Date();
+  const list = Array.from({ length: days }, (_, i) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - (days - 1 - i));
+    const screenTimeMs = Math.floor(next() * 90 * 60_000);
+    return {
+      date: date.toISOString().slice(0, 10),
+      screenTimeMs,
+      watchMs: Math.floor(screenTimeMs * 0.8),
+      items: Math.floor(screenTimeMs / 25_000),
+    };
+  });
+  const totalWatch = list.reduce((sum, d) => sum + d.watchMs, 0);
+  const totalItems = list.reduce((sum, d) => sum + d.items, 0);
+  return {
+    days: list,
+    providers: (['tiktok', 'youtube', 'instagram'] as const).map((provider, i) => ({
+      provider,
+      watchMs: Math.floor(totalWatch * (SHARES[i] ?? 0)),
+      items: Math.floor(totalItems * (SHARES[i] ?? 0)),
+    })),
+    topCreators: [
+      { provider: 'tiktok', handle: 'slowmorning', displayName: 'Slow Morning', items: 42 },
+      { provider: 'youtube', handle: 'tinykitchen', displayName: 'Tiny Kitchen', items: 31 },
+      { provider: 'tiktok', handle: 'lofiloops', displayName: 'Lofi Loops', items: 18 },
+    ],
+    byHour: Array.from({ length: 24 }, (_, hour) =>
+      Math.floor((hour >= 7 && hour <= 23 ? 1 : 0.1) * next() * 60),
+    ),
+    totalScreenTimeMs: list.reduce((sum, d) => sum + d.screenTimeMs, 0),
+    totalWatchMs: totalWatch,
+    totalItems,
+  };
+}
