@@ -93,10 +93,12 @@ them. It plays `dsmedia://` URLs, which the **media proxy** serves:
 - it keeps a size-capped cache on disk and evicts the least recently watched videos;
 - it loads the start of the next few videos ahead of time.
 
-YouTube Shorts are the exception: YouTube only allows its official player. The app frames a
-small page on the project website that wraps the YouTube IFrame Player API, and drives it with
-`postMessage` messages defined in `packages/embed-protocol`. The app's own controls sit on top;
-the player never receives a click.
+YouTube Shorts are the exception: YouTube only allows its official player, and only on a page
+with a web origin. The app serves a small page that wraps the YouTube IFrame Player API
+(`apps/app/embed`) from a port on `127.0.0.1`, frames it, and drives it with `postMessage`
+messages defined in `packages/embed-protocol`. The server answers only `GET` requests for that
+page, addressed to its own port. The app's own controls sit on top; the player never receives a
+click.
 
 ## The interface
 

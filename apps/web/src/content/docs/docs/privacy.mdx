@@ -13,10 +13,10 @@ Doomscroll talks to as few places as it can:
 - **The providers you use.** TikTok, Instagram and YouTube, and the servers they deliver videos
   from, exactly as their websites would. They see what any visitor's browser lets them see, and
   if you signed in, that it is you.
-- **This website, for YouTube Shorts.** YouTube videos play through YouTube's own embedded
-  player, which Doomscroll loads from a small page at
-  `davidniessen.github.io/doomscroll/embed/`. That page is static, served by GitHub Pages, and
-  sends nothing back to anyone but YouTube. The player uses `youtube-nocookie.com`.
+- **YouTube's player, for YouTube Shorts.** YouTube videos play through YouTube's own embedded
+  player, which Doomscroll loads into a small page it serves itself, on a port of `127.0.0.1`
+  that only your own computer can reach. The page holds nothing about you and talks to no one
+  but YouTube. The player uses `youtube-nocookie.com`.
 - **GitHub, for updates.** Soon after it starts and twice a day, Doomscroll asks GitHub for
   the latest release, and downloads it from there if you choose to install it. GitHub sees your
   IP address, as for any download. Turn **Check for updates automatically** off in
