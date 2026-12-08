@@ -6,6 +6,16 @@
 // lets TikTok's own security SDK sign the URL.
 // eslint-disable-next-line no-unused-vars -- invoked by the page bridge
 async function prepare(req) {
+  // The security SDK loads after the page and TikTok refuses what it did
+  // not sign, so the first requests of a fresh page wait for it. Should
+  // TikTok rename it, the request still goes out after the wait: the SDK's
+  // own fetch hook may sign it, and a refusal is reported either way.
+  const SDK_WAIT_MS = 10000;
+  const sdk = () => window.byted_acrawler?.frontierSign;
+  for (let waited = 0; typeof sdk() !== 'function' && waited < SDK_WAIT_MS; waited += 100) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+
   const url = new URL(req.url, location.origin);
   const params = url.searchParams;
   const fill = (key, value) => {
@@ -43,7 +53,7 @@ async function prepare(req) {
   const token = document.cookie.match(/(?:^|;\s*)msToken=([^;]+)/);
   if (token) fill('msToken', decodeURIComponent(token[1]));
 
-  const signer = window.byted_acrawler?.frontierSign;
+  const signer = sdk();
   if (typeof signer === 'function' && !params.has('X-Bogus')) {
     try {
       const signature = signer(params.toString());
