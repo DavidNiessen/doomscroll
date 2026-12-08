@@ -298,7 +298,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
           }}
         >
           <Plus className="size-4" />
-          <span className="hidden sm:inline">{t('board.addFeed')}</span>
+          <span className="max-sm:sr-only">{t('board.addFeed')}</span>
         </Button>
       </div>
 
