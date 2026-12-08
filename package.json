@@ -20,8 +20,8 @@
     "dev:ui": "pnpm --filter @doomscroll/app dev",
     "dev:web": "pnpm --filter @doomscroll/web dev",
     "build": "turbo run build",
-    "test": "turbo run test",
-    "typecheck": "turbo run typecheck",
+    "test": "turbo run test && node --test \"scripts/*.test.ts\"",
+    "typecheck": "turbo run typecheck && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -29,6 +29,7 @@
     "rust:fmt": "cargo fmt --all",
     "rust:lint": "cargo clippy --workspace --all-targets --locked -- -D warnings",
     "rust:test": "cargo test --workspace --locked",
+    "release": "node scripts/release.ts",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "prepare": "lefthook install || true"
   },
