@@ -42,19 +42,6 @@ export function niceTicks(max: number, steps: readonly number[], intervals = 4):
   return Array.from({ length: count + 1 }, (_, index) => index * step);
 }
 
-/** A local day as `YYYY-MM-DD`, the way the backend names days. */
-export function localDateKey(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-/** A `YYYY-MM-DD` date as local midnight. */
-export function parseLocalDate(date: string): Date {
-  const [year = 1970, month = 1, day = 1] = date.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
 /**
  * Which of `count` columns get an axis label: every `every`-th, counted
  * back from the last, so the newest column is always labelled.

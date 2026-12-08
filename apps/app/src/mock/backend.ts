@@ -7,7 +7,6 @@
  * network error, `#empty` has no items and `#slow` answers after a delay.
  */
 import { DEFAULT_COLLECTION } from '@/features/library/collections';
-import { localDateKey } from '@/features/stats/axis';
 import type { Account } from '@/lib/bindings/Account';
 import type { AppSettings } from '@/lib/bindings/AppSettings';
 import type { Board } from '@/lib/bindings/Board';
@@ -25,6 +24,7 @@ import type { NewFeed } from '@/lib/bindings/NewFeed';
 import type { ProviderId } from '@/lib/bindings/ProviderId';
 import type { UsageStats } from '@/lib/bindings/UsageStats';
 import type { WatchReport } from '@/lib/bindings/WatchReport';
+import { localDateKey } from '@/lib/dates';
 
 import { hash, makeItem, PROVIDERS, random } from './data';
 

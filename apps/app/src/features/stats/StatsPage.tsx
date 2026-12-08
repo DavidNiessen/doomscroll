@@ -16,20 +16,13 @@ import { useTodayScreenTime } from '@/features/wellbeing/today';
 import { api } from '@/lib/api';
 import type { DayUsage } from '@/lib/bindings/DayUsage';
 import type { UsageStats } from '@/lib/bindings/UsageStats';
+import { localDateKey, parseLocalDate } from '@/lib/dates';
 import { day, duration, screenTime, statNumber } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
 import { toIpcError } from '@/lib/ipc';
 import { keys, settingsQuery } from '@/lib/queries';
 
-import {
-  countSteps,
-  DURATION_STEPS,
-  durationTickFormat,
-  labelledColumns,
-  localDateKey,
-  niceTicks,
-  parseLocalDate,
-} from './axis';
+import { countSteps, DURATION_STEPS, durationTickFormat, labelledColumns, niceTicks } from './axis';
 import { ChartCard } from './ChartCard';
 import { type Column, ColumnChart } from './ColumnChart';
 import { DEFAULT_STATS_RANGE, STATS_RANGES, type StatsRange } from './range';
