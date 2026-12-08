@@ -1,0 +1,15 @@
+{
+  "name": "@doomscroll/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Design tokens (CSS custom properties) shared by the Doomscroll app and website.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./tailwind.css": "./src/tailwind.css"
+  },
+  "files": [
+    "src"
+  ]
+}
