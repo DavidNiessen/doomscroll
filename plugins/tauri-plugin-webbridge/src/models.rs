@@ -131,13 +131,15 @@ pub struct FetchResponse {
     pub body: String,
 }
 
-/// What an in-page script reports back: `{ ok: value }` or
-/// `{ error: message }`.
+/// What an in-page script reports back: `{ ok: value }`, `{ error: message }`,
+/// or `{ prepare: message }` when a request's prepare function failed and
+/// the request was never sent.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ScriptResult {
     Ok(serde_json::Value),
     Error(String),
+    Prepare(String),
 }
 
 impl ScriptResult {
@@ -147,6 +149,7 @@ impl ScriptResult {
             Self::Ok(value) => serde_json::from_value(value)
                 .map_err(|error| crate::Error::InvalidResult(error.to_string())),
             Self::Error(message) => Err(crate::Error::Script(message)),
+            Self::Prepare(message) => Err(crate::Error::Prepare(message)),
         }
     }
 }

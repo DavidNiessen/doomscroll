@@ -134,7 +134,17 @@ mod tests {
     fn reports_errors_as_results() {
         let prepare = "(req) => { throw new Error('boom'); }";
         if let Some(result) = run_in_node(&invocation(&request(), Some(prepare))) {
-            assert_eq!(result, ScriptResult::Error("boom".into()));
+            assert_eq!(result, ScriptResult::Prepare("boom".into()));
+        }
+        // A failing request is not a failing preparation.
+        let unreachable = "(req) => ({ ...req, url: 'unreachable' })";
+        let program = invocation(&request(), Some(unreachable)).replacen(
+            "await window.fetch(",
+            "await (async () => { throw new Error('offline'); })(",
+            1,
+        );
+        if let Some(result) = run_in_node(&program) {
+            assert_eq!(result, ScriptResult::Error("offline".into()));
         }
     }
 }
