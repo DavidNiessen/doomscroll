@@ -10,12 +10,15 @@ import { PageScrollRoot } from './pageScroll';
  */
 export function Page({
   title,
+  leading,
   actions,
   toolbar,
   children,
   className,
 }: {
   title: string;
+  /** Before the title, e.g. a back button. */
+  leading?: ReactNode;
   actions?: ReactNode;
   toolbar?: ReactNode;
   children: ReactNode;
@@ -26,6 +29,7 @@ export function Page({
     <div ref={setRoot} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <header className="bg-bg/85 border-border sticky top-0 z-10 border-b px-4 pt-[env(safe-area-inset-top)] backdrop-blur-lg md:px-6">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2">
+          {leading}
           <h1 className="font-display min-w-0 truncate text-xl font-semibold">{title}</h1>
           {actions && <div className="ms-auto flex shrink-0 items-center gap-1">{actions}</div>}
         </div>
