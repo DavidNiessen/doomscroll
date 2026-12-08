@@ -3,9 +3,4 @@
 /**
  * The content source of a feed.
  */
-export type FeedSource =
-  | { kind: 'forYou' }
-  | { kind: 'following' }
-  | { kind: 'hashtag'; tag: string }
-  | { kind: 'creator'; handle: string }
-  | { kind: 'search'; query: string };
+export type FeedSource = { "kind": "forYou" } | { "kind": "following" } | { "kind": "hashtag", tag: string, } | { "kind": "creator", handle: string, } | { "kind": "search", query: string, };

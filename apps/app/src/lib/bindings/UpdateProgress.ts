@@ -3,10 +3,8 @@
 /**
  * How far the download of an update got.
  */
-export type UpdateProgress = {
-  downloaded: number;
-  /**
-   * The size of the download, when the server says.
-   */
-  total?: number;
-};
+export type UpdateProgress = { downloaded: number, 
+/**
+ * The size of the download, when the server says.
+ */
+total?: number, };

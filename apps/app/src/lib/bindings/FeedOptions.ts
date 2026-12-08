@@ -3,15 +3,12 @@
 /**
  * Per-feed overrides of the global playback settings.
  */
-export type FeedOptions = {
-  /**
-   * Relative column width (flex grow factor). `None` = 1.
-   */
-  width?: number;
-  autoAdvance?: boolean;
-  playbackRate?: number;
-  /**
-   * Never record this feed in the watch history.
-   */
-  incognito: boolean;
-};
+export type FeedOptions = { 
+/**
+ * Relative column width (flex grow factor). `None` = 1.
+ */
+width?: number, autoAdvance?: boolean, playbackRate?: number, 
+/**
+ * Never record this feed in the watch history.
+ */
+incognito: boolean, };

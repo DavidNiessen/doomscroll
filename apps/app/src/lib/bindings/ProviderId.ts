@@ -3,4 +3,4 @@
 /**
  * A content provider supported by Doomscroll.
  */
-export type ProviderId = 'tiktok' | 'instagram' | 'youtube';
+export type ProviderId = "tiktok" | "instagram" | "youtube";
