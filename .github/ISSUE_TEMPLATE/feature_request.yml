@@ -1,0 +1,35 @@
+name: Feature request
+description: An idea for Doomscroll, or a change to how something works.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look through the [open issues](https://github.com/DavidNiessen/doomscroll/issues)
+        first; a 👍 on an existing request helps us see what matters most.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The situation and what gets in your way, rather than a solution.
+      placeholder: When I watch two feeds of the same creator, I see each video twice…
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How Doomscroll could help. Sketches and examples from other apps are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today
+      description: Workarounds you use, or other ways this could work.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to build this myself, with some guidance.
