@@ -8,11 +8,12 @@ import { api } from '@/lib/api';
 import type { BoardId } from '@/lib/bindings/BoardId';
 import type { Feed } from '@/lib/bindings/Feed';
 import { toIpcError } from '@/lib/ipc';
+import { PROVIDER_ISSUE_URL } from '@/lib/links';
 import { keys } from '@/lib/queries';
 import { toast } from '@/stores/toasts';
 import { useUi } from '@/stores/ui';
 
-import { describeFeedError, ISSUES_URL } from './errors';
+import { describeFeedError } from './errors';
 import { type FeedStream, MAX_EMPTY_BATCHES, useFeeds } from './store';
 
 function Panel({ children }: { children: React.ReactNode }) {
@@ -113,7 +114,7 @@ export function FeedEnd({
             <Button
               size="sm"
               onClick={() => {
-                void api.openInBrowser(ISSUES_URL);
+                void api.openInBrowser(PROVIDER_ISSUE_URL);
               }}
             >
               {t('feed.errors.reportIssue')}

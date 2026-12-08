@@ -56,6 +56,3 @@ export function describeFeedError(
       return { message: t('feed.errors.bridge', { provider: name }), remedy: 'retry' };
   }
 }
-
-export const ISSUES_URL =
-  'https://github.com/DavidNiessen/doomscroll/issues/new?template=provider-broken.yml';
