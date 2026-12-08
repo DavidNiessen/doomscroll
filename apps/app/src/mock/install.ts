@@ -33,7 +33,7 @@ export function uninstallMockBackend(): void {
 }
 
 /** The query parameters that configure the mock backend. */
-const MOCK_PARAMS = ['mock', 'mockLatency'] as const;
+const MOCK_PARAMS = ['mock', 'mockLatency', 'mockUpdate'] as const;
 
 /**
  * Reads the mock options from the page URL, then takes them out of it.
@@ -55,8 +55,11 @@ export function takeMockOptionsFromUrl(): MockOptions {
 export function mockOptionsFromUrl(search = window.location.search): MockOptions {
   const params = new URLSearchParams(search);
   const latency = Number(params.get('mockLatency'));
+  const update = params.get('mockUpdate');
   return {
     seeded: params.get('mock') !== 'fresh',
     ...(latency > 0 ? { latencyMs: latency } : {}),
+    // `?mockUpdate=0.2.0` offers that version, `?mockUpdate=none` none.
+    ...(update === null ? {} : { update: update === 'none' ? null : update }),
   };
 }

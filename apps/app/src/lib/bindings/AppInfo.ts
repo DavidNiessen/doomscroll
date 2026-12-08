@@ -11,4 +11,8 @@ platform: string, mobile: boolean,
 /**
  * Bytes in the media cache.
  */
-mediaCacheBytes: number, };
+mediaCacheBytes: number, 
+/**
+ * Whether this build updates itself; see `updates`.
+ */
+updates: boolean, };

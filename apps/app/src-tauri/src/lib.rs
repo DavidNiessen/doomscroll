@@ -6,6 +6,7 @@ mod commands;
 pub mod error;
 mod present;
 pub mod sessions;
+mod updates;
 
 use std::sync::Arc;
 
@@ -18,13 +19,14 @@ use crate::backend::{Backend, Events, cache_capacity};
 use crate::sessions::{BridgeSessions, locale};
 
 /// The window the UI runs in. Only it may load proxied media.
-const MAIN_WINDOW: &str = "main";
+pub(crate) const MAIN_WINDOW: &str = "main";
 
 /// Emitted when accounts were added, removed or changed status.
 pub const ACCOUNTS_CHANGED: &str = "accounts-changed";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
     let mut builder = tauri::Builder::default();
 
     #[cfg(desktop)]
@@ -41,6 +43,11 @@ pub fn run() {
                     .with_filter(|label| label == MAIN_WINDOW)
                     .build(),
             );
+        if updates::supported(updates::configured_pubkey(context.config())) {
+            builder = builder
+                .plugin(tauri_plugin_updater::Builder::new().build())
+                .manage(updates::Pending::default());
+        }
     }
 
     builder
@@ -100,8 +107,11 @@ pub fn run() {
             commands::usage_stats,
             commands::usage_today,
             commands::data_wipe,
+            updates::update_check,
+            updates::update_install,
+            updates::app_restart,
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running the Doomscroll application");
 }
 
