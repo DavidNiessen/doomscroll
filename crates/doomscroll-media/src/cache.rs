@@ -18,6 +18,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 
@@ -124,7 +125,7 @@ impl State {
 pub struct DiskCache {
     root: PathBuf,
     block_size: u64,
-    capacity: u64,
+    capacity: AtomicU64,
     state: Mutex<State>,
 }
 
@@ -146,11 +147,18 @@ impl DiskCache {
         let cache = Self {
             root,
             block_size,
-            capacity,
+            capacity: AtomicU64::new(capacity),
             state: Mutex::new(state),
         };
         cache.delete_entries(victims).await;
         Ok(cache)
+    }
+
+    /// Changes the size limit, evicting at once if the cache is now too big.
+    pub async fn set_capacity(&self, capacity: u64) {
+        self.capacity.store(capacity, Ordering::Relaxed);
+        let victims = self.lock().evict(capacity, None);
+        self.delete_entries(victims).await;
     }
 
     /// The bytes currently stored.
@@ -283,7 +291,10 @@ impl DiskCache {
                 }
                 _ => false,
             };
-            (state.evict(self.capacity, Some(&id)), current)
+            (
+                state.evict(self.capacity.load(Ordering::Relaxed), Some(&id)),
+                current,
+            )
         };
         if !current {
             let _ = tokio::fs::remove_file(&path).await;
@@ -601,6 +612,20 @@ mod tests {
         cache.write_block("next", 0, b"abcd").await.unwrap();
         assert!(cache.meta("big").is_none());
         assert_eq!(cache.size(), 4);
+    }
+
+    #[tokio::test]
+    async fn shrinks_to_a_new_capacity() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = cache(dir.path(), 1024).await;
+        for key in ["a", "b", "c"] {
+            cache.set_meta(key, meta(4)).await.unwrap();
+            cache.write_block(key, 0, b"abcd").await.unwrap();
+        }
+        cache.set_capacity(4).await;
+        assert_eq!(cache.size(), 4);
+        assert!(cache.has_block("c", 0));
+        assert!(!cache.has_block("a", 0));
     }
 
     #[tokio::test]
