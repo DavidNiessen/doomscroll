@@ -9,4 +9,8 @@ export type Board = { id: BoardId, name: string,
 /**
  * An emoji chosen by the user.
  */
-icon?: string, position: bigint, feeds: Array<Feed>, createdAt: number, updatedAt: number, };
+icon?: string, 
+/**
+ * Sort order; serialized as a JSON number.
+ */
+position: number, feeds: Array<Feed>, createdAt: number, updatedAt: number, };

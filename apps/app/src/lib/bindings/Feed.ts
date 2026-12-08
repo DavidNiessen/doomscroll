@@ -17,4 +17,8 @@ accountId?: AccountId,
 /**
  * Custom title; the UI derives one from the source otherwise.
  */
-title?: string, position: bigint, options: FeedOptions, };
+title?: string, 
+/**
+ * Sort order; serialized as a JSON number.
+ */
+position: number, options: FeedOptions, };
