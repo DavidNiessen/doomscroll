@@ -15,7 +15,7 @@ use doomscroll_core::provider::{
     SourceSupport,
 };
 use doomscroll_core::source::{FeedSource, SourceKind};
-use doomscroll_core::transport::{BridgeRequest, HttpRequest, Session};
+use doomscroll_core::transport::{BridgeRequest, BridgeTransport, HttpRequest, Session};
 use doomscroll_core::{ProviderError, ProviderId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -91,6 +91,7 @@ impl Instagram {
             .fetch(BridgeRequest {
                 request: request.header("accept", "*/*"),
                 prepare: Some(PREPARE_SCRIPT.to_owned()),
+                transport: BridgeTransport::Fetch,
             })
             .await?;
         // Several different answers end up as the same error (a 429 and a
