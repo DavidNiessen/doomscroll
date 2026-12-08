@@ -1,6 +1,8 @@
 import { CreateBoardDialog, RenameBoardDialog } from '@/features/board/BoardDialog';
 import { DeleteBoardDialog } from '@/features/board/DeleteBoardDialog';
 import { FeedDialog } from '@/features/board/FeedDialog';
+import { CommandPalette } from '@/features/palette/CommandPalette';
+import { ShortcutsDialog } from '@/features/shortcuts/ShortcutsDialog';
 import { useUi } from '@/stores/ui';
 
 /** Renders the one dialog that is open, if any. */
@@ -20,7 +22,8 @@ export function Dialogs() {
     case 'editFeed':
       return <FeedDialog boardId={dialog.boardId} feedId={dialog.feedId} />;
     case 'shortcuts':
+      return <ShortcutsDialog />;
     case 'palette':
-      return null;
+      return <CommandPalette />;
   }
 }
