@@ -152,6 +152,10 @@ export function FeedColumn({
     };
   }, [feed.id]);
 
+  // Where a smooth scroll started by a shortcut is heading, so repeated
+  // presses keep counting from there instead of from where it is now.
+  const target = useRef<number | null>(null);
+
   const frame = useRef(0);
   const onScroll = () => {
     cancelAnimationFrame(frame.current);
@@ -159,15 +163,28 @@ export function FeedColumn({
       const element = scroller.current;
       if (!element || element.clientHeight === 0) return;
       const next = Math.round(element.scrollTop / element.clientHeight);
+      if (next === target.current) target.current = null;
       // The slot after the last item counts as a position too.
       setIndex(feed.id, Math.min(Math.max(0, next), items.length));
     });
   };
 
+  /** Scrolls `delta` items from the current (or already targeted) one. */
+  const step = useCallback(
+    (delta: number) => {
+      const latest = useFeeds.getState().streams[feed.id];
+      if (!latest) return;
+      const from = target.current ?? latest.index;
+      const to = Math.min(Math.max(0, from + delta), latest.items.length);
+      target.current = to === latest.index ? null : to;
+      scrollToIndex(to, true);
+    },
+    [feed.id, scrollToIndex],
+  );
+
   const next = useCallback(() => {
-    const latest = useFeeds.getState().streams[feed.id];
-    if (latest) scrollToIndex(Math.min(latest.index + 1, latest.items.length), true);
-  }, [feed.id, scrollToIndex]);
+    step(1);
+  }, [step]);
 
   const onEnded = useCallback(() => {
     if (autoAdvance) next();
@@ -191,8 +208,7 @@ export function FeedColumn({
       columns.register(feed.id, {
         next,
         previous: () => {
-          const index = useFeeds.getState().streams[feed.id]?.index ?? 0;
-          scrollToIndex(Math.max(0, index - 1), true);
+          step(-1);
         },
         togglePause,
         seekBy: (delta) => {
@@ -218,7 +234,7 @@ export function FeedColumn({
           });
         },
       }),
-    [feed.id, next, scrollToIndex, togglePause, currentItem, actions, refresh],
+    [feed.id, next, step, togglePause, currentItem, actions, refresh],
   );
 
   return (
@@ -255,6 +271,9 @@ export function FeedColumn({
       <div
         ref={scroller}
         onScroll={onScroll}
+        onScrollEnd={() => {
+          target.current = null;
+        }}
         className="relative min-h-0 flex-1 snap-y snap-mandatory scrollbar-none overflow-y-auto overscroll-contain [overflow-anchor:none]"
       >
         {items.map((item, position) => {
