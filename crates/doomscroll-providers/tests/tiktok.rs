@@ -9,6 +9,7 @@ use doomscroll_core::model::Media;
 use doomscroll_core::provider::Provider;
 use doomscroll_core::source::FeedSource;
 use doomscroll_core::testing::{StaticBridge, StaticHttp, bridge_session, guest_session};
+use doomscroll_core::transport::BridgeTransport;
 use doomscroll_core::{ProviderError, ProviderId};
 use doomscroll_providers::tiktok::{CHECK_SCRIPT, PREPARE_SCRIPT, TikTok};
 use pretty_assertions::assert_eq;
@@ -83,6 +84,13 @@ async fn parses_the_recommendation_feed() {
     assert!(requests[1].url.as_str().contains("pullType=2"));
     assert!(requests[0].url.as_str().contains("aid=1988"));
     assert_eq!(bridge.prepare_scripts()[0].as_deref(), Some(PREPARE_SCRIPT));
+    // Sent like TikTok's own client, so its security SDK signs them.
+    assert!(
+        bridge
+            .transports()
+            .iter()
+            .all(|transport| *transport == BridgeTransport::Xhr)
+    );
 }
 
 #[tokio::test]
@@ -134,7 +142,9 @@ async fn creator_feed_reports_unknown_users() {
 async fn empty_responses_are_reported_as_refusals() {
     let bridge = Arc::new(
         StaticBridge::new(StaticHttp::default().respond("/api/recommend/item_list/", ""))
-            .evaluates_to(Ok(json!(false))),
+            .evaluates_to(Ok(
+                json!({ "verification": false, "sdk": false, "signatures": [] }),
+            )),
     );
     let session = bridge_session(bridge.clone());
     let error = TikTok::new()
@@ -150,7 +160,7 @@ async fn empty_responses_are_reported_as_refusals() {
 async fn a_refusal_while_the_page_shows_a_check_asks_for_verification() {
     let bridge = Arc::new(
         StaticBridge::new(StaticHttp::default().respond("/api/recommend/item_list/", "{}"))
-            .evaluates_to(Ok(json!(true))),
+            .evaluates_to(Ok(json!({ "verification": true }))),
     );
     let session = bridge_session(bridge);
     let error = TikTok::new()

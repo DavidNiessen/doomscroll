@@ -15,7 +15,7 @@ use doomscroll_core::provider::{
     SourceSupport,
 };
 use doomscroll_core::source::{FeedSource, SourceKind};
-use doomscroll_core::transport::{BridgeRequest, HttpRequest, Session};
+use doomscroll_core::transport::{BridgeRequest, BridgeTransport, HttpRequest, Session};
 use doomscroll_core::{ProviderError, ProviderId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -28,7 +28,7 @@ const ORIGIN: &str = "https://www.tiktok.com";
 const PAGE_SIZE: u32 = 16;
 /// The in-page request preparation script (see `prepare.js`).
 pub const PREPARE_SCRIPT: &str = include_str!("prepare.js");
-/// Tells whether the page shows a verification check (see `check.js`).
+/// Looks at the page after a refusal (see `check.js`).
 pub const CHECK_SCRIPT: &str = include_str!("check.js");
 
 /// Pagination state, serialized into the opaque [`Cursor`].
@@ -240,6 +240,8 @@ impl TikTok {
             request: HttpRequest::get(Self::api_url(session, path, query))
                 .header("accept", "application/json, text/plain, */*"),
             prepare: Some(PREPARE_SCRIPT.to_owned()),
+            // TikTok's own client uses XMLHttpRequest, which its SDK signs.
+            transport: BridgeTransport::Xhr,
         };
         let response = session.bridge()?.fetch(request).await?.error_for_status()?;
         if response.body.trim().is_empty() {
@@ -313,20 +315,37 @@ impl TikTok {
     /// or waits for the user to solve a verification check. Only the page
     /// itself tells the two apart.
     async fn explain_refusal(session: &Session, message: String) -> ProviderError {
-        let showing = match session.bridge() {
+        let page = match session.bridge() {
             Ok(bridge) => bridge.evaluate(CHECK_SCRIPT).await,
             Err(error) => Err(error),
         };
-        match showing {
-            Ok(Value::Bool(true)) => ProviderError::Challenge {
-                message: format!("{message}; the page shows a verification check"),
-            },
-            Ok(_) => ProviderError::Refused { message },
+        let page = match page {
+            Ok(page) => page,
             Err(error) => {
-                tracing::debug!(%error, "could not look for a verification check");
-                ProviderError::Refused { message }
+                tracing::debug!(%error, "could not look at the page after a refusal");
+                return ProviderError::Refused { message };
             }
+        };
+        if page.get("verification").and_then(Value::as_bool) == Some(true) {
+            return ProviderError::Challenge {
+                message: format!("{message}; the page shows a verification check"),
+            };
         }
+        // Names and flags only: enough to tell an unsigned request apart
+        // from a distrusted session in a user's log.
+        // (Computed first: tracing's macros shadow `Value` with their own.)
+        let sdk = page.get("sdk").and_then(Value::as_bool);
+        let ms_token = page.get("msToken").and_then(Value::as_bool);
+        let last_request = page.get("lastRequest").and_then(Value::as_str);
+        let signatures = page.get("signatures").unwrap_or(&Value::Null);
+        tracing::warn!(
+            ?sdk,
+            ?ms_token,
+            ?last_request,
+            %signatures,
+            "TikTok refused a request"
+        );
+        ProviderError::Refused { message }
     }
 
     async fn load_page(
