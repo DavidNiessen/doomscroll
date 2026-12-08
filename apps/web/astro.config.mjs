@@ -8,8 +8,6 @@ import starlightLinksValidator from 'starlight-links-validator';
 import rehypeBreakPaths from './src/markdown/break-paths';
 
 // Served from GitHub Pages at https://davidniessen.github.io/doomscroll/.
-// The app loads `embed/` from there too, so these must stay in step with
-// `apps/app/src/features/player/embed.ts`.
 const site = process.env.SITE_URL ?? 'https://davidniessen.github.io';
 const base = process.env.SITE_BASE ?? '/doomscroll';
 
@@ -78,7 +76,7 @@ export default defineConfig({
       plugins: [
         // Pages outside Starlight cannot be validated; these are the ones
         // the docs link to.
-        starlightLinksValidator({ exclude: [base + '/', base + '/#*', base + '/embed/'] }),
+        starlightLinksValidator({ exclude: [base + '/', base + '/#*'] }),
       ],
     }),
   ],

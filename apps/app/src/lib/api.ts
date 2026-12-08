@@ -36,6 +36,8 @@ export const api = {
   appInfo: () => invoke<AppInfo>('app_info'),
   providers: () => invoke<ProviderDescriptor[]>('providers'),
   openInBrowser: (url: string) => invoke<null>('open_in_browser', { url }),
+  /** Where the app serves the YouTube embed page, e.g. `http://127.0.0.1:49152/embed/`. */
+  embedPageUrl: () => invoke<string>('embed_page_url'),
 
   boards: {
     list: () => invoke<Board[]>('boards_list'),

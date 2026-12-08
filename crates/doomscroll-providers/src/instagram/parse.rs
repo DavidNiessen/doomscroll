@@ -61,10 +61,28 @@ pub fn failure(status: u16, body: &str) -> Option<String> {
     Some(if trimmed.is_empty() {
         "an empty reply".to_owned()
     } else if trimmed.starts_with('<') {
-        "an HTML page".to_owned()
+        // The title says which page it is (a login page, an error page)
+        // without anything from the body.
+        html_title(trimmed).map_or_else(
+            || "an HTML page".to_owned(),
+            |title| format!("an HTML page titled {title:?}"),
+        )
     } else {
         trimmed.chars().take(160).collect()
     })
+}
+
+/// The text of an HTML page's `<title>`, shortened.
+fn html_title(html: &str) -> Option<String> {
+    let lower = html.to_ascii_lowercase();
+    let open = lower.find("<title")?;
+    let start = open + lower[open..].find('>')? + 1;
+    let end = start + lower[start..].find("</title")?;
+    let title = html[start..end]
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    (!title.is_empty()).then(|| title.chars().take(80).collect())
 }
 
 fn str_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
@@ -347,6 +365,14 @@ mod tests {
         assert_eq!(
             failure(302, "<!DOCTYPE html>").as_deref(),
             Some("an HTML page")
+        );
+        assert_eq!(
+            failure(
+                429,
+                "<!DOCTYPE html><html><head><TITLE>\n  Page couldn't load • Instagram\n</title></head><body>secret</body></html>"
+            )
+            .as_deref(),
+            Some("an HTML page titled \"Page couldn't load • Instagram\"")
         );
         assert_eq!(failure(500, "").as_deref(), Some("an empty reply"));
     }

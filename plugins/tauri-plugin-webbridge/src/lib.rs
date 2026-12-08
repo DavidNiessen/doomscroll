@@ -50,7 +50,7 @@ pub use crate::error::{Error, Result};
 pub use crate::mobile::WebBridge;
 pub use crate::models::{
     Cookie, FetchRequest, FetchResponse, LoginOptions, LoginOutcome, Profile, SessionId,
-    SessionOptions,
+    SessionOptions, Transport,
 };
 
 /// Window labels of hidden sessions start with this.

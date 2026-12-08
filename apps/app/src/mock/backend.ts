@@ -6,7 +6,8 @@
  * Special hashtags make failures reproducible: `#error` fails with a
  * network error, `#refused` with a refused request, `#check` asks for a
  * check that the user is human until it is shown (`feed_show_check`),
- * `#empty` has no items and `#slow` answers after a delay.
+ * `#empty` has no items and `#slow` answers after a delay. On YouTube,
+ * `#embed` has items that play through the embed page.
  */
 import { emit } from '@tauri-apps/api/event';
 
@@ -234,6 +235,13 @@ export class MockBackend {
       updates: this.update !== undefined,
     }),
     providers: () => PROVIDERS,
+    // The page the test server builds beside the app, on another origin
+    // as in the app (see vite.embed.config.ts).
+    embed_page_url: () => {
+      const url = new URL('/embed/', window.location.href);
+      if (url.hostname === 'localhost') url.hostname = '127.0.0.1';
+      return url.href;
+    },
     open_in_browser: ({ url }) => {
       const origins = PROVIDERS.map((provider) => provider.origin);
       if (!isOpenable(url as string, origins)) {

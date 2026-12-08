@@ -42,7 +42,7 @@ export function VideoMedia({
     retry: () => {
       setVariant(0);
       setAttempt((value) => value + 1);
-      report({ failed: false, ended: false });
+      report({ failure: null, ended: false });
     },
   }));
 
@@ -119,7 +119,7 @@ export function VideoMedia({
       }}
       onError={() => {
         if (variant + 1 < variants.length) setVariant(variant + 1);
-        else report({ failed: true, playing: false, buffering: false });
+        else report({ failure: 'unplayable', playing: false, buffering: false });
       }}
     />
   );

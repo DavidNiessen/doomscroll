@@ -1,10 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { fakeYouTube } from './youtube';
+
 /**
- * The embed page, framed by a stand-in for the app on another origin,
- * with a scripted fake of YouTube's IFrame Player API in place of the
- * real one: these tests check the page's own work, not YouTube's.
+ * The embed page (embed/index.html), framed by a stand-in for the app on
+ * another origin, with a scripted fake of YouTube's IFrame Player API in
+ * place of the real one: these tests check the page's own work, not
+ * YouTube's. The page has no layout to speak of, so one screen size is
+ * enough.
  */
+test.skip(({ isMobile }) => isMobile, 'the page is the same at every size');
 
 /**
  * The page under test, served under another name than the stand-in app:
@@ -12,37 +17,10 @@ import { expect, type Page, test } from '@playwright/test';
  * let a page frame a local server across that line.
  */
 function embedUrl(query: string): string {
-  const url = new URL(`/doomscroll/embed/${query}`, test.info().project.use.baseURL);
+  const url = new URL(`/embed/${query}`, test.info().project.use.baseURL);
   url.hostname = '127.0.0.1';
   return url.href;
 }
-
-/** Stands in for `https://www.youtube.com/iframe_api`. */
-const FAKE_API = `
-  window.YT = {
-    Player: class {
-      constructor(element, options) {
-        this.options = options;
-        this.time = 0;
-        window.fakePlayer = this;
-        element.dataset.videoId = options.videoId;
-        element.dataset.host = options.host;
-        element.dataset.mute = String(options.playerVars.mute);
-        setTimeout(() => options.events.onReady({ target: this }), 0);
-      }
-      playVideo() { this.options.events.onStateChange({ data: 1 }); }
-      pauseVideo() { this.options.events.onStateChange({ data: 2 }); }
-      seekTo(seconds) { this.time = seconds; }
-      mute() { document.body.dataset.muted = 'true'; }
-      unMute() { document.body.dataset.muted = 'false'; }
-      setVolume(volume) { document.body.dataset.volume = String(volume); }
-      setPlaybackRate(rate) { document.body.dataset.rate = String(rate); }
-      getCurrentTime() { return this.time; }
-      getDuration() { return 30; }
-    },
-  };
-  window.onYouTubeIframeAPIReady();
-`;
 
 interface AppWindow {
   received: { origin: string; message: unknown }[];
@@ -51,16 +29,12 @@ interface AppWindow {
 
 /**
  * Plays the app: frames the embed page, says hello once it loaded, and
- * keeps everything it hears from it. Runs on a page of the built site, so
- * the stand-in app has a real, local origin of its own.
+ * keeps everything it hears from it. Runs on the test server's own copy
+ * of the page, so the stand-in app has a real, local origin of its own.
  */
 async function openEmbed(page: Page, query: string, api: 'fake' | 'unreachable' = 'fake') {
-  await page.route('https://www.youtube.com/iframe_api', (route) =>
-    api === 'fake'
-      ? route.fulfill({ contentType: 'text/javascript', body: FAKE_API })
-      : route.abort('connectionrefused'),
-  );
-  await page.goto('/doomscroll/embed/');
+  await fakeYouTube(page, api);
+  await page.goto('/embed/');
   const src = embedUrl(query);
   await page.evaluate((src) => {
     const app = window as unknown as AppWindow & Window;
@@ -152,11 +126,11 @@ test('explains itself and loads nothing when opened directly', async ({ page }) 
     loadedYouTube = true;
     return route.abort();
   });
-  await page.goto('/doomscroll/embed/?v=dQw4w9WgXcQ');
+  await page.goto('/embed/?v=dQw4w9WgXcQ');
   await expect(page.getByRole('heading', { name: 'Nothing to see here' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Doomscroll' })).toHaveAttribute(
     'href',
-    '/doomscroll/',
+    'https://davidniessen.github.io/doomscroll/',
   );
   expect(loadedYouTube).toBe(false);
 });

@@ -1,5 +1,5 @@
-# Publishes the website (landing page, docs, the demo and the YouTube embed
-# page the app plays videos through) to GitHub Pages from main.
+# Publishes the website (landing page, docs and the demo) to GitHub Pages
+# from main.
 name: Website
 
 on:

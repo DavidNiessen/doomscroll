@@ -82,17 +82,17 @@ pnpm dev:web   # the website and the docs
 pnpm check     # formatting, lint, types and unit tests
 ```
 
-| Path                             | What it is                                                           |
-| -------------------------------- | -------------------------------------------------------------------- |
-| `apps/app`                       | The React interface (`src`) and the Tauri app (`src-tauri`)          |
-| `apps/web`                       | The website: landing page, docs, the demo and the YouTube embed page |
-| `crates/doomscroll-core`         | Models, the provider abstraction, the feed engine, SQLite storage    |
-| `crates/doomscroll-providers`    | TikTok, Instagram and YouTube adapters, with fixture tests           |
-| `crates/doomscroll-media`        | The media proxy: streaming, caching and preloading videos            |
-| `crates/doomscroll-net`          | The HTTP client and cookie jar                                       |
-| `plugins/tauri-plugin-webbridge` | Hidden provider pages and sign-in windows                            |
-| `packages/tokens`                | Design tokens shared by the app and the website                      |
-| `packages/embed-protocol`        | Messages between the app and the YouTube embed page                  |
+| Path                             | What it is                                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `apps/app`                       | The React interface (`src`), the YouTube embed page (`embed`) and the Tauri app (`src-tauri`) |
+| `apps/web`                       | The website: landing page, docs and the demo                                                  |
+| `crates/doomscroll-core`         | Models, the provider abstraction, the feed engine, SQLite storage                             |
+| `crates/doomscroll-providers`    | TikTok, Instagram and YouTube adapters, with fixture tests                                    |
+| `crates/doomscroll-media`        | The media proxy: streaming, caching and preloading videos                                     |
+| `crates/doomscroll-net`          | The HTTP client and cookie jar                                                                |
+| `plugins/tauri-plugin-webbridge` | Hidden provider pages and sign-in windows                                                     |
+| `packages/tokens`                | Design tokens shared by the app and the website                                               |
+| `packages/embed-protocol`        | Messages between the app and the YouTube embed page                                           |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has everything else: the checks CI runs, how a provider
 works, how to fix one that broke, and how releases are made. The
