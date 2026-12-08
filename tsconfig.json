@@ -1,8 +1,8 @@
 {
   "extends": "./packages/tsconfig/node.json",
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": false
+    // The scripts run on Node as they are, which imports `.ts` files by name.
+    "allowImportingTsExtensions": true
   },
-  "include": ["*.js", "*.ts", "scripts/**/*"]
+  "include": ["scripts/**/*.ts"]
 }
