@@ -117,12 +117,12 @@ export class MockBackend {
 
   private seed(): void {
     this.settings.onboardingCompleted = true;
-    this.createBoard('Morning mix', null, [
+    this.createBoard('Morning mix', '☕', [
       newFeed('tiktok', { kind: 'forYou' }),
       newFeed('youtube', { kind: 'forYou' }),
       newFeed('tiktok', { kind: 'hashtag', tag: 'calm' }),
     ]);
-    this.createBoard('Food', null, [newFeed('youtube', { kind: 'hashtag', tag: 'food' })]);
+    this.createBoard('Food', '🍜', [newFeed('youtube', { kind: 'hashtag', tag: 'food' })]);
   }
 
   async handle(command: string, args: Record<string, unknown> = {}): Promise<unknown> {

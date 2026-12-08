@@ -1,0 +1,23 @@
+import { CreateBoardDialog, RenameBoardDialog } from '@/features/board/BoardDialog';
+import { DeleteBoardDialog } from '@/features/board/DeleteBoardDialog';
+import { useUi } from '@/stores/ui';
+
+/** Renders the one dialog that is open, if any. */
+export function Dialogs() {
+  const dialog = useUi((state) => state.dialog);
+  switch (dialog?.kind) {
+    case undefined:
+      return null;
+    case 'createBoard':
+      return <CreateBoardDialog />;
+    case 'renameBoard':
+      return <RenameBoardDialog boardId={dialog.boardId} />;
+    case 'deleteBoard':
+      return <DeleteBoardDialog boardId={dialog.boardId} />;
+    case 'addFeed':
+    case 'editFeed':
+    case 'shortcuts':
+    case 'palette':
+      return null;
+  }
+}

@@ -43,22 +43,15 @@ export function Dialog({
           )}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
-          <header className="flex items-start gap-3 px-5 pt-5 pb-3">
-            <div className="min-w-0 flex-1">
-              <Primitive.Title className="font-display text-lg font-semibold">
-                {title}
-              </Primitive.Title>
-              {description && (
-                <Primitive.Description className="text-fg-muted mt-1 text-sm">
-                  {description}
-                </Primitive.Description>
-              )}
-            </div>
-            <Primitive.Close asChild>
-              <IconButton label={t('common.close')} size="sm" tooltip={false}>
-                <X />
-              </IconButton>
-            </Primitive.Close>
+          <header className="px-5 pt-5 pr-14 pb-3">
+            <Primitive.Title className="font-display text-lg font-semibold">
+              {title}
+            </Primitive.Title>
+            {description && (
+              <Primitive.Description className="text-fg-muted mt-1 text-sm">
+                {description}
+              </Primitive.Description>
+            )}
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
           {footer && (
@@ -66,6 +59,17 @@ export function Dialog({
               {footer}
             </footer>
           )}
+          {/* Last in the DOM so focus lands on the first field when the dialog opens. */}
+          <Primitive.Close asChild>
+            <IconButton
+              label={t('common.close')}
+              size="sm"
+              tooltip={false}
+              className="absolute top-4 right-4"
+            >
+              <X />
+            </IconButton>
+          </Primitive.Close>
         </Primitive.Content>
       </Primitive.Portal>
     </Primitive.Root>
