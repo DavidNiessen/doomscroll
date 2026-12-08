@@ -1,0 +1,53 @@
+// @ts-check
+import starlight from '@astrojs/starlight';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'astro/config';
+import starlightLinksValidator from 'starlight-links-validator';
+
+// Served from GitHub Pages at https://davidniessen.github.io/doomscroll/.
+// The app loads `embed/` from there too, so these must stay in step with
+// `apps/app/src/features/player/embed.ts`.
+const site = process.env.SITE_URL ?? 'https://davidniessen.github.io';
+const base = process.env.SITE_BASE ?? '/doomscroll';
+
+export default defineConfig({
+  site,
+  base,
+  trailingSlash: 'always',
+  integrations: [
+    starlight({
+      title: 'Doomscroll',
+      description:
+        'Scroll TikTok, Instagram Reels and YouTube Shorts side by side in one fast, private app.',
+      logo: { src: './src/assets/logo.svg', alt: '' },
+      favicon: '/favicon.svg',
+      social: [
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/DavidNiessen/doomscroll' },
+      ],
+      editLink: {
+        baseUrl: 'https://github.com/DavidNiessen/doomscroll/edit/main/apps/web/',
+      },
+      customCss: [
+        '@fontsource-variable/inter',
+        '@fontsource-variable/space-grotesk',
+        '@fontsource-variable/jetbrains-mono',
+        './src/styles/docs.css',
+      ],
+      lastUpdated: true,
+      sidebar: [
+        {
+          label: 'Start here',
+          items: ['docs'],
+        },
+      ],
+      plugins: [
+        // Pages outside Starlight cannot be validated; these are the ones
+        // the docs link to.
+        starlightLinksValidator({ exclude: [base + '/', base + '/embed/'] }),
+      ],
+    }),
+  ],
+  vite: {
+    plugins: [tailwindcss()],
+  },
+});
