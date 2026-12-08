@@ -57,6 +57,7 @@
   --animate-fade-in: fade-in var(--ds-duration-base) var(--ds-ease-out);
   --animate-sheet-in: sheet-in var(--ds-duration-slow) var(--ds-ease-out);
   --animate-pop: pop var(--ds-duration-slow) var(--ds-ease-out);
+  --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -68,6 +69,16 @@
     from {
       opacity: 0;
       translate: 0 1.5rem;
+    }
+  }
+
+  /* A bar sliding across its track: progress of unknown size. */
+  @keyframes indeterminate {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 250% 0;
     }
   }
 

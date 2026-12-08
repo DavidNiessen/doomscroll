@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -102,6 +102,65 @@ describe('the About page', () => {
     await waitFor(() => {
       expect(backend.restarts).toBe(1);
     });
+  });
+
+  it('shows the release notes as formatted text with links to the project', async () => {
+    const backend = installMockBackend({ seeded: true, update: '0.2.0' });
+    backend.settings.updates.checkAutomatically = false;
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Check for updates' }));
+    await user.click(await screen.findByText('What’s new'));
+
+    expect(await screen.findByText('What’s Changed')).toBeInTheDocument();
+    expect(screen.queryByText(/##|\*\*/)).not.toBeInTheDocument();
+    expect(screen.getByText('twice as fast').tagName).toBe('STRONG');
+    // The notes do not add headings to the page's outline.
+    expect(screen.queryByRole('heading', { name: 'What’s Changed' })).not.toBeInTheDocument();
+
+    const pull = 'https://github.com/DavidNiessen/doomscroll/pull/41';
+    await user.click(screen.getByRole('link', { name: pull }));
+    expect(open).toHaveBeenCalledWith(pull, '_blank', 'noopener');
+    open.mockRestore();
+  });
+
+  it('opens no link from the notes that leads outside the project', async () => {
+    const backend = installMockBackend({ seeded: true, update: '0.2.0' });
+    backend.settings.updates.checkAutomatically = false;
+    backend.updateNotes =
+      '[Safe](https://github.com/DavidNiessen/doomscroll) and [elsewhere](https://example.com/) <b>raw</b>';
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Check for updates' }));
+    await user.click(await screen.findByText('What’s new'));
+
+    expect(await screen.findByRole('link', { name: 'Safe' })).toBeInTheDocument();
+    expect(screen.getByText('elsewhere')).not.toHaveAttribute('href');
+    expect(screen.queryByRole('link', { name: 'elsewhere' })).not.toBeInTheDocument();
+    expect(document.querySelector('details b')).toBeNull();
+  });
+
+  it('shows how far the download is, once its size is known', async () => {
+    installMockBackend({ seeded: true, update: null });
+    render(<App />);
+    await screen.findByRole('button', { name: 'Check for updates' });
+    const update = { version: '0.2.0', currentVersion: '0.1.0' };
+
+    act(() => {
+      useUpdates.setState({ state: { status: 'downloading', update, progress: null } });
+    });
+    // Before the first chunk the bar moves, without a value.
+    expect(screen.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow');
+
+    act(() => {
+      useUpdates.setState({
+        state: { status: 'downloading', update, progress: { downloaded: 5, total: 20 } },
+      });
+    });
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
   });
 
   it('lets automatic checks be turned off', async () => {

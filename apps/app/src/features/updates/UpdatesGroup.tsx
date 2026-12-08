@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
@@ -9,6 +10,9 @@ import { bytes, day } from '@/lib/format';
 import { settingsQuery } from '@/lib/queries';
 
 import { downloadedFraction, type UpdateStatus, useUpdates } from './store';
+
+/** The Markdown renderer loads only when there are notes to show. */
+const ReleaseNotes = lazy(() => import('./ReleaseNotes'));
 
 function DownloadBar({ state }: { state: Extract<UpdateStatus, { status: 'downloading' }> }) {
   const { t } = useTranslation();
@@ -24,10 +28,16 @@ function DownloadBar({ state }: { state: Extract<UpdateStatus, { status: 'downlo
         {...(fraction === null ? {} : { 'aria-valuenow': Math.round(fraction * 100) })}
         className="bg-surface-active h-1.5 overflow-hidden rounded-full"
       >
-        <div
-          className="bg-accent h-full rounded-full transition-[width] duration-200"
-          style={{ width: `${String((fraction ?? 0) * 100)}%` }}
-        />
+        {fraction === null ? (
+          // No size yet, or the server sends none: a bar that moves, so
+          // the download does not look stuck.
+          <div className="bg-accent animate-indeterminate h-full w-2/5 rounded-full motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40" />
+        ) : (
+          <div
+            className="bg-accent h-full rounded-full transition-[width] duration-200"
+            style={{ width: `${String(fraction * 100)}%` }}
+          />
+        )}
       </div>
       {state.progress && (
         <p className="text-fg-muted mt-1 font-mono text-xs">
@@ -133,9 +143,13 @@ export function UpdatesGroup({ version }: { version: string }) {
             <summary className="text-fg-muted hover:text-fg cursor-pointer">
               {t('updates.notes')}
             </summary>
-            <p className="text-fg-muted mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap">
-              {status.notes}
-            </p>
+            <div className="mt-2">
+              <Suspense
+                fallback={<p className="text-fg-muted whitespace-pre-wrap">{status.notes}</p>}
+              >
+                <ReleaseNotes notes={status.notes} />
+              </Suspense>
+            </div>
           </details>
         )}
       </div>
