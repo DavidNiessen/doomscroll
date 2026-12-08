@@ -120,6 +120,7 @@ export const en = {
     moveLeft: 'Move left',
     moveRight: 'Move right',
     focus: 'Focus',
+    leaveFocus: 'Leave focus mode',
     exhausted: 'You reached the end of this feed.',
     hidden_one: '{{count}} hidden by your filters',
     hidden_other: '{{count}} hidden by your filters',

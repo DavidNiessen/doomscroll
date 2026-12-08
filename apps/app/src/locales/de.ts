@@ -118,6 +118,7 @@ export const de: Translation = {
     moveLeft: 'Nach links',
     moveRight: 'Nach rechts',
     focus: 'Fokussieren',
+    leaveFocus: 'Fokusmodus verlassen',
     exhausted: 'Du bist am Ende dieses Feeds angekommen.',
     hidden_one: '{{count}} durch deine Filter ausgeblendet',
     hidden_other: '{{count}} durch deine Filter ausgeblendet',

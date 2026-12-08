@@ -188,7 +188,9 @@ export function ItemView({
   }
 
   return (
-    <div className="relative size-full overflow-hidden bg-black text-white select-none">
+    // A size container: narrow columns (many feeds side by side) get a
+    // compact overlay.
+    <div className="@container relative size-full overflow-hidden bg-black text-white select-none">
       {item.thumbnail && (
         <img
           src={item.thumbnail.url}
@@ -335,7 +337,7 @@ export function ItemView({
       )}
 
       {/* Bottom gradient with author and caption. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-3 pt-16 pr-16 pb-4">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-3 pt-16 pr-16 pb-4 @max-[17rem]:px-2.5 @max-[17rem]:pr-12 @max-[17rem]:pb-3">
         <div className="pointer-events-auto flex items-center gap-2">
           {item.author.avatar && (
             <img
@@ -381,7 +383,7 @@ export function ItemView({
         )}
         <div className="mt-1.5 flex items-center gap-3 text-xs text-white/70">
           {item.music && (
-            <span className="flex min-w-0 items-center gap-1">
+            <span className="flex min-w-0 items-center gap-1 @max-[22rem]:hidden">
               <Music2 className="size-3 shrink-0" aria-label={t('item.music')} />
               <span className="truncate">
                 {item.music.title}
@@ -394,7 +396,7 @@ export function ItemView({
       </div>
 
       {/* Action rail. */}
-      <div className="absolute right-2 bottom-16 z-20 flex flex-col items-center gap-2">
+      <div className="absolute right-2 bottom-16 z-20 flex flex-col items-center gap-2 @max-[17rem]:right-1.5 @max-[17rem]:bottom-14 @max-[17rem]:gap-1.5 @max-[17rem]:[&_button]:size-9">
         <IconButton
           label={saved ? t('item.unsave') : t('item.save')}
           variant="overlay"
