@@ -1,6 +1,7 @@
 /**
  * Starts a release: sets the new version everywhere it is written down,
- * commits that and tags it. Pushing the tag then builds the release on
+ * commits that and tags it. Releasing the version as it stands, the first
+ * time, only tags it. Pushing the tag then builds the release on
  * GitHub (`.github/workflows/release.yml`).
  *
  *   pnpm release 0.2.0
@@ -104,20 +105,25 @@ function main(argument: string | undefined): void {
   if (cargoVersion(cargo) !== current) {
     fail(`The app is at ${current}, but Cargo.toml at ${cargoVersion(cargo)}. Make them agree.`);
   }
-  const currentVersion = parseVersion(current);
-  if (currentVersion && !isNewer(next, currentVersion)) {
-    fail(`${argument} is not newer than the current version, ${current}.`);
-  }
   const tag = `v${argument}`;
   if (git('tag', '--list', tag)) fail(`The tag ${tag} exists already.`);
+  // The version as it stands can be released once, which is how the first
+  // release is made; any other has to be newer.
+  const currentVersion = parseVersion(current);
+  const releasesCurrent = argument === current;
+  if (!releasesCurrent && currentVersion && !isNewer(next, currentVersion)) {
+    fail(`${argument} is not newer than the current version, ${current}.`);
+  }
 
-  writeFileSync(VERSION_FILES.app, setPackageVersion(app, argument));
-  writeFileSync(VERSION_FILES.cargo, setCargoVersion(cargo, argument));
-  // Writes the crates' new version into Cargo.lock, and nothing else.
-  execFileSync('cargo', ['update', '--workspace', '--offline'], { stdio: 'inherit' });
+  if (!releasesCurrent) {
+    writeFileSync(VERSION_FILES.app, setPackageVersion(app, argument));
+    writeFileSync(VERSION_FILES.cargo, setCargoVersion(cargo, argument));
+    // Writes the crates' new version into Cargo.lock, and nothing else.
+    execFileSync('cargo', ['update', '--workspace', '--offline'], { stdio: 'inherit' });
 
-  git('add', VERSION_FILES.app, VERSION_FILES.cargo, 'Cargo.lock');
-  git('commit', '--quiet', '--message', `chore(release): ${tag}`);
+    git('add', VERSION_FILES.app, VERSION_FILES.cargo, 'Cargo.lock');
+    git('commit', '--quiet', '--message', `chore(release): ${tag}`);
+  }
   git('tag', '--annotate', tag, '--message', `Doomscroll ${argument}`);
 
   console.warn(`Tagged ${tag}. Push it to build the release:\n\n  git push origin main ${tag}\n`);

@@ -148,6 +148,8 @@ Maintainers release from `main`:
 1. Run `pnpm release 0.2.0` on an up-to-date `main` with nothing uncommitted. It sets the
    version in `apps/app/package.json` and `Cargo.toml`, updates `Cargo.lock`, commits
    `chore(release): v0.2.0` and tags `v0.2.0`.
+   For the very first release, give the version the repository is at already, such as
+   `pnpm release 0.1.0`: it is tagged as it is.
 2. Push both: `git push origin main v0.2.0`.
 3. The [Release workflow](.github/workflows/release.yml) runs every check, builds the installers
    for macOS, Windows and Linux, and drafts a GitHub release with notes generated from the
