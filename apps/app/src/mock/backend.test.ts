@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { api } from '@/lib/api';
 import { IpcError } from '@/lib/ipc';
@@ -63,5 +63,17 @@ describe('mock backend', () => {
       kind: 'provider',
       error: { code: 'authRequired' },
     });
+  });
+
+  it('opens only the links the app may open, like the real backend', async () => {
+    installMockBackend({ seeded: false });
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    await api.openInBrowser('https://github.com/DavidNiessen/doomscroll');
+    expect(open).toHaveBeenCalledOnce();
+    await expect(api.openInBrowser('https://example.com/')).rejects.toMatchObject({
+      error: { kind: 'invalid' },
+    });
+    expect(open).toHaveBeenCalledOnce();
+    open.mockRestore();
   });
 });

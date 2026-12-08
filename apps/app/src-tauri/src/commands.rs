@@ -54,8 +54,10 @@ pub fn providers(backend: BackendState<'_>) -> Vec<ProviderDescriptor> {
     backend.providers()
 }
 
-/// Opens a provider page (an item's permalink, a creator) in the browser.
-/// Only HTTPS pages of supported providers are opened.
+/// Opens a page in the browser: a provider page (an item's permalink, a
+/// creator) or one of the project's own (its website, its repository).
+/// Only HTTPS links to those are opened, so a link that found its way into
+/// the UI cannot send the user anywhere else.
 #[tauri::command]
 pub fn open_in_browser<R: Runtime>(
     app: AppHandle<R>,
@@ -63,21 +65,66 @@ pub fn open_in_browser<R: Runtime>(
     url: String,
 ) -> CommandResult<()> {
     let parsed = Url::parse(&url).map_err(|_| CommandError::invalid("not a valid link"))?;
-    let allowed = parsed.scheme() == "https"
-        && parsed.host_str().is_some_and(|host| {
-            backend
-                .providers()
-                .iter()
-                .any(|provider| is_provider_host(&provider.origin, host))
-        });
-    if !allowed {
+    let providers = backend.providers();
+    let origins: Vec<&str> = providers
+        .iter()
+        .map(|provider| provider.origin.as_str())
+        .collect();
+    if !is_openable(&parsed, &origins) {
         return Err(CommandError::invalid(
-            "only links to supported providers can be opened",
+            "only links to supported providers and to Doomscroll can be opened",
         ));
     }
     app.opener()
         .open_url(parsed.as_str(), None::<&str>)
         .map_err(|error| CommandError::internal(error.to_string()))
+}
+
+/// The project's own pages, which the app links to (About, reporting a
+/// broken provider, release notes). Keep in step with `src/lib/links.ts`.
+const PROJECT_PAGES: [&str; 2] = [
+    "https://github.com/DavidNiessen/doomscroll",
+    "https://davidniessen.github.io/doomscroll/",
+];
+
+/// Whether the app may open `url`: an HTTPS page of a provider at one of
+/// `provider_origins`, or one of the project's own pages.
+fn is_openable(url: &Url, provider_origins: &[&str]) -> bool {
+    if url.scheme() != "https" {
+        return false;
+    }
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    provider_origins
+        .iter()
+        .any(|origin| is_provider_host(origin, host))
+        || PROJECT_PAGES.iter().any(|page| is_within(url, page))
+}
+
+/// Whether `url` is the page `base` or below it: same host, and the path
+/// starts with every segment of the base's path (GitHub's owner and
+/// repository names are matched without regard to case).
+fn is_within(url: &Url, base: &str) -> bool {
+    let Ok(base) = Url::parse(base) else {
+        return false;
+    };
+    if url.host_str() != base.host_str()
+        || url.port_or_known_default() != base.port_or_known_default()
+    {
+        return false;
+    }
+    let segments = |url: &Url| -> Vec<String> {
+        url.path_segments()
+            .map(|segments| {
+                segments
+                    .filter(|segment| !segment.is_empty())
+                    .map(str::to_ascii_lowercase)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    segments(url).starts_with(&segments(&base))
 }
 
 /// Whether `host` belongs to the site at `origin` (`www.` stripped, any
@@ -455,5 +502,48 @@ mod tests {
             "https://www.tiktok.com",
             "tiktok.com.evil.example"
         ));
+    }
+
+    fn openable(url: &str) -> bool {
+        is_openable(&Url::parse(url).unwrap(), &["https://www.tiktok.com"])
+    }
+
+    #[test]
+    fn opens_provider_pages_over_https_only() {
+        assert!(openable("https://www.tiktok.com/@someone/video/1"));
+        assert!(!openable("http://www.tiktok.com/@someone"));
+        assert!(!openable("https://example.com/"));
+        assert!(!openable("file:///etc/passwd"));
+    }
+
+    #[test]
+    fn opens_the_projects_own_pages() {
+        assert!(openable("https://github.com/DavidNiessen/doomscroll"));
+        assert!(openable(
+            "https://github.com/davidniessen/doomscroll/issues/new?template=provider-broken.yml"
+        ));
+        assert!(openable(
+            "https://github.com/DavidNiessen/doomscroll/compare/v0.1.0...v0.2.0"
+        ));
+        assert!(openable("https://davidniessen.github.io/doomscroll/"));
+        assert!(openable(
+            "https://davidniessen.github.io/doomscroll/docs/privacy/"
+        ));
+    }
+
+    #[test]
+    fn opens_nothing_else_on_the_projects_hosts() {
+        assert!(!openable("https://github.com/DavidNiessen"));
+        assert!(!openable("https://github.com/DavidNiessen/doomscroll-evil"));
+        assert!(!openable("https://github.com/someone/doomscroll"));
+        assert!(!openable(
+            "https://github.com/DavidNiessen/doomscroll/../other"
+        ));
+        assert!(!openable("https://davidniessen.github.io/other/"));
+        assert!(!openable(
+            "https://github.com.evil.example/DavidNiessen/doomscroll"
+        ));
+        assert!(!openable("http://github.com/DavidNiessen/doomscroll"));
+        assert!(!openable("https://github.com:8443/DavidNiessen/doomscroll"));
     }
 }
