@@ -1030,11 +1030,15 @@ name = "doomscroll"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "bytes",
  "doomscroll-core",
  "doomscroll-media",
  "doomscroll-net",
  "doomscroll-providers",
  "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
  "log",
  "lru",
  "serde",
@@ -1055,6 +1059,7 @@ dependencies = [
  "tracing",
  "ts-rs",
  "url",
+ "wiremock",
 ]
 
 [[package]]
