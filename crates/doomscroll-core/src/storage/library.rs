@@ -30,13 +30,16 @@ pub struct Collection {
     pub created_at: i64,
 }
 
-/// A saved item.
+/// A saved item, listed once however many collections hold it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LibraryEntry {
     pub item: FeedItem,
-    pub collection_id: CollectionId,
+    /// Every collection the item is saved in, oldest save first.
+    pub collections: Vec<CollectionId>,
+    /// When it was saved: to the listed collection if the query names one,
+    /// otherwise the latest save.
     #[ts(type = "number")]
     pub saved_at: i64,
 }
@@ -54,6 +57,8 @@ pub struct HistoryEntry {
     #[ts(type = "number")]
     pub watch_ms: u64,
     pub completed: bool,
+    /// The item is in the library (any collection).
+    pub saved: bool,
 }
 
 /// A finished view reported by the player.
@@ -248,11 +253,17 @@ impl Database {
         let search = query.search.as_deref().and_then(fts_query);
         self.with(|conn| {
             let sql = format!(
-                "SELECT i.payload, s.collection_id, s.saved_at
+                "SELECT i.payload,
+                        json_group_array(s.collection_id ORDER BY s.saved_at, s.collection_id)
+                            AS collections,
+                        max(CASE WHEN ?1 IS NULL OR s.collection_id = ?1 THEN s.saved_at END)
+                            AS saved_at
                  FROM saved_items s JOIN items i ON i.key = s.item_key
-                 WHERE (?1 IS NULL OR s.collection_id = ?1)
+                 WHERE (?1 IS NULL OR i.key IN
+                        (SELECT item_key FROM saved_items WHERE collection_id = ?1))
                  {}
-                 ORDER BY s.saved_at DESC LIMIT ?3 OFFSET ?4",
+                 GROUP BY i.key
+                 ORDER BY saved_at DESC, i.key LIMIT ?3 OFFSET ?4",
                 if search.is_some() {
                     "AND i.key IN (SELECT key FROM items_fts WHERE items_fts MATCH ?2)"
                 } else {
@@ -269,9 +280,10 @@ impl Database {
                         i64::from(query.offset)
                     ],
                     |row| {
+                        let Json(collections) = row.get("collections")?;
                         Ok(LibraryEntry {
                             item: item_column(row)?,
-                            collection_id: row.get("collection_id")?,
+                            collections,
                             saved_at: row.get("saved_at")?,
                         })
                     },
@@ -320,7 +332,9 @@ impl Database {
         let search = query.search.as_deref().and_then(fts_query);
         self.with(|conn| {
             let sql = format!(
-                "SELECT h.id, h.watched_at, h.watch_ms, h.completed, i.payload
+                "SELECT h.id, h.watched_at, h.watch_ms, h.completed, i.payload,
+                        EXISTS (SELECT 1 FROM saved_items s WHERE s.item_key = h.item_key)
+                            AS saved
                  FROM history h JOIN items i ON i.key = h.item_key
                  WHERE {}
                  ORDER BY h.watched_at DESC, h.id DESC LIMIT ?2 OFFSET ?3",
@@ -342,6 +356,7 @@ impl Database {
                             watched_at: row.get("watched_at")?,
                             watch_ms: u64::try_from(watch_ms).unwrap_or_default(),
                             completed: row.get("completed")?,
+                            saved: row.get("saved")?,
                         })
                     },
                 )?
@@ -430,7 +445,29 @@ mod tests {
                 ..LibraryQuery::default()
             })
             .unwrap();
+        assert_eq!(only.len(), 1);
         assert_eq!(only[0].item, b);
+        assert_eq!(only[0].collections, [cooking.id]);
+
+        // An item in two collections is listed once, with both.
+        db.save_item(&a, Some(cooking.id)).unwrap();
+        let all = db.list_saved(&LibraryQuery::default()).unwrap();
+        assert_eq!(all.len(), 2);
+        let entry = all.iter().find(|e| e.item == a).unwrap();
+        assert_eq!(entry.collections, [DEFAULT_COLLECTION, cooking.id]);
+        let in_cooking = db
+            .list_saved(&LibraryQuery {
+                collection_id: Some(cooking.id),
+                ..LibraryQuery::default()
+            })
+            .unwrap();
+        assert_eq!(in_cooking.len(), 2);
+        assert!(
+            in_cooking
+                .iter()
+                .all(|e| e.collections.contains(&cooking.id))
+        );
+        db.unsave_item(&a.key, Some(cooking.id)).unwrap();
 
         let saved = db
             .saved_keys(&[a.key.clone(), ItemKey::new(ProviderId::TikTok, "zzz")])
@@ -487,6 +524,10 @@ mod tests {
         let history = db.list_history(&LibraryQuery::default()).unwrap();
         assert_eq!(history.len(), 2);
         assert_eq!(history[0].watch_ms, 4_000);
+        assert!(!history[0].saved);
+        db.save_item(&item, None).unwrap();
+        assert!(db.list_history(&LibraryQuery::default()).unwrap()[0].saved);
+        db.unsave_item(&item.key, None).unwrap();
 
         db.delete_history_entry(history[0].id).unwrap();
         assert_eq!(db.list_history(&LibraryQuery::default()).unwrap().len(), 1);

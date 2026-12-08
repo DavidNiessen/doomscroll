@@ -4,4 +4,8 @@ import type { FeedItem } from "./FeedItem";
 /**
  * One view of an item.
  */
-export type HistoryEntry = { id: number, item: FeedItem, watchedAt: number, watchMs: number, completed: boolean, };
+export type HistoryEntry = { id: number, item: FeedItem, watchedAt: number, watchMs: number, completed: boolean, 
+/**
+ * The item is in the library (any collection).
+ */
+saved: boolean, };
