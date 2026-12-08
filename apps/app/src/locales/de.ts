@@ -515,7 +515,7 @@ export const de: Translation = {
     speed: 'Langsamer oder schneller',
     repeat: 'Videos wiederholen',
     palette: 'Befehlspalette',
-    help: 'Diese Hilfe',
+    help: 'Tastenkürzel zeigen',
   },
   osd: {
     volume: 'Lautstärke {{value}} %',
