@@ -199,6 +199,12 @@ impl<R: Runtime> WebBridge<R> {
         Ok(response.cookies)
     }
 
+    /// Showing a session's page is not available on mobile yet: the page
+    /// lives in an off-screen native web view.
+    pub async fn reveal(&self, _session: &SessionId, _title: &str) -> Result<()> {
+        Err(Error::Unsupported("showing a bridge page".into()))
+    }
+
     /// Closes a session. Pending requests fail.
     pub fn close(&self, session: &SessionId) {
         if let Err(error) = self
