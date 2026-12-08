@@ -41,3 +41,37 @@
     -webkit-user-select: text;
   }
 }
+
+@theme {
+  --animate-fade-in: fade-in var(--ds-duration-base) var(--ds-ease-out);
+  --animate-sheet-in: sheet-in var(--ds-duration-slow) var(--ds-ease-out);
+  --animate-pop: pop var(--ds-duration-slow) var(--ds-ease-out);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+
+  @keyframes pop {
+    0% {
+      opacity: 0;
+      scale: 0.4;
+    }
+    40% {
+      opacity: 1;
+      scale: 1.15;
+    }
+    100% {
+      opacity: 0;
+      scale: 1;
+    }
+  }
+}
