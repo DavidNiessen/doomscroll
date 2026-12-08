@@ -1,15 +1,9 @@
-import { clearMocks } from '@tauri-apps/api/mocks';
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { installMockBackend } from '@/mock/install';
 
 import { App } from './App';
-
-afterEach(() => {
-  clearMocks();
-  window.location.hash = '';
-});
 
 describe('App', () => {
   it('opens the last board and lists all boards', async () => {

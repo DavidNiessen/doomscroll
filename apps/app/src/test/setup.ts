@@ -3,12 +3,17 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+import { uninstallMockBackend } from '@/mock/install';
+
 // Testing Library only unmounts by itself when test globals are on; they
 // are off here, so unmount every rendered tree after each test. Without
 // this, apps from earlier tests keep running (and navigating) in the
-// background.
+// background. The mock backend goes last: unmounting unsubscribes from
+// events, which needs it.
 afterEach(() => {
   cleanup();
+  uninstallMockBackend();
+  window.location.hash = '';
 });
 
 // jsdom lacks these browser APIs; minimal stand-ins keep components working.
