@@ -6,6 +6,9 @@ import { create } from 'zustand';
 
 import type { FeedId } from '@/lib/bindings/FeedId';
 
+/** Why playback is held: the window is hidden, or a dialog wants attention. */
+export type SuspendReason = 'hidden' | 'nudge';
+
 interface PlayerState {
   /** The feed that plays sound and receives keyboard commands. */
   focusedFeedId: FeedId | null;
@@ -13,8 +16,9 @@ interface PlayerState {
   volume: number;
   /** Paused by the user (space bar, palette); overrides autoplay. */
   paused: boolean;
-  /** Paused because the window is hidden or a dialog demands attention. */
+  /** Held for at least one reason, whatever the user chose. */
   suspended: boolean;
+  suspendedFor: readonly SuspendReason[];
   /** Settings were applied once; later settings changes keep user choices. */
   initialized: boolean;
   focus: (id: FeedId | null) => void;
@@ -23,7 +27,8 @@ interface PlayerState {
   setVolume: (volume: number) => void;
   setPaused: (paused: boolean) => void;
   togglePaused: () => void;
-  setSuspended: (suspended: boolean) => void;
+  /** Adds or lifts one reason; playback resumes once none is left. */
+  setSuspended: (reason: SuspendReason, suspended: boolean) => void;
   initialize: (defaults: { muted: boolean; volume: number }) => void;
 }
 
@@ -33,6 +38,7 @@ export const usePlayer = create<PlayerState>()((set) => ({
   volume: 1,
   paused: false,
   suspended: false,
+  suspendedFor: [],
   initialized: false,
   focus: (focusedFeedId) => {
     set({ focusedFeedId });
@@ -53,8 +59,14 @@ export const usePlayer = create<PlayerState>()((set) => ({
   togglePaused: () => {
     set((state) => ({ paused: !state.paused }));
   },
-  setSuspended: (suspended) => {
-    set({ suspended });
+  setSuspended: (reason, suspended) => {
+    set((state) => {
+      if (state.suspendedFor.includes(reason) === suspended) return state;
+      const suspendedFor = suspended
+        ? [...state.suspendedFor, reason]
+        : state.suspendedFor.filter((held) => held !== reason);
+      return { suspendedFor, suspended: suspendedFor.length > 0 };
+    });
   },
   initialize: ({ muted, volume }) => {
     set((state) => (state.initialized ? state : { muted, volume, initialized: true }));
