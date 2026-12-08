@@ -1,0 +1,140 @@
+---
+import {
+  Bell,
+  Download as DownloadIcon,
+  Laptop,
+  Monitor,
+  Smartphone,
+  Terminal,
+} from '@lucide/astro';
+
+import { formatSize, type Platform, type Release } from '../../release';
+import { href, RELEASES_URL } from '../../site';
+
+interface Props {
+  release: Release | null;
+}
+
+const { release } = Astro.props;
+
+const PLATFORMS: { platform: Platform; name: string; icon: typeof Laptop; note: string }[] = [
+  { platform: 'macos', name: 'macOS', icon: Laptop, note: 'macOS 11 or later' },
+  { platform: 'windows', name: 'Windows', icon: Monitor, note: 'Windows 10 or later' },
+  { platform: 'linux', name: 'Linux', icon: Terminal, note: 'x86-64 and ARM64' },
+  { platform: 'android', name: 'Android', icon: Smartphone, note: 'Phones and tablets' },
+];
+
+const ARCH = { universal: 'Apple silicon and Intel', arm64: 'ARM64', x64: 'x86-64' } as const;
+
+const offered = release
+  ? PLATFORMS.map((entry) => ({
+      ...entry,
+      files: release.downloads.filter((download) => download.platform === entry.platform),
+    })).filter((entry) => entry.files.length > 0)
+  : [];
+const released = release ? new Date(release.publishedAt) : null;
+---
+
+<section id="download" class="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+  <div class="mx-auto max-w-2xl text-center">
+    <p class="text-accent text-sm font-semibold">Download</p>
+    <h2 class="font-display mt-3 text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+      Get Doomscroll
+    </h2>
+    <p class="text-fg-muted mt-5 text-lg text-pretty">
+      Free, for macOS, Windows and Linux. Opening it for the first time? The{' '}
+      <a href={href('docs/install/')} class="text-fg underline">
+        install guide
+      </a>{' '}
+      walks you through it.
+    </p>
+  </div>
+
+  {release && offered.length > 0 ? (
+    <>
+      <ul class="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+        {offered.map(({ name, icon: Icon, note, files }) => {
+          const [main, ...others] = files;
+          return (
+            <li class="border-border bg-bg-elevated flex flex-col rounded-xl border p-6">
+              <Icon class="text-fg-muted size-6" aria-hidden="true" />
+              <h3 class="font-display mt-3 text-xl font-semibold">{name}</h3>
+              <p class="text-fg-subtle text-sm">{note}</p>
+              {main && (
+                <a
+                  href={main.url}
+                  class="bg-accent text-fg-on-accent hover:bg-accent-hover mt-5 flex items-center justify-center gap-2 rounded-full px-4 py-2.5 font-semibold"
+                >
+                  <DownloadIcon class="size-4" aria-hidden="true" />
+                  {main.format}
+                </a>
+              )}
+              {main && (
+                <p class="text-fg-subtle mt-2 text-center text-xs">
+                  {main.arch ? `${ARCH[main.arch]} · ` : ''}
+                  {formatSize(main.size)}
+                </p>
+              )}
+              {others.length > 0 && (
+                <ul class="border-border mt-5 flex flex-col gap-2 border-t pt-4 text-sm">
+                  {others.map((file) => (
+                    <li>
+                      <a
+                        href={file.url}
+                        class="text-fg-muted hover:text-fg flex justify-between gap-3"
+                      >
+                        <span>
+                          {file.format}
+                          {file.arch && <span class="text-fg-subtle"> · {ARCH[file.arch]}</span>}
+                        </span>
+                        <span class="text-fg-subtle shrink-0">{formatSize(file.size)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p class="text-fg-subtle mt-6 text-center text-sm">
+        Version {release.version}
+        {released && !Number.isNaN(released.getTime()) && (
+          <>
+            , released{' '}
+            <time datetime={release.publishedAt}>
+              {released.toLocaleDateString('en', { dateStyle: 'long' })}
+            </time>
+          </>
+        )}
+        .{' '}
+        <a href={release.url} class="text-fg-muted underline">
+          All files and release notes
+        </a>
+      </p>
+    </>
+  ) : (
+    <div class="border-border bg-bg-elevated mx-auto mt-12 max-w-2xl rounded-xl border p-8 text-center">
+      <Bell class="text-accent mx-auto size-7" aria-hidden="true" />
+      <h3 class="font-display mt-4 text-2xl font-semibold">The first release is on its way</h3>
+      <p class="text-fg-muted mx-auto mt-3 max-w-md text-pretty">
+        Installers for macOS, Windows and Linux will appear here as soon as it is out. Until then,
+        you can build Doomscroll from source in a few commands.
+      </p>
+      <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+        <a
+          href={href('docs/install/#build-from-source')}
+          class="bg-accent text-fg-on-accent hover:bg-accent-hover rounded-full px-5 py-2.5 font-semibold"
+        >
+          Build from source
+        </a>
+        <a
+          href={RELEASES_URL}
+          class="border-border-strong hover:bg-surface rounded-full border px-5 py-2.5 font-medium"
+        >
+          Releases on GitHub
+        </a>
+      </div>
+    </div>
+  )}
+</section>

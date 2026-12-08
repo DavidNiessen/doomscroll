@@ -1,0 +1,60 @@
+---
+import { ArrowRight, EyeOff, Lock, ServerOff, Trash } from '@lucide/astro';
+
+import { REPOSITORY_URL } from '../../site';
+
+const POINTS = [
+  {
+    icon: ServerOff,
+    title: 'No servers, no telemetry',
+    text: 'What you watch goes nowhere but to the provider that serves the video. Doomscroll has nothing to report to.',
+  },
+  {
+    icon: Lock,
+    title: 'Sign-ins stay local',
+    text: 'You sign in on each provider’s own page. Doomscroll keeps the session on this device and never reads or stores your password.',
+  },
+  {
+    icon: EyeOff,
+    title: 'Incognito feeds',
+    text: 'Mark a feed incognito and nothing it shows is added to your history.',
+  },
+  {
+    icon: Trash,
+    title: 'One button to forget',
+    text: 'Delete boards, sign-ins, library, history and cached videos at once, whenever you like.',
+  },
+];
+---
+
+<section id="privacy" class="border-border bg-bg-elevated/40 border-y">
+  <div class="mx-auto grid max-w-6xl gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[2fr_3fr] lg:gap-16">
+    <div>
+      <p class="text-accent text-sm font-semibold">Privacy</p>
+      <h2 class="font-display mt-3 text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+        Your scrolling stays on your device.
+      </h2>
+      <p class="text-fg-muted mt-5 text-lg text-pretty">
+        Doomscroll has no servers and no accounts of its own. It talks to TikTok, Instagram and
+        YouTube straight from your computer, the way a browser would, and keeps what it stores on
+        your disk.
+      </p>
+      <a
+        href={REPOSITORY_URL}
+        class="text-accent mt-6 inline-flex items-center gap-2 font-medium hover:underline"
+      >
+        Read the code, it’s MIT licensed
+        <ArrowRight class="size-4" aria-hidden="true" />
+      </a>
+    </div>
+    <ul class="grid gap-x-8 gap-y-10 sm:grid-cols-2">
+      {POINTS.map(({ icon: Icon, title, text }) => (
+        <li>
+          <Icon class="text-accent size-6" aria-hidden="true" />
+          <h3 class="font-display mt-3 text-lg font-semibold">{title}</h3>
+          <p class="text-fg-muted mt-1.5 text-pretty">{text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

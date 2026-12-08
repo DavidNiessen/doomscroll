@@ -1,0 +1,87 @@
+/*
+ * The landing page: Tailwind on top of the design tokens, always in the
+ * dark theme the app opens in. The docs bring their own styles.
+ */
+@import 'tailwindcss';
+@import '@doomscroll/tokens/tokens.css';
+@import '@doomscroll/tokens/tailwind.css';
+
+@layer base {
+  html {
+    background: var(--ds-bg);
+    color: var(--ds-fg);
+    font-family: var(--ds-font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Anchored sections clear the sticky header. */
+  :target {
+    scroll-margin-top: 5rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ds-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/*
+ * A feed in the hero advances one video at a time and lingers on each,
+ * the way the app snaps. The track holds four videos and the first again,
+ * so the loop has no seam.
+ */
+@keyframes feed-advance {
+  0%,
+  21% {
+    transform: translateY(0);
+  }
+  25%,
+  46% {
+    transform: translateY(-100%);
+  }
+  50%,
+  71% {
+    transform: translateY(-200%);
+  }
+  75%,
+  96% {
+    transform: translateY(-300%);
+  }
+  100% {
+    transform: translateY(-400%);
+  }
+}
+
+@keyframes feed-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@utility animate-feed {
+  animation: feed-advance var(--feed-duration, 16s) var(--ds-ease-in-out) infinite;
+  animation-delay: var(--feed-delay, 0s);
+}
+
+@utility animate-progress {
+  transform-origin: left;
+  animation: feed-progress calc(var(--feed-duration, 16s) / 4) linear infinite;
+  animation-delay: var(--feed-delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-feed,
+  .animate-progress {
+    animation: none;
+  }
+}
