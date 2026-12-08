@@ -424,6 +424,11 @@ impl Backend {
     }
 
     /// Downloads the start of each media URL so it plays without waiting.
+    ///
+    /// Returns at once. The downloads run on Tauri's async runtime, not
+    /// the caller's: synchronous commands such as `media_prefetch` are
+    /// called on the main thread (from the webview's request handler on
+    /// Windows), where no Tokio runtime is running.
     pub fn prefetch(&self, urls: &[String]) {
         for url in urls {
             let Some(token) = url.rsplit('/').next().filter(|token| !token.is_empty()) else {
@@ -431,7 +436,7 @@ impl Backend {
             };
             let media = Arc::clone(&self.media);
             let token = token.to_owned();
-            tokio::spawn(async move {
+            tauri::async_runtime::spawn(async move {
                 if let Err(error) = media.prefetch(&token, PREFETCH_BYTES).await {
                     tracing::debug!(%error, "prefetch failed");
                 }

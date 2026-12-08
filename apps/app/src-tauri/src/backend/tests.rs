@@ -228,6 +228,22 @@ async fn loads_batches_with_proxied_media() {
 }
 
 #[tokio::test]
+async fn prefetches_from_threads_without_a_runtime() {
+    let harness = Harness::new().await;
+    let backend = Arc::new(harness.backend);
+    let urls = vec![
+        doomscroll_media::media_url("unknown-token"),
+        "not-a-media-url/".to_owned(),
+    ];
+    // Synchronous commands run on the main thread, outside any runtime.
+    let caller = {
+        let backend = Arc::clone(&backend);
+        std::thread::spawn(move || backend.prefetch(&urls))
+    };
+    caller.join().expect("prefetching must not panic");
+}
+
+#[tokio::test]
 async fn never_shows_an_item_in_two_columns() {
     let harness = Harness::new().await;
     let board = harness
