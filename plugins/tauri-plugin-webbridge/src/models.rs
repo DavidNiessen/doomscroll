@@ -131,12 +131,24 @@ pub struct FetchResponse {
     pub body: String,
 }
 
-/// What the in-page script reports back.
+/// What an in-page script reports back: `{ ok: value }` or
+/// `{ error: message }`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ScriptResult {
-    Ok(FetchResponse),
+    Ok(serde_json::Value),
     Error(String),
+}
+
+impl ScriptResult {
+    /// The successful value as `T`, or the script's error.
+    pub(crate) fn into_result<T: serde::de::DeserializeOwned>(self) -> crate::Result<T> {
+        match self {
+            Self::Ok(value) => serde_json::from_value(value)
+                .map_err(|error| crate::Error::InvalidResult(error.to_string())),
+            Self::Error(message) => Err(crate::Error::Script(message)),
+        }
+    }
 }
 
 /// A cookie read from a webview's store.
@@ -250,6 +262,22 @@ mod tests {
             &required
         ));
         assert!(!has_session(&[cookie("sessionid", "x")], &[]));
+    }
+
+    #[test]
+    fn converts_script_results() {
+        let ok = ScriptResult::Ok(serde_json::json!("agent"));
+        assert_eq!(ok.into_result::<String>().unwrap(), "agent");
+        let wrong = ScriptResult::Ok(serde_json::json!(5));
+        assert!(matches!(
+            wrong.into_result::<String>(),
+            Err(crate::Error::InvalidResult(_))
+        ));
+        let failed = ScriptResult::Error("boom".into());
+        assert!(matches!(
+            failed.into_result::<String>(),
+            Err(crate::Error::Script(message)) if message == "boom"
+        ));
     }
 
     #[test]

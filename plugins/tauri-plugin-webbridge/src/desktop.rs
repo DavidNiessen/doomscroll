@@ -153,6 +153,26 @@ impl<R: Runtime> WebBridge<R> {
         prepare: Option<&str>,
         timeout: Duration,
     ) -> Result<FetchResponse> {
+        self.evaluate(session, &script::invocation(&request, prepare), timeout)
+            .await?
+            .into_result()
+    }
+
+    /// The user agent the session's webview really sends.
+    pub async fn user_agent(&self, session: &SessionId) -> Result<String> {
+        self.evaluate(session, script::USER_AGENT, Duration::from_secs(10))
+            .await?
+            .into_result()
+    }
+
+    /// Evaluates `expression`, which must resolve to a [`ScriptResult`]
+    /// object, and waits up to `timeout` for the page's answer.
+    async fn evaluate(
+        &self,
+        session: &SessionId,
+        expression: &str,
+        timeout: Duration,
+    ) -> Result<ScriptResult> {
         let window = self.window(session)?;
         let request_id = Uuid::new_v4();
         let nonce = Uuid::new_v4().simple().to_string();
@@ -168,8 +188,7 @@ impl<R: Runtime> WebBridge<R> {
 
         let respond = serde_json::json!({ "id": request_id, "nonce": nonce });
         let script = format!(
-            "{}.then((result) => window.__TAURI_INTERNALS__.invoke('plugin:webbridge|respond', {{ ...{respond}, result }})).catch(() => {{}});",
-            script::invocation(&request, prepare),
+            "({expression}).then((result) => window.__TAURI_INTERNALS__.invoke('plugin:webbridge|respond', {{ ...{respond}, result }})).catch(() => {{}});"
         );
         if let Err(error) = window.eval(script) {
             self.state().pending.remove(&request_id);
@@ -179,8 +198,7 @@ impl<R: Runtime> WebBridge<R> {
         let outcome = tokio::time::timeout(timeout, answer).await;
         self.state().pending.remove(&request_id);
         match outcome {
-            Ok(Ok(ScriptResult::Ok(response))) => Ok(response),
-            Ok(Ok(ScriptResult::Error(message))) => Err(Error::Script(message)),
+            Ok(Ok(result)) => Ok(result),
             Ok(Err(_)) => Err(Error::SessionClosed),
             Err(_) => Err(Error::Timeout(timeout)),
         }
