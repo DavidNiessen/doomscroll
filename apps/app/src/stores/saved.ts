@@ -11,12 +11,17 @@ import type { ItemKey } from '@/lib/bindings/ItemKey';
 interface SavedState {
   overrides: Readonly<Record<ItemKey, boolean>>;
   set: (key: ItemKey, saved: boolean) => void;
+  /** Forgets every change, e.g. after all data was deleted. */
+  clear: () => void;
 }
 
 export const useSaved = create<SavedState>()((set) => ({
   overrides: {},
   set: (key, saved) => {
     set((state) => ({ overrides: { ...state.overrides, [key]: saved } }));
+  },
+  clear: () => {
+    set({ overrides: {} });
   },
 }));
 
