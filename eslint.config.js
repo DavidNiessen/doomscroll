@@ -20,7 +20,7 @@ export default tseslint.config(
       '**/gen/**',
       '**/playwright-report/**',
       '**/test-results/**',
-      'apps/app/src/lib/bindings.ts',
+      'apps/app/src/lib/bindings/**',
       'plugins/*/dist-js/**',
       '**/*.astro',
     ],
