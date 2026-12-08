@@ -95,8 +95,9 @@ enum LoginResponse {
     Cancelled,
 }
 
-#[derive(Deserialize)]
-struct Empty {}
+/// The answer of a command that returns nothing: `{}` from Android, `null`
+/// from iOS.
+type Ignored = serde_json::Value;
 
 fn millis(duration: Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
@@ -113,7 +114,7 @@ impl<R: Runtime> WebBridge<R> {
         }
         let session = SessionId::new();
         self.0
-            .run_mobile_plugin_async::<Empty>(
+            .run_mobile_plugin_async::<Ignored>(
                 "open",
                 OpenArgs {
                     session: &session,
@@ -188,7 +189,7 @@ impl<R: Runtime> WebBridge<R> {
     pub fn close(&self, session: &SessionId) {
         if let Err(error) = self
             .0
-            .run_mobile_plugin::<Empty>("close", SessionArgs { session })
+            .run_mobile_plugin::<Ignored>("close", SessionArgs { session })
         {
             tracing::warn!(%error, "could not close a bridge session");
         }
@@ -226,7 +227,7 @@ impl<R: Runtime> WebBridge<R> {
     /// it are closed first.
     pub async fn clear_profile(&self, id: Uuid) -> Result<()> {
         self.0
-            .run_mobile_plugin_async::<Empty>("clearProfile", ProfileArgs { id })
+            .run_mobile_plugin_async::<Ignored>("clearProfile", ProfileArgs { id })
             .await?;
         Ok(())
     }
