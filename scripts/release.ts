@@ -5,6 +5,9 @@
  *
  *   pnpm release 0.2.0
  *
+ * The release workflow runs `node scripts/release.ts --check v0.2.0` to
+ * refuse a tag that does not match the versions in the repository.
+ *
  * Run it on an up-to-date `main` with nothing uncommitted. CONTRIBUTING.md
  * describes the whole release.
  */
@@ -63,6 +66,15 @@ export function setCargoVersion(toml: string, version: string): string {
   return toml.replace(WORKSPACE_VERSION, `$1"${version}"`);
 }
 
+/** Why `tag` cannot be released from these files, or null when it can. */
+export function tagProblem(tag: string, appJson: string, cargoToml: string): string | null {
+  const app = packageVersion(appJson);
+  const cargo = cargoVersion(cargoToml);
+  if (app !== cargo) return `The app is at ${app}, but Cargo.toml at ${cargo}.`;
+  if (tag !== `v${app}`) return `The tag ${tag} does not match the version, ${app}.`;
+  return null;
+}
+
 function git(...args: string[]): string {
   return execFileSync('git', args, { encoding: 'utf8' }).trim();
 }
@@ -111,6 +123,19 @@ function main(argument: string | undefined): void {
   console.warn(`Tagged ${tag}. Push it to build the release:\n\n  git push origin main ${tag}\n`);
 }
 
+function check(tag: string | undefined): void {
+  process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+  if (!tag) fail('Usage: node scripts/release.ts --check <tag>');
+  const problem = tagProblem(
+    tag,
+    readFileSync(VERSION_FILES.app, 'utf8'),
+    readFileSync(VERSION_FILES.cargo, 'utf8'),
+  );
+  if (problem) fail(`${problem} Start releases with pnpm release.`);
+  console.warn(`${tag} matches the version in the repository.`);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main(process.argv[2]);
+  if (process.argv[2] === '--check') check(process.argv[3]);
+  else main(process.argv[2]);
 }
