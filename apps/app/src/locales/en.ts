@@ -510,7 +510,7 @@ export const en = {
     speed: 'Slower or faster',
     repeat: 'Repeat videos',
     palette: 'Command palette',
-    help: 'This help',
+    help: 'Show the shortcuts',
   },
   osd: {
     volume: 'Volume {{value}} %',

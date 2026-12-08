@@ -74,7 +74,7 @@ const WEEK_MAX = 60;
       class="lg:col-span-2"
       icon={Volume2}
       title="Sound follows your focus"
-      text="Every visible feed plays. Only the one you point at, click or pick with the keyboard has sound."
+      text="Every visible feed plays. Only the one you point at, click or pick with the keyboard has sound. Keep the sound on one feed while you skip through another, or pause the rest."
     >
       <div class="flex gap-2">
         {[false, true, false].map((focused) => (
@@ -120,10 +120,10 @@ const WEEK_MAX = 60;
       class="lg:col-span-2"
       icon={Keyboard}
       title="Made for the keyboard"
-      text="J and K scroll, H and L switch feeds, 1 to 9 jump straight to one. ⌘K finds anything and ? shows the rest. On touch screens, swipe."
+      text="J and K scroll, H and L switch feeds, 1 to 9 jump straight to one and Shift with a number listens to it alone. ⌘K finds anything and ? shows the rest. On touch screens, swipe."
     >
       <div class="flex flex-wrap gap-1.5 font-mono text-sm">
-        {['J', 'K', 'H', 'L', 'Space', 'M', 'S', '⌘ K', '?'].map((key) => (
+        {['J', 'K', 'H', 'L', '1–9', '⇧ 1–9', 'A', 'P', 'Space', '⌘ K', '?'].map((key) => (
           <kbd class="border-border-strong bg-surface min-w-9 rounded-md border border-b-2 px-2 py-1 text-center">
             {key}
           </kbd>
