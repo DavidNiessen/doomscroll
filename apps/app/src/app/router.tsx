@@ -16,6 +16,7 @@ import { Onboarding } from '@/features/onboarding/Onboarding';
 import { isSettingsSection, type SettingsSection } from '@/features/settings/sections';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { Shell } from '@/features/shell/Shell';
+import { DEFAULT_STATS_RANGE, parseStatsRange, type StatsRange } from '@/features/stats/range';
 import { StatsPage } from '@/features/stats/StatsPage';
 import { boardsQuery, providersQuery, settingsQuery } from '@/lib/queries';
 import { useUi } from '@/stores/ui';
@@ -121,6 +122,11 @@ const historyRoute = createRoute({
 const statsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/stats',
+  validateSearch: (search: Record<string, unknown>): { range?: StatsRange } => {
+    const range = parseStatsRange(search.range);
+    // The default range keeps the URL clean.
+    return range && range !== DEFAULT_STATS_RANGE ? { range } : {};
+  },
   component: StatsPage,
 });
 
