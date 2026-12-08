@@ -1,0 +1,114 @@
+---
+title: Architecture
+description: How Doomscroll gets videos from providers into its own player.
+---
+
+Doomscroll never shows a provider's website. It fetches feed data itself, turns it into one
+common shape, and plays the videos in its own player. This page follows a video from the
+provider to the screen.
+
+## The parts
+
+```
+ React interface (apps/app/src)
+   │  Tauri commands and events, typed from Rust
+   ▼
+ App backend (apps/app/src-tauri)
+   │
+   ├─ Feed engine ─────────── doomscroll-core: paging, de-duplication, filters, SQLite
+   │    │
+   │    └─ Providers ──────── doomscroll-providers: TikTok, Instagram, YouTube
+   │         │
+   │         └─ Session ───── HTTP client with cookies (doomscroll-net)
+   │                         or a hidden provider page (tauri-plugin-webbridge)
+   │
+   └─ Media proxy ─────────── doomscroll-media: dsmedia:// streaming and cache
+```
+
+`doomscroll-core` and `doomscroll-providers` do not depend on Tauri, so they are tested without
+a window, a web view or the network.
+
+## Providers
+
+Each provider implements one trait:
+
+```rust
+#[async_trait]
+pub trait Provider: Send + Sync + fmt::Debug {
+    fn descriptor(&self) -> &ProviderDescriptor;
+
+    async fn fetch_page(
+        &self,
+        session: &Session,
+        source: &FeedSource,
+        cursor: Option<&Cursor>,
+    ) -> Result<Page, ProviderError>;
+}
+```
+
+The **descriptor** says what the provider can show and whether each source needs an account,
+how to sign in, and which hosts its videos may come from. **`fetch_page`** returns one page of
+normalized `FeedItem`s and an opaque cursor for the next one.
+
+A `FeedItem` is the same for every provider: author, caption, hashtags, sound, stats, and its
+media, which is one of:
+
+- `Video`: progressive video files, best first;
+- `Images`: a photo carousel, with optional music;
+- `Embed`: content only the provider's official player may play (YouTube).
+
+## Two ways to reach a provider
+
+Providers never touch the network themselves; they send requests through their `Session`:
+
+- **HTTP**: a plain client with the account's cookies. YouTube uses it.
+- **The page bridge**: a hidden web view, loaded on the provider's own website and never shown.
+  Requests run as `fetch()` inside it, so the website's own scripts add whatever signatures the
+  provider requires. TikTok uses it, with a small `prepare` script that lets TikTok's security
+  code sign each request. Only JSON comes back.
+
+Signed-out sessions use a private profile that is never written to disk. Each account has a
+persistent profile of its own, created by the sign-in window, so the sign-in, the hidden page
+and the HTTP client all share one set of cookies, and Doomscroll stores no credentials of its
+own.
+
+## The feed engine
+
+Each feed has a stream in the engine that keeps its cursor. When the interface asks for more,
+the stream fetches pages until enough items survive everything that is not provider-specific:
+filters, "hide watched" and de-duplication across the feeds of a board. So a feed always gets
+a full batch, even when a provider sends many repeats. A provider that keeps sending only
+repeats is treated as exhausted rather than asked forever.
+
+History and stats are recorded separately, when the interface reports that a video was
+watched, unless history is off or the feed is incognito.
+
+## Playing media
+
+Provider video URLs need the right cookies and `Referer`, and expire. The interface never sees
+them. It plays `dsmedia://` URLs, which the **media proxy** serves:
+
+- it streams with HTTP range requests, so seeking works at once;
+- it adds the account's cookies and headers, and only for the provider's allowed hosts;
+- it keeps a size-capped cache on disk and evicts the least recently watched videos;
+- it loads the start of the next few videos ahead of time.
+
+YouTube Shorts are the exception: YouTube only allows its official player. The app frames a
+small page on the project website that wraps the YouTube IFrame Player API, and drives it with
+`postMessage` messages defined in `packages/embed-protocol`. The app's own controls sit on top;
+the player never receives a click.
+
+## The interface
+
+The React app uses TanStack Router and Query for data, Zustand for interface state, and
+Tailwind with the shared design tokens. Each feed mounts a player only for the video on screen
+and, while preloading, the one after it, which keeps memory and decoders bounded however far
+you scroll. Outside Tauri, an
+in-browser mock backend answers every command, which is what `pnpm dev:ui` and the end-to-end
+tests run against.
+
+## Storage
+
+One SQLite database holds boards, feeds, accounts (without credentials), settings, filters,
+library, collections, history and usage sessions. Migrations run at start-up. Library and
+history search use SQLite's full-text index.

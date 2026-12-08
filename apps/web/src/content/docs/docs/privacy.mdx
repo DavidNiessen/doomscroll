@@ -1,0 +1,54 @@
+---
+title: Privacy
+description: What Doomscroll stores, where it stores it, and what it sends over the network.
+---
+
+Doomscroll has no servers, no accounts of its own and no telemetry. It does not know who you
+are, and it has nobody to tell.
+
+## What goes over the network
+
+Doomscroll talks to as few places as it can:
+
+- **The providers you use.** TikTok, Instagram and YouTube, and the servers they deliver videos
+  from, exactly as their websites would. They see what any visitor's browser lets them see, and
+  if you signed in, that it is you.
+- **This website, for YouTube Shorts.** YouTube videos play through YouTube's own embedded
+  player, which Doomscroll loads from a small page at
+  `davidniessen.github.io/doomscroll/embed/`. That page is static, served by GitHub Pages, and
+  sends nothing back to anyone but YouTube. The player uses `youtube-nocookie.com`.
+
+Nothing else: no analytics, no crash reports, no update checks behind your back.
+
+## What is stored where
+
+Everything Doomscroll keeps is in your user folder:
+
+| What                                             | Where                                  |
+| ------------------------------------------------ | -------------------------------------- |
+| Boards, feeds, settings, library, history, stats | `doomscroll.db` in the app data folder |
+| Cached videos                                    | `media` in the app cache folder        |
+| Sign-ins, one private profile per account        | The system webview's storage ¹         |
+
+| System  | App data folder                                        | App cache folder                          |
+| ------- | ------------------------------------------------------ | ----------------------------------------- |
+| macOS   | `~/Library/Application Support/dev.niessen.doomscroll` | `~/Library/Caches/dev.niessen.doomscroll` |
+| Windows | `%APPDATA%\dev.niessen.doomscroll`                     | `%LOCALAPPDATA%\dev.niessen.doomscroll`   |
+| Linux   | `~/.local/share/dev.niessen.doomscroll`                | `~/.cache/dev.niessen.doomscroll`         |
+
+¹ On Linux, in `webbridge` inside the app data folder. On macOS and Windows, the system's web
+engine keeps them with Doomscroll's other web data.
+
+## Deleting your data
+
+- **Clear history** on the history page removes the last hour, today, or all of it.
+- **Settings → Accounts → Remove account** deletes that account's sign-in.
+- **Settings → Storage → Clear cache** deletes cached videos.
+- **Settings → Privacy & data → Delete everything** removes all of the above at once: boards,
+  accounts and sign-ins, library, history and cached videos.
+
+## Signed-out feeds
+
+Feeds without an account use a private, throwaway profile that is never written to disk. To
+keep a feed out of your own history as well, mark it **Incognito** (see
+[feed options](/doomscroll/docs/boards-and-feeds/#feed-options)).

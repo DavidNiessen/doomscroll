@@ -1,0 +1,62 @@
+---
+title: Playback
+description: How videos play, who gets the sound, and the touch and mouse gestures.
+---
+
+Every provider plays in Doomscroll's own player, with the same controls. Videos are cached on
+your disk and the next ones are loaded ahead, so they start at once and scrolling back does not
+load them again.
+
+## Sound
+
+Every visible feed plays at the same time, but **only the focused feed has sound**. The focused
+feed has a coloured outline. Under **Settings → Playback → Sound follows** you choose how it
+moves:
+
+- **The pointer** (the default): the feed under your mouse is focused.
+- **Clicks**: the feed you last clicked is focused, wherever the pointer goes afterwards.
+
+The keyboard moves the focus too: <kbd>H</kbd> and <kbd>L</kbd> move it to the neighbouring
+feed, and <kbd>1</kbd>–<kbd>9</kbd> jump to a feed by its position.
+
+## Gestures
+
+These work the same with a mouse and on a touch screen:
+
+| Gesture               | Does                            |
+| --------------------- | ------------------------------- |
+| Click or tap          | Pause or play                   |
+| Double-click or tap   | Save to your library            |
+| Press and hold        | Play at 2× speed while you hold |
+| Scroll or swipe up    | Next video                      |
+| Drag the progress bar | Jump within the video           |
+
+## Playback settings
+
+All of these are under **Settings → Playback**.
+
+| Setting       | Default   | What it does                                                       |
+| ------------- | --------- | ------------------------------------------------------------------ |
+| Autoplay      | On        | Plays every visible feed; switch off to play only the focused one. |
+| Auto-advance  | Off       | Scrolls to the next video when one ends.                           |
+| Loop videos   | On        | Replays a video when it ends, unless auto-advance moves on.        |
+| Start muted   | Off       | Feeds start silent until you unmute one.                           |
+| Default speed | 1×        | The speed every video starts at.                                   |
+| Volume        | 80 %      | Shared by every feed.                                              |
+| Video quality | Automatic | **Data saver** picks the smallest version a provider offers.       |
+
+Auto-advance and speed can also be set per feed, see
+[feed options](/doomscroll/docs/boards-and-feeds/#feed-options).
+
+## The video cache
+
+**Settings → Storage** shows how much space cached videos take, sets the largest size the cache
+may grow to (1 GB by default) and how many videos ahead each feed loads (2 by default). When
+the cache is full, the videos watched longest ago go first.
+
+## YouTube Shorts
+
+YouTube only allows its videos to be played through its official embedded player. Doomscroll
+loads that player from a small page on this website and drives it with its own controls, so
+Shorts look and behave like every other video. This is also why YouTube Shorts need a working
+connection to `davidniessen.github.io`.

@@ -1,0 +1,61 @@
+---
+title: Troubleshooting
+description: What Doomscroll's error messages mean and what to do about them.
+---
+
+## Feed messages
+
+| The feed says                       | What happened, and what to do                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
+| This feed needs you to sign in.     | The provider only shows this to signed-in people. Pick an account in **Edit feed**, or sign in.     |
+| Your … sign-in expired.             | The provider ended the session. Choose **Sign in again**.                                           |
+| … is limiting requests.             | Too many requests in a short time. Wait a minute, then **Try again**.                               |
+| … wants to check you are human.     | The provider asks for a captcha Doomscroll cannot show. Try again later, or sign in.                |
+| … does not offer this kind of feed. | The provider has no such feed, e.g. Instagram search. Change what the feed shows.                   |
+| Not found on ….                     | The hashtag or creator does not exist. Check the spelling.                                          |
+| Could not reach ….                  | No connection to the provider. Check your internet connection.                                      |
+| … answered with an error (…).       | The provider had a problem. Try again later.                                                        |
+| … changed something on its side.    | The provider changed its website and Doomscroll needs an update. [Report it](#reporting-a-problem). |
+| The connection to … broke.          | The hidden page Doomscroll fetches through stopped. **Try again**.                                  |
+
+## Video messages
+
+**This video link expired.** Providers' video links only work for a while. Choose **Reload** to
+fetch a fresh one.
+
+**This video cannot be played.** The provider will not play it here: it may be private,
+removed, blocked in your region, or (on YouTube) not allowed in embedded players.
+
+## Signing in
+
+**The sign-in window does not close.** It closes once the provider sets its session cookies. If
+you see the provider's home page signed in and the window stays open, close it and try again.
+
+**Google will not let me sign in to YouTube.** Google sometimes refuses sign-ins in embedded
+browser windows. Try again later; if it keeps refusing, use YouTube feeds signed out.
+
+## The app
+
+**macOS: "cannot be opened because the developer cannot be verified".** See
+[Install](/doomscroll/docs/install/) for how to open it.
+
+**Linux: the window stays blank.** Doomscroll needs WebKitGTK 4.1. Install it with your package
+manager (`libwebkit2gtk-4.1-0` on Debian and Ubuntu, `webkit2gtk4.1` on Fedora), or use the
+AppImage, which brings what it needs.
+
+**Videos stutter with many feeds.** Every visible feed decodes video at once. Use fewer feeds
+per board, switch **Settings → Playback → Video quality** to **Data saver**, or turn off
+**Autoplay** so only the feed you are watching plays.
+
+## Reporting a problem
+
+Look through the [open issues](https://github.com/DavidNiessen/doomscroll/issues) first; someone
+may have reported it already. If not, open a new one:
+
+- For a feed that stopped working, use the
+  [provider form](https://github.com/DavidNiessen/doomscroll/issues/new?template=provider-broken.yml).
+  Say which provider and which kind of feed, and the message it shows.
+- For anything else, [open an issue](https://github.com/DavidNiessen/doomscroll/issues/new/choose)
+  with your system, Doomscroll's version (in **Settings → About**) and what you did.
+
+Leave out anything personal: account names, cookies, or your history.

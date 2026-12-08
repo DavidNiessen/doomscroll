@@ -1,0 +1,116 @@
+---
+title: Writing a provider
+description: Add support for another short-video platform to Doomscroll.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+A provider turns one platform's feeds into Doomscroll's common `FeedItem`s. Read
+[Architecture](/doomscroll/docs/architecture/) first; this page is the checklist.
+
+:::tip
+Open an issue before you start, so we can agree that the platform fits and how it can be
+reached. A provider is a long-term commitment: platforms change their websites, and someone has
+to keep up.
+:::
+
+## Choose a transport
+
+Look at how the platform's own website loads its feed, in your browser's developer tools:
+
+- If its API answers plain requests with the right cookies and headers, use the **HTTP
+  client** (`session.http`). This is simpler and faster; YouTube works this way.
+- If requests need signatures that the website's scripts compute, use the **page bridge**
+  (`session.bridge()`) and set `requires_bridge: true`. Requests then run inside a hidden page
+  on the platform's own website. If the website needs help signing them, pass a `prepare`
+  script with the request, as TikTok does in `tiktok/prepare.js`.
+
+## Steps
+
+<Steps>
+
+1. **Name it.** Add a variant to `ProviderId` in `crates/doomscroll-core/src/ids.rs`, with its
+   machine name in `as_str`, its serde name, and in `ALL`.
+
+2. **Describe it.** Create `crates/doomscroll-providers/src/<name>/mod.rs` with a type that
+   implements `Provider`. Its `ProviderDescriptor` lists:
+   - `sources`: each `SourceKind` it supports, whether that needs an account
+     (`AuthRequirement`), and `.experimental()` for sources that break often;
+   - `login`: the sign-in page, and the cookies that exist once someone is signed in;
+   - `media`: the hosts videos may come from, plus the `Referer` and cookies they need. The
+     media proxy refuses every other host.
+
+3. **Fetch and parse.** Implement `fetch_page`. Keep requests in `mod.rs` and parsing in its
+   own module, as the existing providers do, and:
+   - parse defensively: skip a single item that does not fit rather than failing the page, and
+     return `ProviderError::parse` only when the response as a whole is not what you expect;
+   - map the platform's answers to the right `ProviderError`: `AuthRequired`, `SessionExpired`,
+     `RateLimited`, `Challenge`, `NotFound` — the interface explains each one to the user;
+   - keep pagination state in a `Cursor` with `Cursor::encode`; any serializable state works;
+   - lower-case hashtags without `#`, and fill `sponsored`, `duration_ms` and `aspect_ratio`
+     where the platform says them.
+
+4. **Register it** in `all()` and `get()` in `crates/doomscroll-providers/src/lib.rs`.
+
+5. **Test it** with recorded responses, see [below](#tests).
+
+6. **Regenerate the bindings** with `pnpm rust:test`; `ProviderId` in TypeScript gains the new
+   name.
+
+7. **Teach the interface.** `pnpm typecheck` points at every place that has to handle the new
+   provider. You will at least add:
+   - its name under `providers` in `apps/app/src/locales/en.ts` and the other languages;
+   - a tag colour `--ds-provider-<name>` for both themes in `packages/tokens/src/tokens.css`,
+     and its mapping in `tailwind.css`. Pick a neutral hue that is not the platform's brand
+     colour: Doomscroll never imitates provider branding.
+
+8. **Document it** in the table on [Boards and feeds](/doomscroll/docs/boards-and-feeds/).
+
+</Steps>
+
+## Tests
+
+Provider tests run against recorded responses in
+`crates/doomscroll-providers/tests/fixtures/<name>/`, never the network. `doomscroll_core::testing`
+has what you need:
+
+```rust
+let http = Arc::new(
+    StaticHttp::default()
+        // Answers the first request whose URL contains this text.
+        .respond("api/feed", fixture("example/feed.json")),
+);
+let session = guest_session(http.clone());
+
+let page = Example::new()
+    .fetch_page(&session, &FeedSource::ForYou, None)
+    .await
+    .unwrap();
+
+assert_eq!(page.items[0].author.handle, "someone");
+assert!(page.next.is_some());
+```
+
+For bridge providers, wrap the `StaticHttp` in `StaticBridge::new` and use `bridge_session`.
+
+Cover at least: the first page, a following page from its cursor, the end of the feed, a
+signed-out request for something that needs an account, and an error answer.
+
+### Recording fixtures
+
+Save a real response from your browser's developer tools, then **anonymize it** before you
+commit it: replace user names, ids, captions, avatars, URLs with tokens, and any cookies or
+signatures with made-up values of the same shape. Keep the structure exactly as it was; that is
+what the tests are about. Trim long lists to the few items your tests need.
+
+### Live tests
+
+A provider reachable over HTTP can add a live test that runs against the real platform, behind
+`live_enabled()`:
+
+```sh
+DOOMSCROLL_LIVE_TESTS=1 cargo test -p doomscroll-providers --test youtube
+```
+
+They are skipped by default and run on a schedule in CI, as an early warning that a platform
+changed. Providers that need the page bridge can only be checked in the running app.

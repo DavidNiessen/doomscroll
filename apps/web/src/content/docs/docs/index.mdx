@@ -3,9 +3,11 @@ title: Introduction
 description: What Doomscroll is, what it is not, and how these docs are organised.
 ---
 
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
 Doomscroll is a free, open-source app for scrolling **TikTok, Instagram Reels and YouTube
 Shorts side by side**, in one fast interface of its own. Put two TikTok feeds next to a
-YouTube Shorts search and an Instagram account, and scroll them all at once.
+YouTube Shorts search and Instagram Reels, and scroll them all at once.
 
 It runs on macOS, Windows and Linux, and has no servers: everything it stores stays on your
 device.
@@ -23,8 +25,33 @@ device.
 - **On your side.** Filters that apply everywhere, a library and history that only you can
   see, and optional daily limits and break reminders.
 
+## Where to go next
+
+<CardGrid>
+  <LinkCard
+    title="Install Doomscroll"
+    href="/doomscroll/docs/install/"
+    description="Downloads for each system, and building from source."
+  />
+  <LinkCard
+    title="Your first board"
+    href="/doomscroll/docs/first-board/"
+    description="From opening the app to scrolling in a minute."
+  />
+  <LinkCard
+    title="Keyboard shortcuts"
+    href="/doomscroll/docs/keyboard-shortcuts/"
+    description="Every key, in one table."
+  />
+  <LinkCard
+    title="Privacy"
+    href="/doomscroll/docs/privacy/"
+    description="What is stored where, and what goes over the network."
+  />
+</CardGrid>
+
 :::note
 Doomscroll is not affiliated with TikTok, Instagram or YouTube. It reads the same data their
 websites use, which can change without notice; when a provider changes something, an update
-of Doomscroll fixes it.
+of Doomscroll fixes it. See [Legal](/doomscroll/docs/legal/).
 :::

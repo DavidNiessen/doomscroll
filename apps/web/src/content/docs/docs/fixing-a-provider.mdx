@@ -1,0 +1,48 @@
+---
+title: Fixing a provider
+description: What to do when TikTok, Instagram or YouTube changes something and a feed breaks.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Doomscroll reads the same data the platforms' websites use. Nobody promised that data would
+stay the same, so feeds break from time to time. The architecture keeps every platform's quirks
+in one small module, so fixes are usually small too.
+
+## Signs of a broken provider
+
+- A feed says **… changed something on its side**: a response no longer has the expected
+  shape (`ProviderError::Parse`).
+- A feed loads but stays empty, or every video fails to play.
+- The scheduled live tests fail in CI.
+
+## Fix it
+
+<Steps>
+
+1. **Find what changed.** Open the platform's website in a browser with the developer tools'
+   network tab open, and load the same kind of feed. Compare its request and response with
+   what the provider module sends and expects.
+
+2. **Record the new response** as a fixture, anonymized as described in
+   [Writing a provider](/doomscroll/docs/writing-a-provider/#recording-fixtures). Add it next to the
+   old one rather than replacing it if both shapes may still be served: platforms often roll
+   changes out gradually.
+
+3. **Write a failing test** that loads the new fixture, then change the request or the parser
+   until it passes. Run every test of the crate:
+
+   ```sh
+   cargo test -p doomscroll-providers
+   ```
+
+4. **Try it in the app** with `pnpm dev`, signed out and, if the feed allows it, signed in.
+
+5. **Open a pull request** titled like `fix(tiktok): read the new cursor field`. Mention which
+   feeds were broken and how you checked the fix.
+
+</Steps>
+
+If you cannot fix it yourself, a good report helps just as much: use the
+[provider form](https://github.com/DavidNiessen/doomscroll/issues/new?template=provider-broken.yml)
+and include the feed, the message, and when it started.
