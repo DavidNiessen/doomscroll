@@ -1,0 +1,70 @@
+---
+/*
+ * The YouTube player the app frames for every YouTube Short. It is
+ * deliberately bare: no site styles, no fonts, nothing but the player.
+ * See src/embed/page.ts.
+ */
+import { href } from '../site';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Doomscroll YouTube player</title>
+    <script is:inline>
+      // Decided before the first paint, so the app never sees the notice.
+      if (window.parent !== window) document.documentElement.dataset.framed = '';
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      #player,
+      #player iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .notice {
+        box-sizing: border-box;
+        max-width: 36rem;
+        margin: 0 auto;
+        padding: 4rem 1.5rem;
+        color: #e8e8ec;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+      }
+      .notice a {
+        color: #d4ff4a;
+      }
+      html[data-framed] .notice,
+      html:not([data-framed]) #player {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="player"></div>
+    <main class="notice">
+      <h1>Nothing to see here</h1>
+      <p>
+        The <a href={href()}>Doomscroll</a> app opens this page inside itself to play YouTube Shorts
+        with its own controls. On its own, it does nothing.
+      </p>
+    </main>
+    <script>
+      import { start } from '../embed/page';
+
+      start();
+    </script>
+  </body>
+</html>

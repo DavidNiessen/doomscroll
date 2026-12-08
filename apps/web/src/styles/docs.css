@@ -1,0 +1,62 @@
+/*
+ * Starlight in Doomscroll's colours and type. Starlight switches themes
+ * with `data-theme` on <html>, the same attribute the tokens key off, so
+ * every `--ds-*` value below follows the reader's theme by itself.
+ */
+@import '@doomscroll/tokens/tokens.css';
+
+:root {
+  --sl-font: var(--ds-font-sans);
+  --sl-font-mono: var(--ds-font-mono);
+
+  /* Dark: white is the text end of the scale, black the page. */
+  --sl-color-accent-low: oklch(0.3 0.07 125);
+  --sl-color-accent: oklch(0.72 0.19 128);
+  --sl-color-accent-high: var(--ds-accent);
+  --sl-color-white: var(--ds-fg);
+  --sl-color-gray-1: oklch(0.9 0.006 285);
+  --sl-color-gray-2: oklch(0.82 0.008 285);
+  --sl-color-gray-3: var(--ds-fg-muted);
+  --sl-color-gray-4: oklch(0.55 0.012 285);
+  --sl-color-gray-5: oklch(0.32 0.01 285);
+  --sl-color-gray-6: var(--ds-surface);
+  --sl-color-black: var(--ds-bg);
+}
+
+:root[data-theme='light'] {
+  /* Light: the scale flips, white is the darkest text. */
+  --sl-color-accent-low: oklch(0.93 0.08 125);
+  --sl-color-accent: oklch(0.5 0.14 130);
+  --sl-color-accent-high: oklch(0.36 0.1 130);
+  --sl-color-white: var(--ds-fg);
+  --sl-color-gray-1: oklch(0.27 0.01 285);
+  --sl-color-gray-2: oklch(0.34 0.012 285);
+  --sl-color-gray-3: var(--ds-fg-muted);
+  --sl-color-gray-4: oklch(0.6 0.012 285);
+  --sl-color-gray-5: oklch(0.85 0.006 285);
+  --sl-color-gray-6: var(--ds-surface);
+  --sl-color-gray-7: oklch(0.975 0.003 285);
+  --sl-color-black: var(--ds-bg);
+}
+
+h1,
+h2,
+h3,
+.site-title {
+  font-family: var(--ds-font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Keys in prose, like <kbd>J</kbd>. */
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--sl-color-gray-5);
+  border-bottom-width: 2px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--sl-color-gray-6);
+  font-family: var(--ds-font-mono);
+  font-size: 0.85em;
+  text-align: center;
+}
