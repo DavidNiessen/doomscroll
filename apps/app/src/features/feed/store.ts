@@ -37,7 +37,10 @@ export interface FeedStream {
   emptyBatches: number;
   /** The item on screen. */
   index: number;
-  /** Bumped by refresh and reset; responses for older generations are dropped. */
+  /**
+   * New for every stream the store creates (refreshes included), never
+   * reused, so responses meant for an earlier stream are dropped.
+   */
   generation: number;
 }
 
@@ -54,13 +57,19 @@ interface FeedsState {
   markSaved: (key: ItemKey, saved: boolean) => void;
   /** Removes items matching `predicate` from every stream (e.g. a hidden creator). */
   removeWhere: (predicate: (item: FeedItem) => boolean) => void;
+  /** Forgets every stream, e.g. after all data was deleted. */
+  resetAll: () => void;
 }
 
 export function feedSignature(feed: Pick<Feed, 'provider' | 'source' | 'accountId'>): string {
   return JSON.stringify([feed.provider, feed.source, feed.accountId ?? null]);
 }
 
-function emptyStream(signature: string, generation = 0): FeedStream {
+let lastGeneration = 0;
+
+function emptyStream(signature: string): FeedStream {
+  lastGeneration += 1;
+  const generation = lastGeneration;
   return {
     signature,
     items: [],
@@ -133,7 +142,7 @@ export const useFeeds = create<FeedsState>()((set, get) => {
       set((state) => ({
         streams: {
           ...state.streams,
-          [feed.id]: emptyStream(signature, (stream?.generation ?? 0) + 1),
+          [feed.id]: emptyStream(signature),
         },
       }));
       void fetchBatch(feed.id, false);
@@ -153,7 +162,7 @@ export const useFeeds = create<FeedsState>()((set, get) => {
       set((state) => ({
         streams: {
           ...state.streams,
-          [feedId]: emptyStream(stream.signature, stream.generation + 1),
+          [feedId]: emptyStream(stream.signature),
         },
       }));
       await fetchBatch(feedId, true);
@@ -207,6 +216,10 @@ export const useFeeds = create<FeedsState>()((set, get) => {
         }
         return { streams };
       });
+    },
+    resetAll: () => {
+      // Responses still in flight find no stream and are dropped.
+      set({ streams: {} });
     },
   };
 });

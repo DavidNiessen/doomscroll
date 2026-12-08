@@ -60,6 +60,7 @@ describe('feed streams', () => {
   it('drops answers that arrive after a refresh', async () => {
     const feed = await makeFeed();
     useFeeds.getState().ensure(feed);
+    const first = useFeeds.getState().streams[feed.id]?.generation ?? 0;
     // Refresh while the first batch is still in flight.
     const refreshed = useFeeds.getState().refresh(feed.id);
     await refreshed;
@@ -67,7 +68,19 @@ describe('feed streams', () => {
     const stream = useFeeds.getState().streams[feed.id];
     const keys = stream?.items.map((item) => item.key) ?? [];
     expect(new Set(keys).size).toBe(keys.length);
-    expect(stream?.generation).toBe(2);
+    expect(stream?.generation).toBeGreaterThan(first);
+  });
+
+  it('drops answers for streams that were forgotten', async () => {
+    const feed = await makeFeed();
+    useFeeds.getState().ensure(feed);
+    // Forget everything while the first batch is in flight, then start over.
+    useFeeds.getState().resetAll();
+    useFeeds.getState().ensure(feed);
+    await settle();
+    const keys = useFeeds.getState().streams[feed.id]?.items.map((item) => item.key) ?? [];
+    expect(keys.length).toBeGreaterThan(0);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it('records errors and recovers on retry', async () => {
