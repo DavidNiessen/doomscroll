@@ -19,9 +19,16 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
-tauri = { version = "2.13.0", features = [] }
+async-trait = "0.1"
+doomscroll-core = { path = "../../../crates/doomscroll-core" }
+doomscroll-net = { path = "../../../crates/doomscroll-net" }
+doomscroll-providers = { path = "../../../crates/doomscroll-providers" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tauri = { version = "2.13.0", features = [] }
+tauri-plugin-webbridge = { path = "../../../plugins/tauri-plugin-webbridge" }
+tracing = "0.1"
+url = "2"
 
 [lints]
 workspace = true
