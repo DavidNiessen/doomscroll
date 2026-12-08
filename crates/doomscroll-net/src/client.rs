@@ -56,7 +56,9 @@ impl CookieJar {
         })
     }
 
-    fn store(&self) -> Arc<Jar> {
+    /// The jar as a `reqwest` cookie store, for clients built elsewhere
+    /// (such as the media proxy's) that must share this identity.
+    pub fn cookie_store(&self) -> Arc<Jar> {
         Arc::clone(&self.0)
     }
 }
@@ -92,7 +94,7 @@ impl NetHttpClient {
     /// Creates a client that reads and writes `jar`.
     pub fn new(jar: CookieJar) -> Result<Self, reqwest::Error> {
         let client = crate::client_builder()
-            .cookie_provider(jar.store())
+            .cookie_provider(jar.cookie_store())
             .build()?;
         Ok(Self { client, jar })
     }
