@@ -3,7 +3,7 @@
   "private": true,
   "description": "Scroll several short-video feeds at once in one fast, native app.",
   "license": "MIT",
-  "author": "David Nießen <david@niessen.dev>",
+  "author": "David Nießen",
   "homepage": "https://github.com/DavidNiessen/doomscroll",
   "repository": {
     "type": "git",

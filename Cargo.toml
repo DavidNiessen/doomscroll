@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
-authors = ["David Nießen <david@niessen.dev>"]
+authors = ["David Nießen"]
 repository = "https://github.com/DavidNiessen/doomscroll"
 homepage = "https://github.com/DavidNiessen/doomscroll"
 
