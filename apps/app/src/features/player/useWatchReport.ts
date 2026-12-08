@@ -21,8 +21,9 @@ export function useWatchReport({
   ended,
 }: {
   itemKey: ItemKey;
-  feedId: FeedId;
-  boardId: BoardId;
+  /** Where it played; nothing when replayed from the library or history. */
+  feedId?: FeedId | undefined;
+  boardId?: BoardId | undefined;
   active: boolean;
   playing: boolean;
   ended: boolean;
@@ -53,7 +54,13 @@ export function useWatchReport({
       const watchMs = Math.round(watched.current);
       if (watchMs < MIN_WATCH_MS && !completed.current) return;
       api.watch
-        .record({ itemKey, feedId, boardId, watchMs, completed: completed.current })
+        .record({
+          itemKey,
+          ...(feedId ? { feedId } : {}),
+          ...(boardId ? { boardId } : {}),
+          watchMs,
+          completed: completed.current,
+        })
         .catch((error: unknown) => {
           console.warn('could not record a view', error);
         });
