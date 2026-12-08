@@ -1,15 +1,16 @@
 import { type SyntheticEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/ui/Button';
-import { Dialog } from '@/components/ui/Dialog';
-import { Input } from '@/components/ui/Input';
+import { Button } from './Button';
+import { Dialog } from './Dialog';
+import { Input } from './Input';
 
-/** Names a new collection or renames one. */
-export function CollectionDialog({
+/** Asks for a name: for something new, or to rename something. */
+export function NameDialog({
   open,
   onOpenChange,
   title,
+  label,
   initialName = '',
   submitLabel,
   onSubmit,
@@ -17,6 +18,8 @@ export function CollectionDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /** Labels the text field. */
+  label: string;
   initialName?: string;
   submitLabel: string;
   /** Resolves to whether the dialog may close. */
@@ -27,6 +30,7 @@ export function CollectionDialog({
       {/* Remounted per opening so it starts from `initialName`. */}
       {open && (
         <NameForm
+          label={label}
           initialName={initialName}
           submitLabel={submitLabel}
           onCancel={() => {
@@ -42,11 +46,13 @@ export function CollectionDialog({
 }
 
 function NameForm({
+  label,
   initialName,
   submitLabel,
   onCancel,
   onSubmit,
 }: {
+  label: string;
   initialName: string;
   submitLabel: string;
   onCancel: () => void;
@@ -69,7 +75,7 @@ function NameForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <label className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t('library.collectionName')}</span>
+        <span className="text-sm font-medium">{label}</span>
         <Input
           value={name}
           maxLength={60}
