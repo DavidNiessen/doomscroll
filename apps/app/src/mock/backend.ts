@@ -118,6 +118,18 @@ export class MockBackend {
 
   private seed(): void {
     this.settings.onboardingCompleted = true;
+    // Several feeds of the same provider side by side, signed in and out.
+    const instagram = this.handlers.account_sign_in({ provider: 'instagram' }) as Account;
+    this.createBoard('Everything', '🌀', [
+      newFeed('tiktok', { kind: 'forYou' }),
+      newFeed('tiktok', { kind: 'hashtag', tag: 'diy' }),
+      newFeed('youtube', { kind: 'forYou' }),
+      { ...newFeed('instagram', { kind: 'forYou' }), accountId: instagram.id },
+      {
+        ...newFeed('instagram', { kind: 'creator', handle: 'tinykitchen' }),
+        accountId: instagram.id,
+      },
+    ]);
     this.createBoard('Morning mix', '☕', [
       newFeed('tiktok', { kind: 'forYou' }),
       newFeed('youtube', { kind: 'forYou' }),
