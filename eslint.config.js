@@ -91,7 +91,7 @@ export default tseslint.config(
   },
   // Scripts injected into provider pages by the page bridge
   {
-    files: ['crates/doomscroll-providers/src/**/*.js'],
+    files: ['crates/doomscroll-providers/src/**/*.js', 'plugins/*/src/**/*.js'],
     languageOptions: {
       sourceType: 'script',
       globals: { ...globals.browser },

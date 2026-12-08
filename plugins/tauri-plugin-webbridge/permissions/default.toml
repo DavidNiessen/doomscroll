@@ -1,0 +1,9 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = """
+Grants nothing. The plugin adds the `respond` permission at runtime, scoped
+to its own hidden webviews and to the origins of each session. App windows
+never need access to this plugin's commands.
+"""
+permissions = []

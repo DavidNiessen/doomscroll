@@ -1,0 +1,29 @@
+[package]
+name = "tauri-plugin-webbridge"
+description = "Hidden webview sessions that run HTTP requests inside a website's own page context."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+# Required by `tauri-plugin` to pass the plugin's permissions to the app.
+links = "tauri-plugin-webbridge"
+exclude = ["/android/build", "/android/.gradle", "/ios/.build"]
+
+[dependencies]
+tauri = { version = "2.13.0", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["sync", "time", "macros", "fs"] }
+tracing = "0.1"
+url = { version = "2", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[lints]
+workspace = true

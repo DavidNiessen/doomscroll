@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "apps/app/src-tauri"]
+members = ["crates/*", "plugins/*", "apps/app/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,7 +12,9 @@ repository = "https://github.com/DavidNiessen/doomscroll"
 homepage = "https://github.com/DavidNiessen/doomscroll"
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+# `deny` rather than `forbid` so the FFI glue of the mobile builds can opt
+# out locally, with a reason, where Tauri macros generate native bindings.
+unsafe_code = "deny"
 missing_debug_implementations = "warn"
 rust_2018_idioms = { level = "warn", priority = -1 }
 
