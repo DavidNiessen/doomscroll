@@ -21,14 +21,34 @@ tauri-build = { version = "2.8.0", features = [] }
 [dependencies]
 async-trait = "0.1"
 doomscroll-core = { path = "../../../crates/doomscroll-core" }
+doomscroll-media = { path = "../../../crates/doomscroll-media" }
 doomscroll-net = { path = "../../../crates/doomscroll-net" }
 doomscroll-providers = { path = "../../../crates/doomscroll-providers" }
+http = "1"
+log = "0.4"
+lru = "0.16"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sys-locale = "0.3"
 tauri = { version = "2.13.0", features = [] }
+tauri-plugin-log = "2"
+tauri-plugin-opener = "2"
 tauri-plugin-webbridge = { path = "../../../plugins/tauri-plugin-webbridge" }
-tracing = "0.1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "sync", "time"] }
+# `log` makes tracing events reach the log plugin's files and console.
+tracing = { version = "0.1", features = ["log"] }
+ts-rs = { version = "12", features = ["serde-compat", "uuid-impl", "serde-json-impl", "no-serde-warnings"] }
 url = "2"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+
+[dev-dependencies]
+doomscroll-core = { path = "../../../crates/doomscroll-core", features = ["testing"] }
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true

@@ -88,7 +88,8 @@ pub fn to_fetch_request(request: HttpRequest) -> FetchRequest {
     }
 }
 
-fn to_provider_error(error: BridgeError) -> ProviderError {
+/// Maps a plugin failure to the provider error the engine understands.
+pub fn to_provider_error(error: BridgeError) -> ProviderError {
     match error {
         // `fetch` rejects on network failures, so these are network errors.
         BridgeError::Script(message) => ProviderError::network(message),
