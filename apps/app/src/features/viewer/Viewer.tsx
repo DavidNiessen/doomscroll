@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useItemActions } from '@/features/feed/actions';
 import { columns } from '@/features/feed/columns';
 import { ItemView } from '@/features/feed/ItemView';
+import { usePlaybackOptions } from '@/features/player/playback';
 import type { MediaHandle } from '@/features/player/types';
 import { usePrefetch } from '@/features/player/usePrefetch';
 import { useSnapScroller } from '@/features/player/useSnapScroller';
@@ -186,9 +187,14 @@ function ViewerBody({
   );
 
   const autoAdvance = settings.playback.autoAdvance;
+  const options = usePlaybackOptions(VIEWER_ID, {
+    rate: settings.playback.defaultRate,
+    loop: !autoAdvance && settings.playback.loopVideos,
+  });
+  const { loop } = options;
   const onEnded = useCallback(() => {
-    if (autoAdvance) next();
-  }, [autoAdvance, next]);
+    if (autoAdvance && !loop) next();
+  }, [autoAdvance, loop, next]);
 
   const atEnd = index >= list.length - 1 && !hasMore;
 
@@ -231,7 +237,8 @@ function ViewerBody({
                     mounted={distance === 0 || distance === 1}
                     playing={distance === 0 && playing}
                     userPaused={userPaused}
-                    autoAdvance={autoAdvance}
+                    rate={options.rate}
+                    loop={loop}
                     onTogglePause={togglePause}
                     onEnded={onEnded}
                     handleRef={handle}

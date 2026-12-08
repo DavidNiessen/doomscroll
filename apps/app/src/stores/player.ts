@@ -20,6 +20,22 @@ export interface FocusSnapshot {
   audioLockId: FeedId | null;
 }
 
+/**
+ * A choice made for this session (speed, repeat). It holds only as long as
+ * the default it replaced: changing a feed's speed in its settings starts
+ * from the new one.
+ */
+export interface Override<T> {
+  value: T;
+  /** The default when the choice was made. */
+  base: T;
+}
+
+/** The session's choice, or `base` when there is none for this default. */
+export function overridden<T>(override: Override<T> | undefined, base: T): T {
+  return override && override.base === base ? override.value : base;
+}
+
 interface PlayerState {
   /** The feed that receives keyboard commands; it has the sound unless it is locked elsewhere. */
   focusedFeedId: FeedId | null;
@@ -36,6 +52,10 @@ interface PlayerState {
   suspendedFor: readonly SuspendReason[];
   /** Settings were applied once; later settings changes keep user choices. */
   initialized: boolean;
+  /** Speeds chosen for this session, by feed (or the viewer). */
+  rates: Readonly<Partial<Record<FeedId, Override<number>>>>;
+  /** Whether videos repeat, chosen for this session, by feed (or the viewer). */
+  loops: Readonly<Partial<Record<FeedId, Override<boolean>>>>;
   focus: (id: FeedId | null) => void;
   /** Keeps the sound on `id`, or lets it follow the focus again with `null`. */
   lockAudio: (id: FeedId | null) => void;
@@ -64,6 +84,10 @@ interface PlayerState {
   /** Adds or lifts one reason; playback resumes once none is left. */
   setSuspended: (reason: SuspendReason, suspended: boolean) => void;
   initialize: (defaults: { muted: boolean; volume: number }) => void;
+  /** Plays `id` at `rate` for this session, instead of `base`. */
+  setRate: (id: FeedId, rate: number, base: number) => void;
+  /** Repeats videos of `id` or not for this session, instead of `base`. */
+  setLoop: (id: FeedId, loop: boolean, base: boolean) => void;
 }
 
 type Snapshot = Pick<PlayerState, 'focusedFeedId' | 'audioLockId'>;
@@ -95,6 +119,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   suspended: false,
   suspendedFor: [],
   initialized: false,
+  rates: {},
+  loops: {},
   focus: (focusedFeedId) => {
     set({ focusedFeedId });
   },
@@ -163,5 +189,11 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   },
   initialize: ({ muted, volume }) => {
     set((state) => (state.initialized ? state : { muted, volume, initialized: true }));
+  },
+  setRate: (id, value, base) => {
+    set((state) => ({ rates: { ...state.rates, [id]: { value, base } } }));
+  },
+  setLoop: (id, value, base) => {
+    set((state) => ({ loops: { ...state.loops, [id]: { value, base } } }));
   },
 }));
