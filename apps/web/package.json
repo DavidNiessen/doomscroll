@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/demo.ts",
     "preview": "astro preview",
     "typecheck": "astro check",
     "test": "vitest run",
@@ -29,6 +29,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
+    "@doomscroll/app": "workspace:*",
     "@doomscroll/tsconfig": "workspace:*",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",

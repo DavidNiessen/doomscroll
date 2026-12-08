@@ -26,7 +26,7 @@ export default defineConfig({
   ],
   // `--ignore-lock` lets it run beside a preview server of your own.
   webServer: {
-    command: `pnpm exec astro build && pnpm exec astro preview --port ${port} --ignore-lock`,
+    command: `pnpm build && pnpm exec astro preview --port ${port} --ignore-lock`,
     url: `http://localhost:${port}/doomscroll/`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
