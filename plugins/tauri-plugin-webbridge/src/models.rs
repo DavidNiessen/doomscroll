@@ -99,7 +99,19 @@ pub(crate) fn host_allowed(allowed: &[String], host: &str) -> bool {
     })
 }
 
-/// An HTTP request to run with the page's own `fetch`.
+/// How the page sends a [`FetchRequest`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Transport {
+    /// The page's `fetch`.
+    #[default]
+    Fetch,
+    /// An `XMLHttpRequest`, for sites whose scripts only sign those (they
+    /// hook `XMLHttpRequest` the way their own HTTP client uses it).
+    Xhr,
+}
+
+/// An HTTP request to run inside the page, as the page's own scripts would.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FetchRequest {
     pub url: String,
@@ -108,6 +120,8 @@ pub struct FetchRequest {
     pub headers: Vec<(String, String)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
+    #[serde(default)]
+    pub transport: Transport,
 }
 
 impl FetchRequest {
@@ -117,6 +131,7 @@ impl FetchRequest {
             method: "GET".into(),
             headers: Vec::new(),
             body: None,
+            transport: Transport::Fetch,
         }
     }
 }
