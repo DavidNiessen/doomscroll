@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/components/ui/cn';
 import { IconButton } from '@/components/ui/IconButton';
+import { Logo } from '@/components/ui/Logo';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/Menu';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { SessionTimer } from '@/features/wellbeing/SessionTimer';
@@ -76,7 +77,7 @@ export function Sidebar() {
       <div className={cn('flex h-14 items-center gap-2 px-3', collapsed && 'justify-center')}>
         {!collapsed && (
           <>
-            <img src="/logo.svg" alt="" className="size-7" />
+            <Logo className="size-7" />
             <span className="font-display flex-1 text-base font-semibold tracking-tight">
               {t('app.name')}
             </span>

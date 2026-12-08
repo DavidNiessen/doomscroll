@@ -2,6 +2,7 @@ import { BookOpen, Bug, Code2, Globe, Scale } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Logo } from '@/components/ui/Logo';
 import { api } from '@/lib/api';
 import { DOCS_URL, LICENSE_URL, NEW_ISSUE_URL, REPOSITORY_URL, WEBSITE_URL } from '@/lib/links';
 import { useAppInfo } from '@/lib/queries';
@@ -47,7 +48,7 @@ export function AboutSection() {
   return (
     <>
       <div className="mb-8 flex items-center gap-4">
-        <img src="/logo.svg" alt="" className="size-14 rounded-xl" />
+        <Logo className="size-14 rounded-xl" />
         <div>
           <p className="font-display text-xl font-semibold">{t('app.name')}</p>
           <p className="text-fg-muted text-sm">

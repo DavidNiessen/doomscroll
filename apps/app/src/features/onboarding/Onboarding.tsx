@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { Input } from '@/components/ui/Input';
+import { Logo } from '@/components/ui/Logo';
 import { ProviderBadge } from '@/components/ui/ProviderBadge';
 import { useSignIn } from '@/features/accounts/useSignIn';
 import { useCreateBoard } from '@/features/board/mutations';
@@ -137,7 +138,7 @@ export function Onboarding() {
 
         {step === 'welcome' && (
           <section className="animate-fade-in text-center">
-            <img src="/logo.svg" alt="" className="mx-auto mb-6 size-16" />
+            <Logo className="mx-auto mb-6 size-16" />
             <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
               {t('onboarding.welcome')}
             </h1>
