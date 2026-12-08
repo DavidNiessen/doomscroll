@@ -32,8 +32,18 @@ export type EmbedEvent =
   | { type: 'state'; state: EmbedPlayback }
   /** Sent a few times per second while playing, in seconds. */
   | { type: 'time'; current: number; duration: number }
-  /** A YouTube player error code (2, 5, 100, 101, 150, ...). */
+  /**
+   * A YouTube player error code (2, 5, 100, 101, 150, ...), or
+   * {@link PLAYER_UNAVAILABLE}.
+   */
   | { type: 'error'; code: number };
+
+/**
+ * The error code the page sends when there is no YouTube player at all:
+ * the player script did not load, or the page was opened without a valid
+ * video id. YouTube's own codes are all positive.
+ */
+export const PLAYER_UNAVAILABLE = -1;
 
 export interface Envelope<T> {
   channel: typeof CHANNEL;
