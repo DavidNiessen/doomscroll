@@ -115,7 +115,7 @@
   --ds-duration-slow: 360ms;
 
   /* Layout */
-  --ds-feed-min-width: 300px;
+  --ds-feed-min-width: 240px;
   --ds-feed-max-width: 520px;
   --ds-sidebar-width: 248px;
   --ds-titlebar-height: 44px;

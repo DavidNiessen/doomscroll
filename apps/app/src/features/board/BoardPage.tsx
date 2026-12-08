@@ -189,7 +189,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
     width: size.width,
     height: size.height,
     weights: shown.map((feed) => feed.options.width ?? 1),
-    minWidth: cssPixels('--ds-feed-min-width', 300),
+    minWidth: cssPixels('--ds-feed-min-width', 240),
     maxWidth: cssPixels('--ds-feed-max-width', 520),
     gap: GAP,
     compact,

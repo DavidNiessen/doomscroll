@@ -57,7 +57,8 @@ export function FeedHeader({
   return (
     <header
       className={cn(
-        'border-border flex h-11 shrink-0 items-center gap-2 border-b pr-1 pl-3',
+        // A size container: narrow columns drop the focus button (it is in the menu).
+        'border-border @container flex h-11 shrink-0 items-center gap-2 border-b pr-1 pl-3',
         focused && 'shadow-[inset_0_-2px_0_var(--ds-accent)]',
       )}
     >
@@ -68,9 +69,9 @@ export function FeedHeader({
         <div className="text-fg-muted flex min-w-0 items-center gap-1.5 text-xs">
           <ProviderBadge provider={feed.provider} className="font-normal" />
           <span aria-hidden>·</span>
-          <span className="flex min-w-0 items-center gap-1 truncate">
+          <span className="flex min-w-0 items-center gap-1">
             <UserRound className="size-3 shrink-0" aria-hidden />
-            {account ? account.label : t('feed.signedOut')}
+            <span className="truncate">{account ? account.label : t('feed.signedOut')}</span>
           </span>
           {feed.options.incognito && (
             <>
@@ -93,7 +94,7 @@ export function FeedHeader({
         label={solo ? t('common.back') : t('feed.focus')}
         shortcut="F"
         size="sm"
-        className="hidden md:inline-flex"
+        className="hidden md:@min-[20rem]:inline-flex"
         onClick={onToggleSolo}
       >
         {solo ? <Minimize2 /> : <Maximize2 />}
@@ -105,6 +106,13 @@ export function FeedHeader({
           </IconButton>
         </MenuTrigger>
         <MenuContent>
+          <MenuItem
+            icon={solo ? <Minimize2 /> : <Maximize2 />}
+            onSelect={onToggleSolo}
+            className="hidden md:flex"
+          >
+            {solo ? t('feed.leaveFocus') : t('feed.focus')}
+          </MenuItem>
           <MenuItem icon={<Pencil />} onSelect={onEdit}>
             {t('feed.edit')}
           </MenuItem>

@@ -34,12 +34,14 @@ export function MenuItem({
   onSelect,
   danger = false,
   disabled = false,
+  className,
 }: {
   icon?: ReactNode;
   children: ReactNode;
   onSelect: () => void;
   danger?: boolean;
   disabled?: boolean;
+  className?: string;
 }) {
   return (
     <Primitive.Item
@@ -50,6 +52,7 @@ export function MenuItem({
         danger
           ? 'text-danger data-[highlighted]:bg-danger-muted'
           : 'text-fg data-[highlighted]:bg-surface-hover',
+        className,
       )}
     >
       {icon}
