@@ -201,7 +201,9 @@ pub enum LoginOutcome {
     Cancelled,
 }
 
-/// Whether `cookies` contain every cookie in `required` with a value.
+/// Whether `cookies` contain every cookie in `required` with a value. On
+/// mobile, the native sign-in screens make this check themselves.
+#[cfg(any(desktop, test))]
 pub(crate) fn has_session(cookies: &[Cookie], required: &[String]) -> bool {
     !required.is_empty()
         && required.iter().all(|name| {

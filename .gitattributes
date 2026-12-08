@@ -5,6 +5,11 @@
 *.ico binary
 *.icns binary
 *.woff2 binary
+*.jar binary
+
+# Windows scripts need CRLF line endings
+*.bat text eol=crlf
+*.cmd text eol=crlf
 
 # Generated files: collapsed in diffs, excluded from language stats
 pnpm-lock.yaml linguist-generated=true -diff

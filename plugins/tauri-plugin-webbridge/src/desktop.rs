@@ -26,7 +26,10 @@ use crate::models::{
     Cookie, FetchRequest, FetchResponse, LoginOptions, LoginOutcome, Profile, ScriptResult,
     SessionId, SessionOptions, has_session,
 };
-use crate::{LABEL_PREFIX, LOGIN_LABEL_PREFIX, script};
+use crate::{LABEL_PREFIX, script};
+
+/// Window labels of sign-in windows start with this.
+const LOGIN_LABEL_PREFIX: &str = "webbridge-login-";
 
 /// How often a login window's cookies are checked.
 const LOGIN_POLL: Duration = Duration::from_secs(1);

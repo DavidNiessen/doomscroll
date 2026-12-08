@@ -55,8 +55,6 @@ pub use crate::models::{
 
 /// Window labels of hidden sessions start with this.
 pub(crate) const LABEL_PREFIX: &str = "webbridge-session-";
-/// Window labels of sign-in windows start with this.
-pub(crate) const LOGIN_LABEL_PREFIX: &str = "webbridge-login-";
 
 /// Access to the plugin from any [`Manager`].
 pub trait WebBridgeExt<R: Runtime> {
