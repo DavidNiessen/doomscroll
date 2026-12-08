@@ -114,6 +114,10 @@ cargo test -p doomscroll-providers
   walks through the `Provider` trait, sign-in and playback. Open a feature request first: a
   provider is a lasting commitment to keep it working.
 
+Every day, CI also runs the provider check: every feed that works signed out, loaded the way the
+app loads it, against the real sites. It opens an issue when a feed breaks. Run it yourself with
+`cargo run -p doomscroll --example canary` (on a Linux server, under `xvfb-run -a`).
+
 Fixtures must not contain anything personal. Replace account names, IDs, cookies and tokens
 before you commit one.
 
