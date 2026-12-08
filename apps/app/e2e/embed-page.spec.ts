@@ -1,10 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 
 /**
- * The embed page, framed by a stand-in for the app on another origin,
- * with a scripted fake of YouTube's IFrame Player API in place of the
- * real one: these tests check the page's own work, not YouTube's.
+ * The embed page (embed/index.html), framed by a stand-in for the app on
+ * another origin, with a scripted fake of YouTube's IFrame Player API in
+ * place of the real one: these tests check the page's own work, not
+ * YouTube's. The page has no layout to speak of, so one screen size is
+ * enough.
  */
+test.skip(({ isMobile }) => isMobile, 'the page is the same at every size');
 
 /**
  * The page under test, served under another name than the stand-in app:
@@ -12,7 +15,7 @@ import { expect, type Page, test } from '@playwright/test';
  * let a page frame a local server across that line.
  */
 function embedUrl(query: string): string {
-  const url = new URL(`/doomscroll/embed/${query}`, test.info().project.use.baseURL);
+  const url = new URL(`/embed/${query}`, test.info().project.use.baseURL);
   url.hostname = '127.0.0.1';
   return url.href;
 }
@@ -51,8 +54,8 @@ interface AppWindow {
 
 /**
  * Plays the app: frames the embed page, says hello once it loaded, and
- * keeps everything it hears from it. Runs on a page of the built site, so
- * the stand-in app has a real, local origin of its own.
+ * keeps everything it hears from it. Runs on the test server's own copy
+ * of the page, so the stand-in app has a real, local origin of its own.
  */
 async function openEmbed(page: Page, query: string, api: 'fake' | 'unreachable' = 'fake') {
   await page.route('https://www.youtube.com/iframe_api', (route) =>
@@ -60,7 +63,7 @@ async function openEmbed(page: Page, query: string, api: 'fake' | 'unreachable' 
       ? route.fulfill({ contentType: 'text/javascript', body: FAKE_API })
       : route.abort('connectionrefused'),
   );
-  await page.goto('/doomscroll/embed/');
+  await page.goto('/embed/');
   const src = embedUrl(query);
   await page.evaluate((src) => {
     const app = window as unknown as AppWindow & Window;
@@ -152,11 +155,11 @@ test('explains itself and loads nothing when opened directly', async ({ page }) 
     loadedYouTube = true;
     return route.abort();
   });
-  await page.goto('/doomscroll/embed/?v=dQw4w9WgXcQ');
+  await page.goto('/embed/?v=dQw4w9WgXcQ');
   await expect(page.getByRole('heading', { name: 'Nothing to see here' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Doomscroll' })).toHaveAttribute(
     'href',
-    '/doomscroll/',
+    'https://davidniessen.github.io/doomscroll/',
   );
   expect(loadedYouTube).toBe(false);
 });

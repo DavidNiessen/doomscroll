@@ -32,7 +32,12 @@ export default defineConfig({
   // A production build (with the mock backend) rather than the dev
   // server: closer to what ships, and it runs beside `pnpm dev`.
   webServer: {
-    command: `pnpm exec vite build --mode e2e --outDir ${outDir} --emptyOutDir && pnpm exec vite preview --outDir ${outDir} --port ${port} --strictPort`,
+    command: [
+      `pnpm exec vite build --mode e2e --outDir ${outDir} --emptyOutDir`,
+      // The YouTube embed page, at /embed/ as in the app.
+      `pnpm exec vite build --config vite.embed.config.ts --mode e2e --outDir ${outDir}`,
+      `pnpm exec vite preview --outDir ${outDir} --port ${port} --strictPort`,
+    ].join(' && '),
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
   },

@@ -75,7 +75,7 @@ function loadApi(onFail: () => void): Promise<YouTubeApi> {
 
 export function start(): void {
   const mount = document.getElementById('player');
-  // Opened on its own, the page only explains itself (see embed.astro).
+  // Opened on its own, the page only explains itself (see embed/index.html).
   if (!mount || window.parent === window) return;
 
   let target: string | null = null;

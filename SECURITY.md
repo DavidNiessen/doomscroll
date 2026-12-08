@@ -47,7 +47,7 @@ These are the parts where a flaw does the most harm:
   itself in the browser (`open_in_browser` in `apps/app/src-tauri/src/commands.rs`).
 - **Updates.** An update is installed only when it is signed with the project's key and its
   version is newer than the installed one. A way around either check is a vulnerability.
-- **The YouTube embed page** (`apps/web/src/embed/page.ts`), served by GitHub Pages. It talks to
+- **The YouTube embed page** (`apps/app/src/embed/page.ts`), served by GitHub Pages. It talks to
   the app with the messages in `packages/embed-protocol`, takes commands only from the window
   that frames it, and must never do more than play the one public video it was given.
 - **The app's permissions.** The Tauri capabilities in `apps/app/src-tauri/capabilities` and the
