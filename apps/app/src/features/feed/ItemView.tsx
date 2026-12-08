@@ -180,7 +180,7 @@ export function ItemView({
     }, CONTROLS_IDLE_MS);
   };
   const controlsShown =
-    active && !playback.failed && (awake || focusWithin || menuOpen || userPaused);
+    active && !playback.failure && (awake || focusWithin || menuOpen || userPaused);
 
   const rate = holding ? 2 : baseRate;
   const mediaProps = {
@@ -322,7 +322,7 @@ export function ItemView({
         />
       ))}
 
-      {active && userPaused && !playback.failed && (
+      {active && userPaused && !playback.failure && (
         <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
           <span className="grid size-16 place-items-center rounded-full bg-black/40 backdrop-blur">
             <Play className="size-8 fill-white" aria-hidden />
@@ -345,10 +345,14 @@ export function ItemView({
         </span>
       )}
 
-      {active && playback.failed && (
+      {active && playback.failure && (
         <div className="absolute inset-0 z-20 grid place-items-center bg-black/70 p-6 text-center">
           <div>
-            <p className="text-sm">{t('item.unavailable')}</p>
+            <p className="text-sm" role="alert">
+              {playback.failure === 'noPlayer'
+                ? t('item.noPlayer', { provider })
+                : t('item.unavailable')}
+            </p>
             <div className="mt-4 flex justify-center gap-2">
               <button
                 type="button"

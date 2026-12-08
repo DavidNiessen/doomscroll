@@ -11,9 +11,15 @@ export interface PlaybackState {
   /** Seconds; 0 while unknown. */
   duration: number;
   ended: boolean;
-  /** The media cannot be played (gone, expired, unsupported). */
-  failed: boolean;
+  /** Why the media does not play, if it cannot. */
+  failure: PlaybackFailure | null;
 }
+
+/**
+ * `unplayable`: the provider will not play it (gone, expired, unsupported).
+ * `noPlayer`: the provider's player never loaded (YouTube's embed page).
+ */
+export type PlaybackFailure = 'unplayable' | 'noPlayer';
 
 export const INITIAL_PLAYBACK: PlaybackState = {
   playing: false,
@@ -21,7 +27,7 @@ export const INITIAL_PLAYBACK: PlaybackState = {
   current: 0,
   duration: 0,
   ended: false,
-  failed: false,
+  failure: null,
 };
 
 /** Imperative controls a media implementation exposes to the overlay and shortcuts. */

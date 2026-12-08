@@ -200,6 +200,7 @@ export const de: Translation = {
     volume: 'Lautstärke',
     holdForSpeed: 'Halten für 2×',
     unavailable: 'Dieses Video kann nicht abgespielt werden.',
+    noPlayer: 'Der Player von {{provider}} hat nicht geladen.',
     expired: 'Der Link zu diesem Video ist abgelaufen.',
     reload: 'Neu laden',
     image: 'Bild {{index}} von {{count}}',
