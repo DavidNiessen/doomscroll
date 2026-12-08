@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/components/ui/cn';
+import { usePlaybackOptions } from '@/features/player/playback';
 import type { MediaHandle } from '@/features/player/types';
 import { usePrefetch } from '@/features/player/usePrefetch';
 import { prefersReducedMotion, useSnapScroller } from '@/features/player/useSnapScroller';
@@ -80,6 +81,11 @@ export function FeedColumn({
   const userPaused = pausedAt === index;
   const signature = feedSignature(feed);
   const autoAdvance = feed.options.autoAdvance ?? settings.playback.autoAdvance;
+  const options = usePlaybackOptions(feed.id, {
+    rate: feed.options.playbackRate ?? settings.playback.defaultRate,
+    loop: !autoAdvance && settings.playback.loopVideos,
+  });
+  const { loop } = options;
   // The feed you listen to keeps playing when it is scrolled out of view.
   // The others play when autoplay is on and they are not set aside.
   const playing =
@@ -124,8 +130,8 @@ export function FeedColumn({
   }, [step]);
 
   const onEnded = useCallback(() => {
-    if (autoAdvance) next();
-  }, [autoAdvance, next]);
+    if (autoAdvance && !loop) next();
+  }, [autoAdvance, loop, next]);
 
   const togglePause = useCallback(() => {
     const at = useFeeds.getState().streams[feed.id]?.index ?? 0;
@@ -238,13 +244,13 @@ export function FeedColumn({
                   focusId={feed.id}
                   feedId={feed.id}
                   boardId={boardId}
-                  playbackRate={feed.options.playbackRate}
+                  rate={options.rate}
+                  loop={loop}
                   saved={stream?.saved.has(item.key) ?? false}
                   active={distance === 0}
                   mounted={mounted}
                   playing={distance === 0 && playing}
                   userPaused={userPaused}
-                  autoAdvance={autoAdvance}
                   onTogglePause={togglePause}
                   onEnded={onEnded}
                   handleRef={handle}

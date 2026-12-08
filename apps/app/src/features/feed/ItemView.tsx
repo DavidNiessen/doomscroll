@@ -1,4 +1,3 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
   Bookmark,
@@ -31,7 +30,6 @@ import type { FeedId } from '@/lib/bindings/FeedId';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
 import { compactNumber, relativeTime } from '@/lib/format';
 import { providerName } from '@/lib/labels';
-import { settingsQuery } from '@/lib/queries';
 import { audioFeedId, usePlayer } from '@/stores/player';
 
 import { useItemActions } from './actions';
@@ -50,8 +48,10 @@ export interface ItemViewProps {
   /** The feed and board it plays in, for the watch history; none in the viewer. */
   feedId?: FeedId | undefined;
   boardId?: BoardId | undefined;
-  /** The feed's own speed; the default speed from the settings otherwise. */
-  playbackRate?: number | undefined;
+  /** The speed to play at (holding the pointer doubles it for a moment). */
+  rate: number;
+  /** Repeat the video instead of ending it. */
+  loop: boolean;
   saved: boolean;
   /** The column's current item. */
   active: boolean;
@@ -61,7 +61,6 @@ export interface ItemViewProps {
   playing: boolean;
   /** The user paused this column. */
   userPaused: boolean;
-  autoAdvance: boolean;
   onTogglePause: () => void;
   onEnded: () => void;
   handleRef: RefObject<MediaHandle | null>;
@@ -87,19 +86,18 @@ export function ItemView({
   focusId,
   feedId,
   boardId,
-  playbackRate,
+  rate: baseRate,
+  loop,
   saved,
   active,
   mounted,
   playing,
   userPaused,
-  autoAdvance,
   onTogglePause,
   onEnded,
   handleRef,
 }: ItemViewProps) {
   const { t } = useTranslation();
-  const { data: settings } = useSuspenseQuery(settingsQuery);
   const muted = usePlayer((state) => state.muted);
   // The sound plays here: this is the focused feed, or the sound is locked to it.
   const hasSound = usePlayer((state) => audioFeedId(state) === focusId);
@@ -159,8 +157,7 @@ export function ItemView({
     [],
   );
 
-  const rate = holding ? 2 : (playbackRate ?? settings.playback.defaultRate);
-  const loop = !autoAdvance && settings.playback.loopVideos;
+  const rate = holding ? 2 : baseRate;
   const mediaProps = {
     item,
     shouldPlay: playing,
