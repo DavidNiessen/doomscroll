@@ -159,9 +159,12 @@ pub trait HttpClient: Send + Sync + fmt::Debug {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BridgeRequest {
     pub request: HttpRequest,
-    /// Optional JavaScript *async function body* that receives `req`
-    /// (`{ url, method, headers, body }`) and may return a modified copy, for
-    /// example to add a signature computed by the provider's own scripts.
+    /// Optional JavaScript source of a single (possibly async) function that
+    /// receives `req` (`{ url, method, headers, body }`) and returns the
+    /// request to send, for example with a signature computed by the
+    /// provider's own scripts. The bridge evaluates it as `(source)(req)`,
+    /// so a function declaration or expression both work; leading comments
+    /// are allowed, a trailing semicolon is not.
     pub prepare: Option<String>,
 }
 
