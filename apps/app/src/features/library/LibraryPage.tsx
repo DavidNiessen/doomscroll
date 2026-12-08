@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/Menu';
+import { NameDialog } from '@/components/ui/NameDialog';
 import { SearchField } from '@/components/ui/SearchField';
 import { Spinner } from '@/components/ui/Spinner';
 import { Viewer } from '@/features/viewer/Viewer';
@@ -22,7 +23,6 @@ import { toIpcError } from '@/lib/ipc';
 import { libraryQuery, useCollections } from '@/lib/queries';
 import { useSentinel } from '@/lib/useSentinel';
 
-import { CollectionDialog } from './CollectionDialog';
 import { collectionName, DEFAULT_COLLECTION } from './collections';
 import { LibraryCard } from './LibraryCard';
 import { useCollectionActions, useLibraryActions } from './mutations';
@@ -121,7 +121,7 @@ export function LibraryPage() {
         }}
       />
 
-      <CollectionDialog
+      <NameDialog
         open={dialog?.kind === 'create' || dialog?.kind === 'rename'}
         onOpenChange={(open) => {
           if (!open) setDialog(null);
@@ -129,6 +129,7 @@ export function LibraryPage() {
         title={
           dialog?.kind === 'rename' ? t('library.renameCollection') : t('library.newCollection')
         }
+        label={t('library.collectionName')}
         initialName={dialog?.kind === 'rename' ? dialog.collection.name : ''}
         submitLabel={dialog?.kind === 'rename' ? t('common.rename') : t('common.create')}
         onSubmit={async (name) => {
