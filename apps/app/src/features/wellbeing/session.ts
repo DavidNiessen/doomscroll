@@ -4,11 +4,13 @@
  * new session. Visible stretches are reported to the backend as usage
  * segments, which feed the wellbeing statistics and the daily limit.
  */
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 
 import { api } from '@/lib/api';
 import type { BoardId } from '@/lib/bindings/BoardId';
+import { keys } from '@/lib/queries';
 
 /** Away for this long and the next visit is a new session. */
 export const SESSION_GAP_MS = 10 * 60_000;
@@ -45,6 +47,12 @@ export const useSession = create<SessionState>()((set) => ({
   },
 }));
 
+/**
+ * Brings what was loaded from the backend up to date after a segment was
+ * recorded. Resolves once today's total includes the segment.
+ */
+let refreshUsage: () => Promise<void> = () => Promise.resolve();
+
 /** Sends the open segment to the backend and starts a new one at `now`. */
 function flush(now: number, keepOpen: boolean): void {
   const { segmentStart, boardId } = useSession.getState();
@@ -52,7 +60,9 @@ function flush(now: number, keepOpen: boolean): void {
     const start = segmentStart;
     void api.usage
       .record(start, now, boardId)
+      .then(refreshUsage)
       .then(() => {
+        // Only now, so today's total never briefly misses the segment.
         useSession.setState((state) => ({
           unreportedMs: Math.max(0, state.unreportedMs - (now - start)),
         }));
@@ -94,6 +104,19 @@ function onVisible(now: number): void {
 
 /** Runs the session clock; mount once at the root. */
 export function useSessionClock(): void {
+  const client = useQueryClient();
+  useEffect(() => {
+    refreshUsage = async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: keys.today }),
+        client.invalidateQueries({ queryKey: keys.statsAll }),
+      ]);
+    };
+    return () => {
+      refreshUsage = () => Promise.resolve();
+    };
+  }, [client]);
+
   useEffect(() => {
     if (document.visibilityState === 'visible') onVisible(Date.now());
     else useSession.setState({ hiddenAt: Date.now() });

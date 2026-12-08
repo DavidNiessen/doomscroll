@@ -30,6 +30,7 @@ export const keys = {
   history: (search: string) => ['history', search] as const,
   historyAll: ['history'] as const,
   stats: (days: number) => ['stats', days] as const,
+  statsAll: ['stats'] as const,
   today: ['today'] as const,
 };
 
