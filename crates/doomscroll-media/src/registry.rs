@@ -127,6 +127,16 @@ impl MediaKind {
     }
 }
 
+/// What [`Registry::register`] does with a key that is already registered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Registration {
+    /// Use the new URL and context: the caller has a fresh link.
+    Replace,
+    /// Keep the registered source: the caller only has a stored, possibly
+    /// expired link, or one without the account's cookies.
+    KeepExisting,
+}
+
 /// A registered media resource.
 #[derive(Debug, Clone)]
 pub struct Source {
@@ -166,14 +176,17 @@ impl Registry {
     }
 
     /// Registers `url` under `cache_key` and returns its token. The same key
-    /// always gets the same token while it is remembered; its URL and
-    /// context are replaced, which refreshes expired CDN links.
+    /// always gets the same token while it is remembered. With
+    /// [`Registration::Replace`] its URL and context are replaced, which
+    /// refreshes expired CDN links; with [`Registration::KeepExisting`] a
+    /// registered source stays as it is.
     pub fn register(
         &self,
         url: &str,
         kind: MediaKind,
         cache_key: &str,
         context: &Arc<MediaContext>,
+        mode: Registration,
     ) -> Result<String, MediaError> {
         let url = Url::parse(url).map_err(|_| MediaError::Disallowed)?;
         if !context.allows(&url) {
@@ -190,7 +203,9 @@ impl Registry {
         let mut by_key = self.by_key.lock().unwrap_or_else(PoisonError::into_inner);
         let mut by_token = self.by_token.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(entry) = by_key.get_mut(cache_key) {
-            entry.source = source;
+            if mode == Registration::Replace {
+                entry.source = source;
+            }
             by_token.promote(&entry.token);
             return Ok(entry.token.clone());
         }
@@ -246,7 +261,13 @@ mod tests {
         let ctx = context();
         assert!(
             registry
-                .register("https://v1.cdn.example/a.mp4", MediaKind::Video, "k", &ctx)
+                .register(
+                    "https://v1.cdn.example/a.mp4",
+                    MediaKind::Video,
+                    "k",
+                    &ctx,
+                    Registration::Replace
+                )
                 .is_ok()
         );
         for url in [
@@ -258,7 +279,7 @@ mod tests {
         ] {
             assert!(
                 matches!(
-                    registry.register(url, MediaKind::Video, "k2", &ctx),
+                    registry.register(url, MediaKind::Video, "k2", &ctx, Registration::Replace),
                     Err(MediaError::Disallowed)
                 ),
                 "{url}"
@@ -276,6 +297,7 @@ mod tests {
                 MediaKind::Video,
                 "item#v0",
                 &ctx,
+                Registration::Replace,
             )
             .unwrap();
         let second = registry
@@ -284,6 +306,7 @@ mod tests {
                 MediaKind::Video,
                 "item#v0",
                 &ctx,
+                Registration::Replace,
             )
             .unwrap();
         assert_eq!(first, second);
@@ -291,8 +314,28 @@ mod tests {
             registry.get(&first).unwrap().url.as_str(),
             "https://cdn.example/a?sig=2"
         );
+        let kept = registry
+            .register(
+                "https://cdn.example/a?sig=old",
+                MediaKind::Video,
+                "item#v0",
+                &ctx,
+                Registration::KeepExisting,
+            )
+            .unwrap();
+        assert_eq!(kept, first);
+        assert_eq!(
+            registry.get(&first).unwrap().url.as_str(),
+            "https://cdn.example/a?sig=2"
+        );
         let other = registry
-            .register("https://cdn.example/b", MediaKind::Video, "item#v1", &ctx)
+            .register(
+                "https://cdn.example/b",
+                MediaKind::Video,
+                "item#v1",
+                &ctx,
+                Registration::Replace,
+            )
             .unwrap();
         assert_ne!(first, other);
         assert!(registry.get("unknown").is_none());
@@ -303,14 +346,32 @@ mod tests {
         let registry = Registry::new(NonZeroUsize::new(2).unwrap());
         let ctx = context();
         let a = registry
-            .register("https://cdn.example/a", MediaKind::Video, "a", &ctx)
+            .register(
+                "https://cdn.example/a",
+                MediaKind::Video,
+                "a",
+                &ctx,
+                Registration::Replace,
+            )
             .unwrap();
         let b = registry
-            .register("https://cdn.example/b", MediaKind::Video, "b", &ctx)
+            .register(
+                "https://cdn.example/b",
+                MediaKind::Video,
+                "b",
+                &ctx,
+                Registration::Replace,
+            )
             .unwrap();
         assert!(registry.get(&a).is_some());
         let c = registry
-            .register("https://cdn.example/c", MediaKind::Video, "c", &ctx)
+            .register(
+                "https://cdn.example/c",
+                MediaKind::Video,
+                "c",
+                &ctx,
+                Registration::Replace,
+            )
             .unwrap();
         assert!(registry.get(&a).is_some());
         assert!(registry.get(&b).is_none());

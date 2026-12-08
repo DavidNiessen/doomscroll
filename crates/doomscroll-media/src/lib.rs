@@ -24,7 +24,7 @@ mod upstream;
 pub use error::MediaError;
 pub use proxy::{MediaProxy, ProxyConfig};
 pub use range::{ByteRange, ContentRange};
-pub use registry::{MediaContext, MediaKind};
+pub use registry::{MediaContext, MediaKind, Registration};
 
 /// The custom URI scheme the app registers for the proxy.
 pub const SCHEME: &str = "dsmedia";

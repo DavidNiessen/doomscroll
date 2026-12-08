@@ -12,7 +12,7 @@ use tokio::sync::{OwnedMutexGuard, Semaphore};
 use crate::cache::{DiskCache, Meta, block_length};
 use crate::error::MediaError;
 use crate::range::{ByteRange, ContentRange};
-use crate::registry::{MediaContext, MediaKind, Registry, Source};
+use crate::registry::{MediaContext, MediaKind, Registration, Registry, Source};
 use crate::upstream;
 
 const KIB: u64 = 1024;
@@ -114,15 +114,17 @@ impl MediaProxy {
     ///
     /// `cache_key` must identify the exact bytes behind the URL, independent
     /// of the URL's expiring signature; registering a fresh URL under the
-    /// same key keeps the token and the cache.
+    /// same key keeps the token and the cache. `mode` decides whether a
+    /// registered source is replaced.
     pub fn register(
         &self,
         url: &str,
         kind: MediaKind,
         cache_key: &str,
         context: &Arc<MediaContext>,
+        mode: Registration,
     ) -> Result<String, MediaError> {
-        self.registry.register(url, kind, cache_key, context)
+        self.registry.register(url, kind, cache_key, context, mode)
     }
 
     /// Answers a request for `<scheme>://<host>/<token>`.
