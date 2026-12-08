@@ -1,0 +1,23 @@
+{
+  "name": "@doomscroll/embed-protocol",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Messages between the Doomscroll app and its YouTube embed page.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@doomscroll/tsconfig": "workspace:*",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
