@@ -273,7 +273,7 @@ export const de: Translation = {
     nearLimit: 'Fast an deinem Tageslimit',
     overLimit: 'Über deinem Tageslimit',
     setLimit: 'Tageslimit festlegen',
-    limitLine: 'Limit {{limit}}',
+    limitLine: 'Tageslimit ({{limit}})',
     dailyHint: 'Zeit, in der Doomscroll geöffnet und vor dir war.',
     byHourHint: 'Angesehene Videos nach Tageszeit.',
     byProviderHint: 'Zeit beim Ansehen von Videos.',

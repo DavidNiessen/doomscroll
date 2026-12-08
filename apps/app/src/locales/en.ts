@@ -272,7 +272,7 @@ export const en = {
     nearLimit: 'Close to your daily limit',
     overLimit: 'Over your daily limit',
     setLimit: 'Set a daily limit',
-    limitLine: 'Limit {{limit}}',
+    limitLine: 'Daily limit ({{limit}})',
     dailyHint: 'Time Doomscroll was open and in front of you.',
     byHourHint: 'Videos you watched, by hour of the day.',
     byProviderHint: 'Time spent watching videos.',

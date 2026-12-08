@@ -161,15 +161,10 @@ export function ColumnChart({
 
           {reference && reference.value <= max && (
             <div
-              className="pointer-events-none absolute inset-x-0"
+              className="bg-fg-muted pointer-events-none absolute inset-x-0 h-px"
               style={{ bottom: `${percent(reference.value, max)}%` }}
               aria-hidden
-            >
-              <div className="bg-fg-muted h-px" />
-              <span className="text-fg-muted bg-bg/80 absolute end-0 bottom-1 rounded px-1 text-xs leading-tight">
-                {reference.label}
-              </span>
-            </div>
+            />
           )}
 
           {current && active !== null && (
@@ -199,6 +194,14 @@ export function ColumnChart({
             );
           })}
         </div>
+        {reference && (
+          // Named in a key rather than on the line, where it would cover
+          // the newest columns.
+          <p className="text-fg-muted mt-2 flex items-center gap-2 text-xs">
+            <span className="bg-fg-muted h-px w-4" aria-hidden />
+            {reference.label}
+          </p>
+        )}
       </div>
     </div>
   );
