@@ -1,0 +1,69 @@
+# Checks every day that the providers still work, the way the app reaches
+# them (apps/app/src-tauri/examples/canary.rs), and keeps one issue open
+# while a feed is broken: it opens it, adds each failed run, and closes it
+# once everything works again.
+name: Provider check
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canary
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  ISSUE_TITLE: A provider check failed
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the system packages Tauri needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libxdo-dev libssl-dev xvfb
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Live tests of the provider crate
+        run: cargo test --locked -p doomscroll-providers live
+        env:
+          DOOMSCROLL_LIVE_TESTS: '1'
+      - name: Every feed, the way the app loads it
+        run: xvfb-run -a cargo run --locked -p doomscroll --example canary
+
+  report:
+    needs: check
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open, update or close the issue
+        env:
+          RESULT: ${{ needs.check.result }}
+        run: |
+          issue=$(gh api -X GET "repos/$GITHUB_REPOSITORY/issues" -f state=open -f labels=canary \
+            --jq ".[] | select(.title == \"$ISSUE_TITLE\") | .number" | head -n 1)
+          if [ "$RESULT" = "failure" ]; then
+            body="The daily provider check failed: $RUN_URL. Its summary lists which feeds broke."
+            if [ -n "$issue" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="Still failing: $RUN_URL"
+            else
+              gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$ISSUE_TITLE" -f body="$body" \
+                -f 'labels[]=provider' -f 'labels[]=canary'
+            fi
+          elif [ "$RESULT" = "success" ] && [ -n "$issue" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="Every feed works again: $RUN_URL"
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f state=closed -f state_reason=completed
+          fi

@@ -112,5 +112,21 @@ A provider reachable over HTTP can add a live test that runs against the real pl
 DOOMSCROLL_LIVE_TESTS=1 cargo test -p doomscroll-providers --test youtube
 ```
 
-They are skipped by default and run on a schedule in CI, as an early warning that a platform
-changed. Providers that need the page bridge can only be checked in the running app.
+They are skipped by default and run every day in CI, as an early warning that a platform
+changed.
+
+### The provider check
+
+Providers that need the page bridge cannot run in a plain test. The provider check runs every
+provider the way the app does, hidden pages included: it loads a first and a second page of
+every feed kind that works signed out, and prints a table of what worked.
+
+```sh
+cargo run -p doomscroll --example canary
+```
+
+On a Linux server, which has no display for the hidden pages, start it with `xvfb-run -a`. CI
+runs it every day after the live tests. A provider that refuses to answer the machine at all,
+with a verification challenge or a rate limit, is listed without failing the check: servers in
+data centres meet those far more often than people at home. Feeds that need an account are
+skipped, as CI holds none; check those in the app.
