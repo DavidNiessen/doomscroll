@@ -30,6 +30,11 @@ pub enum ProviderError {
         )]
         retry_after_secs: Option<u64>,
     },
+    /// The provider turned the request down without saying why, typically
+    /// because it does not trust the session (an unsigned request or a
+    /// flagged page). A fresh session often helps.
+    #[error("the provider refused the request: {message}")]
+    Refused { message: String },
     /// The provider wants a captcha / bot check to be solved.
     #[error("the provider asked for a verification challenge: {message}")]
     Challenge { message: String },
@@ -70,6 +75,12 @@ impl ProviderError {
         }
     }
 
+    pub fn refused(message: impl Into<String>) -> Self {
+        Self::Refused {
+            message: message.into(),
+        }
+    }
+
     pub fn bridge(message: impl Into<String>) -> Self {
         Self::Bridge {
             message: message.into(),
@@ -80,7 +91,10 @@ impl ProviderError {
     pub const fn is_transient(&self) -> bool {
         matches!(
             self,
-            Self::RateLimited { .. } | Self::Network { .. } | Self::Bridge { .. }
+            Self::RateLimited { .. }
+                | Self::Refused { .. }
+                | Self::Network { .. }
+                | Self::Bridge { .. }
         ) || matches!(self, Self::Http { status } if *status >= 500)
     }
 
@@ -121,6 +135,13 @@ mod tests {
         assert!(ProviderError::from_status(503).is_transient());
         assert!(!ProviderError::from_status(401).is_transient());
         assert!(!ProviderError::parse("x").is_transient());
+        assert!(ProviderError::refused("x").is_transient());
+        assert!(
+            !ProviderError::Challenge {
+                message: "x".into()
+            }
+            .is_transient()
+        );
     }
 
     #[test]
