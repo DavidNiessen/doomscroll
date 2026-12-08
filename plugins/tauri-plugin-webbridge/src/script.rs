@@ -5,6 +5,9 @@ use crate::models::FetchRequest;
 /// Source of the in-page fetch function (see `fetch.js`).
 const FETCH_FUNCTION: &str = include_str!("fetch.js");
 
+/// An expression resolving to the webview's real user agent.
+pub const USER_AGENT: &str = "Promise.resolve({ ok: navigator.userAgent })";
+
 /// A JavaScript expression that evaluates to a `Promise` of the
 /// [`ScriptResult`](crate::models::ScriptResult) JSON for `request`.
 ///
@@ -24,7 +27,7 @@ mod tests {
     use std::process::Command;
 
     use super::*;
-    use crate::models::ScriptResult;
+    use crate::models::{FetchResponse, ScriptResult};
 
     /// Evaluates `expression` with Node, stubbing `window.fetch`. Returns
     /// `None` where Node is not installed.
@@ -65,9 +68,7 @@ mod tests {
         let Some(result) = run_in_node(&invocation(&request(), None)) else {
             return;
         };
-        let ScriptResult::Ok(response) = result else {
-            panic!("expected a response, got {result:?}");
-        };
+        let response: FetchResponse = result.into_result().expect("a response");
         assert_eq!(response.status, 201);
         assert_eq!(
             response.headers,
@@ -87,10 +88,18 @@ mod tests {
         let Some(result) = run_in_node(&invocation(&request(), Some(prepare))) else {
             return;
         };
-        let ScriptResult::Ok(response) = result else {
-            panic!("expected a response, got {result:?}");
-        };
+        let response: FetchResponse = result.into_result().expect("a response");
         assert!(response.url.ends_with("&signed=1"), "{}", response.url);
+    }
+
+    #[test]
+    fn reads_the_user_agent() {
+        let expression = format!(
+            "(Object.defineProperty(globalThis, 'navigator', {{ value: {{ userAgent: 'agent' }} }}), {USER_AGENT})"
+        );
+        if let Some(result) = run_in_node(&expression) {
+            assert_eq!(result.into_result::<String>().unwrap(), "agent");
+        }
     }
 
     #[test]

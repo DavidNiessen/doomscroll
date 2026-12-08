@@ -14,6 +14,9 @@ pub enum Error {
     /// The request failed inside the page (network error, CORS, script error).
     #[error("the request failed in the page: {0}")]
     Script(String),
+    /// The page answered with something of an unexpected shape.
+    #[error("the page returned an unexpected result: {0}")]
+    InvalidResult(String),
     #[error("not allowed: {0}")]
     NotAllowed(String),
     #[error("not supported on this platform: {0}")]

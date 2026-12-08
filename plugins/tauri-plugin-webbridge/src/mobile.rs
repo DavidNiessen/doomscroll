@@ -48,7 +48,7 @@ struct OpenArgs<'a> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct FetchArgs<'a> {
+struct EvaluateArgs<'a> {
     session: &'a SessionId,
     script: String,
     timeout_ms: u64,
@@ -136,20 +136,41 @@ impl<R: Runtime> WebBridge<R> {
         prepare: Option<&str>,
         timeout: Duration,
     ) -> Result<FetchResponse> {
+        self.evaluate(session, script::invocation(&request, prepare), timeout)
+            .await?
+            .into_result()
+    }
+
+    /// The user agent the session's webview really sends.
+    pub async fn user_agent(&self, session: &SessionId) -> Result<String> {
+        self.evaluate(
+            session,
+            script::USER_AGENT.to_owned(),
+            Duration::from_secs(10),
+        )
+        .await?
+        .into_result()
+    }
+
+    /// Evaluates `script`, which must resolve to a [`ScriptResult`] object.
+    async fn evaluate(
+        &self,
+        session: &SessionId,
+        script: String,
+        timeout: Duration,
+    ) -> Result<ScriptResult> {
         let call = self.0.run_mobile_plugin_async::<ScriptResult>(
-            "fetch",
-            FetchArgs {
+            "evaluate",
+            EvaluateArgs {
                 session,
-                script: script::invocation(&request, prepare),
+                script,
                 timeout_ms: millis(timeout),
             },
         );
         // The native side enforces the timeout too; this guards against a
         // native call that never resolves.
         match tokio::time::timeout(timeout + Duration::from_secs(1), call).await {
-            Ok(Ok(ScriptResult::Ok(response))) => Ok(response),
-            Ok(Ok(ScriptResult::Error(message))) => Err(Error::Script(message)),
-            Ok(Err(error)) => Err(error.into()),
+            Ok(result) => Ok(result?),
             Err(_) => Err(Error::Timeout(timeout)),
         }
     }
