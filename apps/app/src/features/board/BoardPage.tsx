@@ -1,6 +1,15 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronDown, Pause, Play, Plus, Volume2, VolumeX } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  Plus,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -247,6 +256,14 @@ export function BoardPage({ boardId }: { boardId: string }) {
   };
 
   const pageIndex = shown.findIndex((feed) => visible.has(feed.id));
+  const firstVisible = pageIndex;
+  const lastVisible = shown.findLastIndex((feed) => visible.has(feed.id));
+
+  /** Scrolls a page of columns left or right. */
+  const page = (direction: -1 | 1) => {
+    const step = ((layout.widths[0] ?? 0) + layout.gap) * layout.perPage;
+    area.current?.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -285,60 +302,87 @@ export function BoardPage({ boardId }: { boardId: string }) {
         </Button>
       </div>
 
-      <div
-        ref={area}
-        className={cn(
-          'relative flex min-h-0 flex-1 scrollbar-none overflow-x-auto overflow-y-hidden md:px-3 md:pb-3',
-          layout.paged && 'snap-x snap-mandatory',
-          !layout.paged && 'justify-center',
-        )}
-        style={{ gap: layout.gap }}
-      >
-        {shown.length === 0 ? (
-          <div className="grid flex-1 place-items-center">
-            <EmptyState
-              title={t('board.empty.title')}
-              body={t('board.empty.body')}
-              action={
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    openDialog({ kind: 'addFeed', boardId: board.id });
-                  }}
-                >
-                  {t('board.empty.action')}
-                </Button>
-              }
-            />
-          </div>
-        ) : (
-          shown.map((feed, position) => (
-            <div
-              key={feed.id}
-              data-feed-id={feed.id}
-              className={cn(
-                'md:border-border flex min-h-0 shrink-0 snap-start overflow-hidden md:rounded-xl md:border',
-              )}
-              style={{ width: layout.widths[position] ?? 0 }}
-            >
-              <FeedColumn
-                feed={feed}
-                boardId={board.id}
-                visible={visible.has(feed.id)}
-                preloadNext={layout.perPage <= 3}
-                position={feeds.indexOf(feed) + 1}
-                canMoveLeft={feeds.indexOf(feed) > 0}
-                canMoveRight={feeds.indexOf(feed) < feeds.length - 1}
-                onMove={(direction) => {
-                  move(feed, direction);
-                }}
-                onRemove={() => {
-                  remove(feed);
-                }}
-                className="flex-1"
+      <div className="relative flex min-h-0 flex-1">
+        <div
+          ref={area}
+          className={cn(
+            'relative flex min-h-0 flex-1 scrollbar-none overflow-x-auto overflow-y-hidden md:scroll-px-3 md:px-3 md:pb-3',
+            layout.paged && 'snap-x snap-mandatory',
+            !layout.paged && 'justify-center',
+          )}
+          style={{ gap: layout.gap }}
+        >
+          {shown.length === 0 ? (
+            <div className="grid flex-1 place-items-center">
+              <EmptyState
+                title={t('board.empty.title')}
+                body={t('board.empty.body')}
+                action={
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      openDialog({ kind: 'addFeed', boardId: board.id });
+                    }}
+                  >
+                    {t('board.empty.action')}
+                  </Button>
+                }
               />
             </div>
-          ))
+          ) : (
+            shown.map((feed, position) => (
+              <div
+                key={feed.id}
+                data-feed-id={feed.id}
+                className={cn(
+                  'md:border-border flex min-h-0 shrink-0 snap-start overflow-hidden md:rounded-xl md:border',
+                )}
+                style={{ width: layout.widths[position] ?? 0 }}
+              >
+                <FeedColumn
+                  feed={feed}
+                  boardId={board.id}
+                  visible={visible.has(feed.id)}
+                  preloadNext={layout.perPage <= 3}
+                  position={feeds.indexOf(feed) + 1}
+                  canMoveLeft={feeds.indexOf(feed) > 0}
+                  canMoveRight={feeds.indexOf(feed) < feeds.length - 1}
+                  onMove={(direction) => {
+                    move(feed, direction);
+                  }}
+                  onRemove={() => {
+                    remove(feed);
+                  }}
+                  className="flex-1"
+                />
+              </div>
+            ))
+          )}
+        </div>
+
+        {layout.paged && !compact && firstVisible > 0 && (
+          <IconButton
+            label={t('board.previousFeed')}
+            variant="solid"
+            className="absolute top-1/2 left-1 z-30 -translate-y-1/2 shadow-lg"
+            onClick={() => {
+              page(-1);
+            }}
+          >
+            <ChevronLeft />
+          </IconButton>
+        )}
+        {layout.paged && !compact && lastVisible >= 0 && lastVisible < shown.length - 1 && (
+          <IconButton
+            label={t('board.nextFeed')}
+            variant="solid"
+            className="absolute top-1/2 right-1 z-30 -translate-y-1/2 shadow-lg"
+            onClick={() => {
+              page(1);
+            }}
+          >
+            <ChevronRight />
+          </IconButton>
         )}
       </div>
 
