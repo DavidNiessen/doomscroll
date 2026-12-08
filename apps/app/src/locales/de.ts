@@ -139,8 +139,15 @@ export const de: Translation = {
       authRequired: 'Für diesen Feed musst du angemeldet sein.',
       sessionExpired: 'Deine Anmeldung bei {{provider}} ist abgelaufen.',
       rateLimited: '{{provider}} begrenzt gerade Anfragen. Versuch es gleich noch einmal.',
+      refused:
+        '{{provider}} hat die Anfrage abgelehnt. Versuch es erneut; wenn das öfter passiert, melde dich an.',
       challenge:
+        '{{provider}} möchte prüfen, ob du ein Mensch bist. Zeig die Prüfung an, um sie zu lösen.',
+      challengeElsewhere:
         '{{provider}} möchte prüfen, ob du ein Mensch bist. Versuch es später oder melde dich an.',
+      showCheck: 'Prüfung anzeigen',
+      checkOpen: 'Löse die Prüfung im neuen Fenster und schließ es dann.',
+      checkTitle: 'Prüfung bei {{provider}}',
       unsupported: '{{provider}} bietet diese Art von Feed nicht an.',
       notFound: 'Bei {{provider}} nicht gefunden.',
       network: '{{provider}} ist nicht erreichbar.',

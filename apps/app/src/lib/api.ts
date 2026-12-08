@@ -54,6 +54,14 @@ export const api = {
     reorder: (boardId: BoardId, ids: FeedId[]) => invoke<null>('feeds_reorder', { boardId, ids }),
     next: (feedId: FeedId, want: number, refresh: boolean) =>
       invoke<FeedBatch>('feed_next', { feedId, want, refresh }),
+    /** Makes the feed's next load open a fresh provider page. */
+    resetSession: (feedId: FeedId) => invoke<null>('feed_reset_session', { feedId }),
+    /**
+     * Shows the feed's hidden provider page in a window titled `title` and
+     * resolves once the user closes it; `false` when no page was open.
+     */
+    showCheck: (feedId: FeedId, title: string) =>
+      invoke<boolean>('feed_show_check', { feedId, title }),
   },
 
   media: {

@@ -35,6 +35,36 @@ afterEach(() => {
   clearMocks();
 });
 
+describe('shared provider sessions', () => {
+  it('loads every failed feed of the session again once its check is solved', async () => {
+    const checked = await makeFeed('check');
+    const other = await makeFeed('check');
+    const elsewhere = await api.boards.create('Other', null, [
+      {
+        provider: 'youtube',
+        source: { kind: 'hashtag', tag: 'error' },
+        options: { incognito: false },
+      },
+    ]);
+    const unrelated = elsewhere.feeds[0];
+    if (!unrelated) throw new Error('no feed');
+    for (const feed of [checked, other, unrelated]) useFeeds.getState().ensure(feed);
+    await settle();
+    for (const feed of [checked, other, unrelated]) {
+      expect(useFeeds.getState().streams[feed.id]?.status).toBe('error');
+    }
+
+    await api.feeds.showCheck(checked.id, 'Check on TikTok');
+    await useFeeds.getState().retryFailed('tiktok', null);
+    await settle();
+
+    expect(useFeeds.getState().streams[checked.id]?.status).toBe('idle');
+    expect(useFeeds.getState().streams[other.id]?.items.length).toBeGreaterThan(0);
+    // Another provider's session is left alone.
+    expect(useFeeds.getState().streams[unrelated.id]?.status).toBe('error');
+  });
+});
+
 describe('feed streams', () => {
   it('loads the first batch when a feed appears', async () => {
     const feed = await makeFeed();

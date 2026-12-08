@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Filter, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Filter, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
@@ -8,8 +9,9 @@ import { api } from '@/lib/api';
 import type { BoardId } from '@/lib/bindings/BoardId';
 import type { Feed } from '@/lib/bindings/Feed';
 import { toIpcError } from '@/lib/ipc';
+import { providerName } from '@/lib/labels';
 import { PROVIDER_ISSUE_URL } from '@/lib/links';
-import { keys } from '@/lib/queries';
+import { keys, useAppInfo } from '@/lib/queries';
 import { toast } from '@/stores/toasts';
 import { useUi } from '@/stores/ui';
 
@@ -42,7 +44,14 @@ export function FeedEnd({
   const openDialog = useUi((state) => state.openDialog);
   const loadMore = useFeeds((state) => state.loadMore);
   const refresh = useFeeds((state) => state.refresh);
+  const retryFailed = useFeeds((state) => state.retryFailed);
+  const { data: info } = useAppInfo();
+  /** The provider's page is on screen, waiting for the user to close it. */
+  const [checking, setChecking] = useState(false);
   const retry = () => void loadMore(feed.id);
+  const showError = (error: unknown) => {
+    toast({ message: toIpcError(error).message, tone: 'danger' });
+  };
 
   if (
     !stream ||
@@ -71,7 +80,28 @@ export function FeedEnd({
   }
 
   if (stream.status === 'error' && stream.error) {
-    const view = describeFeedError(t, stream.error, feed.provider);
+    const view = describeFeedError(t, stream.error, feed.provider, {
+      canShowPage: info?.mobile === false,
+    });
+    const tryAgain = () => {
+      if (!view.freshRetry) {
+        retry();
+        return;
+      }
+      api.feeds.resetSession(feed.id).then(retry).catch(showError);
+    };
+    const showCheck = () => {
+      setChecking(true);
+      const title = t('feed.errors.checkTitle', { provider: providerName(t, feed.provider) });
+      api.feeds
+        .showCheck(feed.id, title)
+        // Every feed on this provider page was waiting for the same check.
+        .then(() => retryFailed(feed.provider, feed.accountId ?? null))
+        .catch(showError)
+        .finally(() => {
+          setChecking(false);
+        });
+    };
     return (
       <Panel>
         <AlertTriangle className="text-warning size-8" aria-hidden />
@@ -102,9 +132,7 @@ export function FeedEnd({
                     await client.invalidateQueries({ queryKey: keys.accounts });
                     if (account) await refresh(feed.id);
                   })
-                  .catch((error: unknown) => {
-                    toast({ message: toIpcError(error).message, tone: 'danger' });
-                  });
+                  .catch(showError);
               }}
             >
               {t('feed.errors.signIn')}
@@ -120,17 +148,29 @@ export function FeedEnd({
               {t('feed.errors.reportIssue')}
             </Button>
           )}
+          {view.remedy === 'verify' && (
+            <Button variant="primary" size="sm" disabled={checking} onClick={showCheck}>
+              {checking ? <Spinner className="size-4" /> : <ShieldCheck className="size-4" />}
+              {t('feed.errors.showCheck')}
+            </Button>
+          )}
           {view.remedy !== 'none' && (
             <Button
               size="sm"
               variant={view.remedy === 'retry' ? 'primary' : 'secondary'}
-              onClick={retry}
+              disabled={checking}
+              onClick={tryAgain}
             >
               <RefreshCw className="size-4" />
               {t('common.retry')}
             </Button>
           )}
         </div>
+        {checking && (
+          <p role="status" className="text-fg-muted text-xs">
+            {t('feed.errors.checkOpen')}
+          </p>
+        )}
       </Panel>
     );
   }
