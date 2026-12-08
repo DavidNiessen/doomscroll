@@ -1,11 +1,29 @@
+import { clearMocks } from '@tauri-apps/api/mocks';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { installMockBackend } from '@/mock/install';
 
 import { App } from './App';
 
+afterEach(() => {
+  clearMocks();
+  window.location.hash = '';
+});
+
 describe('App', () => {
-  it('renders the product name', () => {
+  it('opens the last board and lists all boards', async () => {
+    installMockBackend({ seeded: true });
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'Doomscroll' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Morning mix/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Food/ })).toBeInTheDocument();
+    expect(window.location.hash).toMatch(/^#\/boards\//);
+  });
+
+  it('starts onboarding on the first run', async () => {
+    installMockBackend({ seeded: false });
+    render(<App />);
+    await screen.findByText('Onboarding');
+    expect(window.location.hash).toBe('#/welcome');
   });
 });

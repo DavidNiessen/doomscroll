@@ -1,11 +1,48 @@
-export function App() {
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RouterProvider } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { Spinner } from '@/components/ui/Spinner';
+import { Toaster } from '@/components/ui/Toaster';
+import { TooltipProvider } from '@/components/ui/Tooltip';
+
+import { ErrorBoundary } from './ErrorBoundary';
+import { createAppRouter } from './router';
+
+function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        // The backend is local: data only changes when we change it.
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
+        retry: 1,
+      },
+    },
+  });
+}
+
+function Pending() {
+  const { t } = useTranslation();
   return (
-    <main className="grid h-full place-items-center">
-      <div className="text-center">
-        <img src="/logo.svg" alt="" className="mx-auto size-20" />
-        <h1 className="font-display mt-4 text-3xl font-semibold tracking-tight">Doomscroll</h1>
-        <p className="text-fg-muted mt-2">All your feeds. One screen.</p>
-      </div>
-    </main>
+    <div className="text-fg-muted grid h-full place-items-center">
+      <Spinner label={t('app.loading')} />
+    </div>
+  );
+}
+
+export function App() {
+  const [queryClient] = useState(createQueryClient);
+  const [router] = useState(() => createAppRouter(queryClient));
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <RouterProvider router={router} defaultPendingComponent={Pending} />
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
