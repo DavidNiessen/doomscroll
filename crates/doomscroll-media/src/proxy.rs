@@ -180,6 +180,11 @@ impl MediaProxy {
         self.cache.size()
     }
 
+    /// Changes the disk cache's size limit, evicting at once if needed.
+    pub async fn set_cache_capacity(&self, bytes: u64) {
+        self.cache.set_capacity(bytes).await;
+    }
+
     /// Empties the disk cache. Registered tokens stay valid.
     pub async fn clear_cache(&self) -> std::io::Result<()> {
         self.cache.clear().await
