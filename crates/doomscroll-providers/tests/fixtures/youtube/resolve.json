@@ -1,0 +1,6 @@
+{
+  "endpoint": {
+    "commandMetadata": { "webCommandMetadata": { "url": "/hashtag/cats/shorts", "apiUrl": "/youtubei/v1/browse" } },
+    "browseEndpoint": { "browseId": "FEhashtag", "params": "6gUICgRjYXRzGAM%3D" }
+  }
+}

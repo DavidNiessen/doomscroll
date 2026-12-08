@@ -1,0 +1,13 @@
+{
+  "replacementEndpoint": {
+    "commandMetadata": { "webCommandMetadata": { "url": "/shorts/AAAAAAAAAA1" } },
+    "reelWatchEndpoint": {
+      "videoId": "AAAAAAAAAA1",
+      "params": "CA8aEwi-start",
+      "thumbnail": {
+        "thumbnails": [{ "url": "https://i.ytimg.com/vi/AAAAAAAAAA1/frame0.jpg", "width": 720, "height": 1280 }]
+      }
+    }
+  },
+  "sequenceContinuation": "SEQ-TOKEN-1"
+}

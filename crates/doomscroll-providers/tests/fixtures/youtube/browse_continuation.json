@@ -1,0 +1,21 @@
+{
+  "onResponseReceivedActions": [
+    {
+      "appendContinuationItemsAction": {
+        "continuationItems": [
+          {
+            "richItemRenderer": {
+              "content": {
+                "shortsLockupViewModel": {
+                  "accessibilityText": "Last one, 12 views - play Short",
+                  "onTap": { "innertubeCommand": { "reelWatchEndpoint": { "videoId": "FFFFFFFFFF6" } } },
+                  "overlayMetadata": { "primaryText": { "content": "Last one" }, "secondaryText": { "content": "12 views" } }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

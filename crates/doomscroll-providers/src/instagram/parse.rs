@@ -1,0 +1,310 @@
+//! Pure parsers for Instagram web API responses.
+
+use std::cmp::Reverse;
+
+use doomscroll_core::model::{
+    Author, FeedItem, Image, Media, MediaUrl, Music, Stats, VideoVariant,
+};
+use doomscroll_core::{ItemKey, ProviderError, ProviderId};
+use serde_json::Value;
+
+use crate::util::{aspect_ratio, extract_hashtags, find_all, round_to_u64, u64_of};
+
+/// Checks Instagram's `status` / `message` envelope.
+pub fn check_status(response: &Value) -> Result<(), ProviderError> {
+    let status = response.get("status").and_then(Value::as_str);
+    if status.is_none_or(|s| s == "ok") {
+        return Ok(());
+    }
+    let message = response
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    Err(match message {
+        "login_required" => ProviderError::SessionExpired,
+        "checkpoint_required" | "challenge_required" => ProviderError::Challenge {
+            message: "Instagram asks you to confirm your account in the browser".into(),
+        },
+        m if m.contains("wait a few minutes") => ProviderError::RateLimited {
+            retry_after_secs: Some(300),
+        },
+        m => ProviderError::parse(format!("Instagram error: {m}")),
+    })
+}
+
+fn str_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
+    value
+        .get(key)
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+}
+
+fn u32_of(value: Option<&Value>) -> Option<u32> {
+    u64_of(value).and_then(|v| u32::try_from(v).ok())
+}
+
+fn image_candidates(media: &Value) -> Vec<Image> {
+    media
+        .pointer("/image_versions2/candidates")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|c| {
+            Some(Image {
+                url: MediaUrl::new(str_of(c, "url")?),
+                width: u32_of(c.get("width")),
+                height: u32_of(c.get("height")),
+            })
+        })
+        .collect()
+}
+
+/// The largest image of a media object.
+fn best_image(media: &Value) -> Option<Image> {
+    image_candidates(media)
+        .into_iter()
+        .max_by_key(|i| i.width.unwrap_or(0))
+}
+
+fn video_variants(media: &Value) -> Vec<VideoVariant> {
+    let mut variants: Vec<VideoVariant> = media
+        .get("video_versions")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|v| {
+            Some(VideoVariant {
+                url: MediaUrl::new(str_of(v, "url")?),
+                width: u32_of(v.get("width")),
+                height: u32_of(v.get("height")),
+                bitrate: u32_of(v.get("bandwidth")),
+                codec: Some("h264".into()),
+            })
+        })
+        .collect();
+    variants.sort_by_key(|v| Reverse(v.width));
+    variants.dedup_by(|a, b| a.url == b.url);
+    variants
+}
+
+fn music(media: &Value) -> Option<Music> {
+    let clips = media.get("clips_metadata")?;
+    if let Some(info) = clips.pointer("/music_info/music_asset_info") {
+        return Some(Music {
+            title: str_of(info, "title")?.to_owned(),
+            artist: str_of(info, "display_artist")
+                .unwrap_or_default()
+                .to_owned(),
+        });
+    }
+    let original = clips.get("original_sound_info")?;
+    Some(Music {
+        title: str_of(original, "original_audio_title")?.to_owned(),
+        artist: original
+            .pointer("/ig_artist/username")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+    })
+}
+
+/// A numeric id that Instagram sends either as a number or a string.
+fn id_of(value: &Value, key: &str) -> Option<String> {
+    str_of(value, key).map(str::to_owned).or_else(|| {
+        value
+            .get(key)
+            .and_then(Value::as_u64)
+            .map(|n| n.to_string())
+    })
+}
+
+fn author(user: &Value) -> Author {
+    let handle = str_of(user, "username").unwrap_or_default().to_owned();
+    Author {
+        id: id_of(user, "pk").unwrap_or_else(|| handle.clone()),
+        display_name: str_of(user, "full_name").unwrap_or(&handle).to_owned(),
+        avatar: str_of(user, "profile_pic_url").map(Image::new),
+        verified: user
+            .get("is_verified")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        handle,
+    }
+}
+
+fn content(media: &Value, id: &str) -> Result<Media, ProviderError> {
+    let content = if let Some(carousel) = media.get("carousel_media").and_then(Value::as_array) {
+        // Prefer the first video of a mixed carousel; otherwise show photos.
+        carousel
+            .iter()
+            .map(video_variants)
+            .find(|v| !v.is_empty())
+            .map_or_else(
+                || Media::Images {
+                    images: carousel.iter().filter_map(best_image).collect(),
+                    audio: None,
+                },
+                |variants| Media::Video { variants },
+            )
+    } else {
+        let variants = video_variants(media);
+        if variants.is_empty() {
+            Media::Images {
+                images: best_image(media).into_iter().collect(),
+                audio: None,
+            }
+        } else {
+            Media::Video { variants }
+        }
+    };
+    if matches!(&content, Media::Images { images, .. } if images.is_empty()) {
+        return Err(ProviderError::parse(format!(
+            "Instagram media {id} has no content"
+        )));
+    }
+    Ok(content)
+}
+
+fn stats(media: &Value) -> Stats {
+    let count = |key: &str| u64_of(media.get(key));
+    Stats {
+        views: count("ig_play_count")
+            .or_else(|| count("play_count"))
+            .or_else(|| count("view_count")),
+        likes: count("like_count"),
+        comments: count("comment_count"),
+        shares: count("reshare_count"),
+    }
+}
+
+/// Parses one Instagram media object (v1 API shape).
+pub fn parse_media(media: &Value) -> Result<FeedItem, ProviderError> {
+    let id = id_of(media, "pk")
+        .or_else(|| str_of(media, "id").map(|id| id.split('_').next().unwrap_or(id).to_owned()))
+        .ok_or_else(|| ProviderError::parse("Instagram media without id"))?;
+    let code = str_of(media, "code").unwrap_or(&id).to_owned();
+    let caption = media
+        .get("caption")
+        .and_then(|c| str_of(c, "text"))
+        .unwrap_or_default()
+        .to_owned();
+
+    Ok(FeedItem {
+        key: ItemKey::new(ProviderId::Instagram, &id),
+        provider: ProviderId::Instagram,
+        permalink: format!("https://www.instagram.com/reel/{code}/"),
+        author: author(media.get("user").unwrap_or(&Value::Null)),
+        hashtags: extract_hashtags(&caption),
+        caption,
+        music: music(media),
+        stats: stats(media),
+        created_at: u64_of(media.get("taken_at"))
+            .and_then(|s| i64::try_from(s).ok())
+            .map(|s| s.saturating_mul(1000)),
+        duration_ms: media
+            .get("video_duration")
+            .and_then(Value::as_f64)
+            .filter(|secs| *secs > 0.0)
+            .and_then(|secs| round_to_u64(secs * 1000.0)),
+        thumbnail: best_image(media),
+        aspect_ratio: aspect_ratio(
+            u32_of(media.get("original_width")),
+            u32_of(media.get("original_height")),
+        ),
+        sponsored: media.get("ad_id").is_some()
+            || media
+                .get("is_paid_partnership")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        media: content(media, &id)?,
+        id,
+    })
+}
+
+/// A list of media plus the next `max_id`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MediaPage {
+    pub items: Vec<FeedItem>,
+    pub next_max_id: Option<String>,
+}
+
+/// Parses any v1 response containing `media` objects (clips, tags, users).
+///
+/// Clips endpoints wrap each media as `{ "media": {...} }` inside `items`;
+/// tag sections nest them in `layout_content`. Searching for `media`
+/// objects that carry a `code` covers all of them.
+pub fn media_page(response: &Value) -> Result<MediaPage, ProviderError> {
+    check_status(response)?;
+    let mut items: Vec<FeedItem> = Vec::new();
+    for media in find_all(response, "media") {
+        if media.get("code").is_none() {
+            continue;
+        }
+        match parse_media(media) {
+            Ok(item) if !items.iter().any(|i| i.key == item.key) => items.push(item),
+            Ok(_) => {}
+            Err(error) => tracing::debug!(%error, "skipping malformed Instagram media"),
+        }
+    }
+    let paging = response.get("paging_info").unwrap_or(response);
+    let more = paging
+        .get("more_available")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let next_max_id = paging
+        .get("max_id")
+        .or_else(|| response.get("next_max_id"))
+        .and_then(|v| {
+            v.as_str()
+                .map(str::to_owned)
+                .or_else(|| v.as_u64().map(|n| n.to_string()))
+        })
+        .filter(|id| more && !id.is_empty());
+    Ok(MediaPage { items, next_max_id })
+}
+
+/// The numeric user id from `web_profile_info`.
+pub fn user_id(response: &Value) -> Result<String, ProviderError> {
+    check_status(response)?;
+    let user = response
+        .pointer("/data/user")
+        .ok_or(ProviderError::NotFound {
+            what: "creator".into(),
+        })?;
+    str_of(user, "id")
+        .map(str::to_owned)
+        .or_else(|| {
+            user.get("id")
+                .and_then(Value::as_u64)
+                .map(|n| n.to_string())
+        })
+        .ok_or(ProviderError::NotFound {
+            what: "creator".into(),
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn maps_error_envelopes() {
+        assert!(check_status(&json!({ "status": "ok" })).is_ok());
+        assert_eq!(
+            check_status(&json!({ "status": "fail", "message": "login_required" })),
+            Err(ProviderError::SessionExpired)
+        );
+        assert!(matches!(
+            check_status(&json!({ "status": "fail", "message": "checkpoint_required" })),
+            Err(ProviderError::Challenge { .. })
+        ));
+        assert!(matches!(
+            check_status(
+                &json!({ "status": "fail", "message": "Please wait a few minutes before you try again." })
+            ),
+            Err(ProviderError::RateLimited { .. })
+        ));
+    }
+}

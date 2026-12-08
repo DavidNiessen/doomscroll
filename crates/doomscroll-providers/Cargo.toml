@@ -1,0 +1,31 @@
+[package]
+name = "doomscroll-providers"
+description = "TikTok, Instagram Reels and YouTube Shorts adapters for Doomscroll."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+async-trait = "0.1"
+doomscroll-core = { path = "../doomscroll-core" }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+hex = "0.4"
+tracing = "0.1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+doomscroll-core = { path = "../doomscroll-core", features = ["testing"] }
+doomscroll-net = { path = "../doomscroll-net" }
+pretty_assertions = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true
