@@ -1,5 +1,16 @@
 import '@testing-library/jest-dom/vitest';
 
+import { cleanup } from '@testing-library/react';
+import { afterEach } from 'vitest';
+
+// Testing Library only unmounts by itself when test globals are on; they
+// are off here, so unmount every rendered tree after each test. Without
+// this, apps from earlier tests keep running (and navigating) in the
+// background.
+afterEach(() => {
+  cleanup();
+});
+
 // jsdom lacks these browser APIs; minimal stand-ins keep components working.
 
 // jsdom declares it but leaves it undefined.
