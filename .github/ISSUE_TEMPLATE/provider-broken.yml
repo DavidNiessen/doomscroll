@@ -1,0 +1,87 @@
+name: A feed stopped working
+description: TikTok, Instagram or YouTube feeds that no longer load, play or sign in.
+title: '[Provider] '
+labels: [provider, bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Providers change their websites without notice, and a feed can stop working until
+        Doomscroll catches up. Please check the [open issues](https://github.com/DavidNiessen/doomscroll/issues?q=is%3Aissue+is%3Aopen+label%3Aprovider)
+        first: if someone reported it already, add a 👍 there instead.
+
+        **Leave out anything personal**: account names, cookies, or your history.
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options:
+        - TikTok
+        - Instagram
+        - YouTube
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Which kinds of feed are affected?
+      description: Choose every kind you tried.
+      multiple: true
+      options:
+        - For You
+        - Following
+        - Hashtag
+        - Creator
+        - Search
+    validations:
+      required: true
+  - type: dropdown
+    id: account
+    attributes:
+      label: Signed in?
+      description: Try both if you can; it often tells which part broke.
+      multiple: true
+      options:
+        - Broken when signed out
+        - Broken when signed in
+        - Works when signed out
+        - Works when signed in
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: The message the feed shows, word for word, or what you see instead of videos.
+      placeholder: 'For example: "TikTok changed something on its side. An update of Doomscroll will fix it."'
+    validations:
+      required: true
+  - type: input
+    id: since
+    attributes:
+      label: Since when
+      description: When it last worked, if you know.
+      placeholder: Since this morning; it worked yesterday.
+  - type: input
+    id: version
+    attributes:
+      label: Doomscroll version
+      description: In Settings → About.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: Country (optional)
+      description: Providers sometimes change one country first.

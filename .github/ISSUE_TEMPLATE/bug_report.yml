@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in Doomscroll is broken. For feeds that stopped loading, use the provider form.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please check the [open issues](https://github.com/DavidNiessen/doomscroll/issues)
+        and [Troubleshooting](https://davidniessen.github.io/doomscroll/docs/troubleshooting/) first.
+
+        **Leave out anything personal**: account names, cookies, or your history.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps from opening the app, as exactly as you can.
+      placeholder: |
+        1. Open a board with two TikTok feeds
+        2. Press J in the second feed
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Doomscroll version
+      description: In Settings → About.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: system-version
+    attributes:
+      label: System version
+      placeholder: macOS 15.2, Windows 11 24H2, Ubuntu 24.04…
+  - type: textarea
+    id: details
+    attributes:
+      label: Error details
+      description: If Doomscroll showed "Something broke", open Details and paste what it says.
+      render: text
