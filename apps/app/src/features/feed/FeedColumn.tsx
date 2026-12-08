@@ -246,6 +246,8 @@ export function FeedColumn({
                   boardId={boardId}
                   rate={options.rate}
                   loop={loop}
+                  onRateChange={options.setRate}
+                  onToggleLoop={options.toggleLoop}
                   saved={stream?.saved.has(item.key) ?? false}
                   active={distance === 0}
                   mounted={mounted}

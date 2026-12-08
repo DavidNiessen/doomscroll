@@ -239,6 +239,8 @@ function ViewerBody({
                     userPaused={userPaused}
                     rate={options.rate}
                     loop={loop}
+                    onRateChange={options.setRate}
+                    onToggleLoop={options.toggleLoop}
                     onTogglePause={togglePause}
                     onEnded={onEnded}
                     handleRef={handle}

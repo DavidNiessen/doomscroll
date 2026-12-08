@@ -104,3 +104,36 @@ export function MenuLabel({ children }: { children: ReactNode }) {
     </Primitive.Label>
   );
 }
+
+/** A set of choices of which exactly one is picked, such as a speed. */
+export function MenuRadioGroup({
+  value,
+  onValueChange,
+  children,
+}: {
+  value: string;
+  onValueChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Primitive.RadioGroup value={value} onValueChange={onValueChange}>
+      {children}
+    </Primitive.RadioGroup>
+  );
+}
+
+export function MenuRadioItem({ value, children }: { value: string; children: ReactNode }) {
+  return (
+    <Primitive.RadioItem
+      value={value}
+      className="text-fg data-[highlighted]:bg-surface-hover flex cursor-default items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none select-none"
+    >
+      <span className="grid size-4 place-items-center">
+        <Primitive.ItemIndicator>
+          <Check className="text-accent size-4" />
+        </Primitive.ItemIndicator>
+      </span>
+      <span className="min-w-0 truncate">{children}</span>
+    </Primitive.RadioItem>
+  );
+}
