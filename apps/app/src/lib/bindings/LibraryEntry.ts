@@ -3,6 +3,15 @@ import type { CollectionId } from "./CollectionId";
 import type { FeedItem } from "./FeedItem";
 
 /**
- * A saved item.
+ * A saved item, listed once however many collections hold it.
  */
-export type LibraryEntry = { item: FeedItem, collectionId: CollectionId, savedAt: number, };
+export type LibraryEntry = { item: FeedItem, 
+/**
+ * Every collection the item is saved in, oldest save first.
+ */
+collections: Array<CollectionId>, 
+/**
+ * When it was saved: to the listed collection if the query names one,
+ * otherwise the latest save.
+ */
+savedAt: number, };

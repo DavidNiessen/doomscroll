@@ -98,8 +98,9 @@ export class MockBackend {
   collections: Collection[] = [
     { id: DEFAULT_COLLECTION, name: 'Saved', itemCount: 0, createdAt: Date.now() },
   ];
-  saved: LibraryEntry[] = [];
-  history: HistoryEntry[] = [];
+  /** One row per item and collection, newest first, like `saved_items`. */
+  saves: Save[] = [];
+  history: Omit<HistoryEntry, 'saved'>[] = [];
   usage: { startedAt: number; endedAt: number }[] = [];
   mediaCacheBytes = 48 * 1024 * 1024;
   readonly calls: { command: string; args: Record<string, unknown> }[] = [];
@@ -220,35 +221,39 @@ export class MockBackend {
     library_save: ({ itemKey, collectionId }) => {
       const item = this.recent.get(itemKey as string);
       if (!item) fail({ kind: 'notFound', what: 'item' });
-      const collection = (collectionId as string | null) ?? DEFAULT_COLLECTION;
-      if (!this.saved.some((e) => e.item.key === item.key && e.collectionId === collection)) {
-        this.saved.unshift({ item, collectionId: collection, savedAt: Date.now() });
+      const collection = isNone(collectionId) ? DEFAULT_COLLECTION : (collectionId as string);
+      if (!this.collections.some((c) => c.id === collection)) {
+        fail({ kind: 'notFound', what: 'collection' });
+      }
+      if (!this.saves.some((e) => e.item.key === item.key && e.collectionId === collection)) {
+        this.saves.unshift({ item, collectionId: collection, savedAt: Date.now() });
       }
       return null;
     },
     library_unsave: ({ itemKey, collectionId }) => {
-      this.saved = this.saved.filter(
+      this.saves = this.saves.filter(
         (e) => e.item.key !== itemKey || (!isNone(collectionId) && e.collectionId !== collectionId),
       );
       return null;
     },
     library_list: ({ query }) => {
       const q = query as LibraryQuery;
-      return page(
-        this.saved.filter(
-          (e) =>
-            (isNone(q.collectionId) || e.collectionId === q.collectionId) &&
-            matches(e.item, q.search),
-        ),
+      const entries = this.libraryEntries(isNone(q.collectionId) ? null : q.collectionId);
+      const found = page(
+        entries.filter((e) => matches(e.item, q.search)),
         q,
       );
+      for (const entry of found) this.recent.set(entry.item.key, entry.item);
+      return found;
     },
     history_list: ({ query }) => {
       const q = query as LibraryQuery;
-      return page(
+      const found = page(
         this.history.filter((e) => matches(e.item, q.search)),
         q,
-      );
+      ).map((e) => ({ ...e, saved: this.isSaved(e.item.key) }));
+      for (const entry of found) this.recent.set(entry.item.key, entry.item);
+      return found;
     },
     history_delete: ({ id }) => {
       this.history = this.history.filter((e) => e.id !== id);
@@ -264,7 +269,7 @@ export class MockBackend {
     collections_list: () =>
       this.collections.map((c) => ({
         ...c,
-        itemCount: this.saved.filter((e) => e.collectionId === c.id).length,
+        itemCount: this.saves.filter((e) => e.collectionId === c.id).length,
       })),
     collection_create: ({ name }) => {
       const collection: Collection = {
@@ -285,7 +290,7 @@ export class MockBackend {
     collection_delete: ({ id }) => {
       if (id === DEFAULT_COLLECTION) fail({ kind: 'invalid', message: 'cannot delete' });
       this.collections = this.collections.filter((c) => c.id !== id);
-      this.saved = this.saved.filter((e) => e.collectionId !== id);
+      this.saves = this.saves.filter((e) => e.collectionId !== id);
       return null;
     },
 
@@ -510,7 +515,7 @@ export class MockBackend {
     }
     return {
       items,
-      saved: items.filter((i) => this.saved.some((e) => e.item.key === i.key)).map((i) => i.key),
+      saved: items.filter((i) => this.isSaved(i.key)).map((i) => i.key),
       exhausted: stream.exhausted,
       hidden,
     };
@@ -539,6 +544,31 @@ export class MockBackend {
     });
   }
 
+  private isSaved(key: string): boolean {
+    return this.saves.some((e) => e.item.key === key);
+  }
+
+  /** Saved items, once each with all their collections, like `list_saved`. */
+  private libraryEntries(collectionId: string | null): LibraryEntry[] {
+    const byKey = new Map<string, LibraryEntry>();
+    // Oldest save first, so `collections` keeps the order the items were saved in.
+    for (const save of [...this.saves].reverse()) {
+      const entry = byKey.get(save.item.key) ?? {
+        item: save.item,
+        collections: [],
+        savedAt: 0,
+      };
+      entry.collections.push(save.collectionId);
+      if (collectionId === null || save.collectionId === collectionId) {
+        entry.savedAt = Math.max(entry.savedAt, save.savedAt);
+      }
+      byKey.set(save.item.key, entry);
+    }
+    return [...byKey.values()]
+      .filter((e) => collectionId === null || e.collections.includes(collectionId))
+      .sort((a, b) => b.savedAt - a.savedAt);
+  }
+
   private recordWatch(report: WatchReport): void {
     if (!this.settings.privacy.recordHistory) return;
     if (report.feedId) {
@@ -555,6 +585,12 @@ export class MockBackend {
       completed: report.completed,
     });
   }
+}
+
+interface Save {
+  item: FeedItem;
+  collectionId: string;
+  savedAt: number;
 }
 
 export function newFeed(provider: ProviderId, source: NewFeed['source']): NewFeed {
