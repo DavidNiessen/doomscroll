@@ -11,7 +11,7 @@ import type { Feed } from '@/lib/bindings/Feed';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
 import { feedTitle } from '@/lib/labels';
 import { settingsQuery } from '@/lib/queries';
-import { usePlayer } from '@/stores/player';
+import { audioFeedId, isAttended, usePlayer } from '@/stores/player';
 import { useUi } from '@/stores/ui';
 
 import { useItemActions } from './actions';
@@ -60,6 +60,10 @@ export function FeedColumn({
   const refresh = useFeeds((state) => state.refresh);
   const setIndex = useFeeds((state) => state.setIndex);
   const focused = usePlayer((state) => state.focusedFeedId === feed.id);
+  const hasSound = usePlayer((state) => audioFeedId(state) === feed.id);
+  const soundLocked = usePlayer((state) => state.audioLockId === feed.id);
+  const attended = usePlayer((state) => isAttended(state, feed.id));
+  const spotlight = usePlayer((state) => state.spotlight);
   const focus = usePlayer((state) => state.focus);
   const globalPaused = usePlayer((state) => state.paused);
   const suspended = usePlayer((state) => state.suspended);
@@ -76,12 +80,14 @@ export function FeedColumn({
   const userPaused = pausedAt === index;
   const signature = feedSignature(feed);
   const autoAdvance = feed.options.autoAdvance ?? settings.playback.autoAdvance;
+  // The feed you listen to keeps playing when it is scrolled out of view.
+  // The others play when autoplay is on and they are not set aside.
   const playing =
-    visible &&
+    (visible || soundLocked) &&
     !globalPaused &&
     !suspended &&
     !userPaused &&
-    (settings.playback.autoplay || focused);
+    (attended || (settings.playback.autoplay && !spotlight));
 
   useEffect(() => {
     ensure(feed);
@@ -173,6 +179,7 @@ export function FeedColumn({
       aria-label={feedTitle(t, feed)}
       data-feed-id={feed.id}
       data-focused={focused || undefined}
+      data-sound={hasSound || undefined}
       className={cn('bg-bg flex min-h-0 min-w-0 flex-col', className)}
       onPointerEnter={() => {
         if (settings.playback.audioFocus === 'hover') focus(feed.id);
@@ -185,6 +192,9 @@ export function FeedColumn({
         feed={feed}
         position={position}
         focused={focused}
+        hasSound={hasSound}
+        soundLocked={soundLocked}
+        spotlight={spotlight && attended}
         solo={solo}
         canMoveLeft={canMoveLeft}
         canMoveRight={canMoveRight}
@@ -195,6 +205,17 @@ export function FeedColumn({
         }}
         onToggleSolo={() => {
           setSolo(solo ? null : feed.id);
+        }}
+        onToggleSoundLock={() => {
+          const player = usePlayer.getState();
+          if (player.audioLockId === feed.id) player.lockAudio(null);
+          else player.listen(feed.id);
+        }}
+        onToggleSpotlight={() => {
+          const player = usePlayer.getState();
+          const on = player.spotlight && isAttended(player, feed.id);
+          player.focus(feed.id);
+          player.setSpotlight(!on);
         }}
         onMove={onMove}
         onRemove={onRemove}
@@ -222,7 +243,6 @@ export function FeedColumn({
                   active={distance === 0}
                   mounted={mounted}
                   playing={distance === 0 && playing}
-                  focused={focused}
                   userPaused={userPaused}
                   autoAdvance={autoAdvance}
                   onTogglePause={togglePause}

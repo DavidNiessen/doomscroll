@@ -98,7 +98,6 @@ function ViewerBody({
   const { t } = useTranslation();
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const actions = useItemActions();
-  const focused = usePlayer((state) => state.focusedFeedId === VIEWER_ID);
   const suspended = usePlayer((state) => state.suspended);
   const handle = useRef<MediaHandle | null>(null);
 
@@ -139,12 +138,11 @@ function ViewerBody({
     if (hasMore && index >= list.length - LOAD_AHEAD) onLoadMore();
   }, [hasMore, index, list.length, onLoadMore]);
 
-  // Take the audio focus and the shortcuts; give them back on close.
+  // Take the focus, the sound and the shortcuts; give them back on close.
   useEffect(() => {
-    const { focusedFeedId, focus } = usePlayer.getState();
-    focus(VIEWER_ID);
+    const snapshot = usePlayer.getState().takeFocus(VIEWER_ID);
     return () => {
-      if (usePlayer.getState().focusedFeedId === VIEWER_ID) focus(focusedFeedId);
+      usePlayer.getState().restoreFocus(VIEWER_ID, snapshot);
     };
   }, []);
 
@@ -232,7 +230,6 @@ function ViewerBody({
                     active={distance === 0}
                     mounted={distance === 0 || distance === 1}
                     playing={distance === 0 && playing}
-                    focused={focused}
                     userPaused={userPaused}
                     autoAdvance={autoAdvance}
                     onTogglePause={togglePause}

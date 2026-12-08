@@ -22,7 +22,7 @@ interface UiState {
   sidebarCollapsed: boolean;
   lastBoardId: BoardId | null;
   dialog: DialogState | null;
-  /** A feed shown alone, filling the board ("focus mode"). */
+  /** A feed shown alone, filling the board ("expanded"). */
   soloFeedId: FeedId | null;
   toggleSidebar: () => void;
   setLastBoard: (id: BoardId | null) => void;

@@ -1,6 +1,9 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Focus,
+  Headphones,
+  Lock,
   Maximize2,
   Minimize2,
   MoreHorizontal,
@@ -8,12 +11,20 @@ import {
   RefreshCw,
   Trash2,
   UserRound,
+  Volume2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/components/ui/cn';
 import { IconButton } from '@/components/ui/IconButton';
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/Menu';
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '@/components/ui/Menu';
 import { ProviderBadge } from '@/components/ui/ProviderBadge';
 import type { Feed } from '@/lib/bindings/Feed';
 import { feedTitle } from '@/lib/labels';
@@ -24,6 +35,12 @@ export interface FeedHeaderProps {
   /** 1-based position, for the "focus feed N" shortcut. */
   position: number;
   focused: boolean;
+  /** Plays the sound (unless everything is muted). */
+  hasSound: boolean;
+  /** The sound is locked to this feed. */
+  soundLocked: boolean;
+  /** The other feeds pause while this one is focused or has the sound. */
+  spotlight: boolean;
   solo: boolean;
   canMoveLeft: boolean;
   canMoveRight: boolean;
@@ -31,6 +48,8 @@ export interface FeedHeaderProps {
   onRefresh: () => void;
   onEdit: () => void;
   onToggleSolo: () => void;
+  onToggleSoundLock: () => void;
+  onToggleSpotlight: () => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
 }
@@ -39,6 +58,9 @@ export function FeedHeader({
   feed,
   position,
   focused,
+  hasSound,
+  soundLocked,
+  spotlight,
   solo,
   canMoveLeft,
   canMoveRight,
@@ -46,6 +68,8 @@ export function FeedHeader({
   onRefresh,
   onEdit,
   onToggleSolo,
+  onToggleSoundLock,
+  onToggleSpotlight,
   onMove,
   onRemove,
 }: FeedHeaderProps) {
@@ -63,9 +87,23 @@ export function FeedHeader({
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col leading-tight">
-        <h2 className="truncate text-sm font-semibold" title={title}>
-          {title}
-        </h2>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <h2 className="truncate text-sm font-semibold" title={title}>
+            {title}
+          </h2>
+          {hasSound && (
+            <span
+              className="text-accent flex shrink-0 items-center gap-0.5"
+              title={soundLocked ? t('feed.soundLocked') : t('feed.hasSound')}
+            >
+              <Volume2 className="size-3.5" aria-hidden />
+              {soundLocked && <Lock className="size-3" aria-hidden />}
+              <span className="sr-only">
+                {soundLocked ? t('feed.soundLocked') : t('feed.hasSound')}
+              </span>
+            </span>
+          )}
+        </div>
         <div className="text-fg-muted flex min-w-0 items-center gap-1.5 text-xs">
           <ProviderBadge provider={feed.provider} className="font-normal" />
           <span aria-hidden>·</span>
@@ -91,7 +129,18 @@ export function FeedHeader({
         <RefreshCw className={cn(refreshing && 'animate-spin')} />
       </IconButton>
       <IconButton
-        label={solo ? t('common.back') : t('feed.focus')}
+        label={t('feed.lockSound')}
+        shortcut="A"
+        size="sm"
+        aria-pressed={soundLocked}
+        active={soundLocked}
+        className="hidden @min-[22rem]:inline-flex"
+        onClick={onToggleSoundLock}
+      >
+        <Headphones />
+      </IconButton>
+      <IconButton
+        label={solo ? t('feed.leaveFocus') : t('feed.focus')}
         shortcut="F"
         size="sm"
         className="hidden md:@min-[20rem]:inline-flex"
@@ -113,6 +162,19 @@ export function FeedHeader({
           >
             {solo ? t('feed.leaveFocus') : t('feed.focus')}
           </MenuItem>
+          <MenuCheckboxItem checked={soundLocked} onCheckedChange={onToggleSoundLock}>
+            <span className="flex items-center gap-2.5">
+              <Headphones className="size-4" aria-hidden />
+              {t('feed.lockSound')}
+            </span>
+          </MenuCheckboxItem>
+          <MenuCheckboxItem checked={spotlight} onCheckedChange={onToggleSpotlight}>
+            <span className="flex items-center gap-2.5">
+              <Focus className="size-4" aria-hidden />
+              {t('feed.spotlight')}
+            </span>
+          </MenuCheckboxItem>
+          <MenuSeparator />
           <MenuItem icon={<Pencil />} onSelect={onEdit}>
             {t('feed.edit')}
           </MenuItem>
