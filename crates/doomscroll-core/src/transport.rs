@@ -166,6 +166,21 @@ pub struct BridgeRequest {
     /// so a function declaration or expression both work; leading comments
     /// are allowed, a trailing semicolon is not.
     pub prepare: Option<String>,
+    /// How the page sends the request.
+    #[serde(default)]
+    pub transport: BridgeTransport,
+}
+
+/// How a [`BridgeRequest`] is sent from inside the page.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BridgeTransport {
+    /// The page's `fetch`.
+    #[default]
+    Fetch,
+    /// An `XMLHttpRequest`: some sites' security scripts only sign those,
+    /// because the sites' own HTTP clients use them.
+    Xhr,
 }
 
 /// In-page transport (see module docs).

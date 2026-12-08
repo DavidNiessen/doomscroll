@@ -5,9 +5,13 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use doomscroll_core::ProviderError;
-use doomscroll_core::transport::{Body, BridgeRequest, HttpRequest, HttpResponse, PageBridge};
+use doomscroll_core::transport::{
+    Body, BridgeRequest, BridgeTransport, HttpRequest, HttpResponse, PageBridge,
+};
 use tauri::{AppHandle, Runtime};
-use tauri_plugin_webbridge::{Error as BridgeError, FetchRequest, SessionId, WebBridgeExt};
+use tauri_plugin_webbridge::{
+    Error as BridgeError, FetchRequest, SessionId, Transport, WebBridgeExt,
+};
 
 /// How long one in-page request may take.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
@@ -46,7 +50,7 @@ impl<R: Runtime> PageBridge for TauriPageBridge<R> {
             .webbridge()
             .fetch(
                 &self.session,
-                to_fetch_request(request.request),
+                to_fetch_request(request.request, request.transport),
                 request.prepare.as_deref(),
                 REQUEST_TIMEOUT,
             )
@@ -73,7 +77,7 @@ impl<R: Runtime> PageBridge for TauriPageBridge<R> {
 }
 
 /// Encodes the request body the way the page's `fetch` expects it.
-pub fn to_fetch_request(request: HttpRequest) -> FetchRequest {
+pub fn to_fetch_request(request: HttpRequest, transport: BridgeTransport) -> FetchRequest {
     let (body, content_type) = match request.body {
         Some(Body::Json(json)) => (Some(json.to_string()), "application/json"),
         Some(Body::Form(form)) => (
@@ -99,6 +103,10 @@ pub fn to_fetch_request(request: HttpRequest) -> FetchRequest {
         method: request.method.as_str().into(),
         headers,
         body,
+        transport: match transport {
+            BridgeTransport::Fetch => Transport::Fetch,
+            BridgeTransport::Xhr => Transport::Xhr,
+        },
     }
 }
 
@@ -127,7 +135,10 @@ mod tests {
 
     #[test]
     fn encodes_json_and_form_bodies() {
-        let json = to_fetch_request(HttpRequest::post_json(url(), serde_json::json!({ "a": 1 })));
+        let json = to_fetch_request(
+            HttpRequest::post_json(url(), serde_json::json!({ "a": 1 })),
+            BridgeTransport::Fetch,
+        );
         assert_eq!(json.method, "POST");
         assert_eq!(json.body.as_deref(), Some("{\"a\":1}"));
         assert_eq!(
@@ -137,7 +148,7 @@ mod tests {
 
         let mut form = HttpRequest::post_form(url(), vec![("q".into(), "a b".into())]);
         form.headers.clear();
-        let form = to_fetch_request(form);
+        let form = to_fetch_request(form, BridgeTransport::Fetch);
         assert_eq!(form.body.as_deref(), Some("q=a+b"));
         assert_eq!(
             form.headers,
@@ -167,7 +178,11 @@ mod tests {
 
     #[test]
     fn leaves_get_requests_without_body() {
-        let get = to_fetch_request(HttpRequest::get(url()).header("accept", "*/*"));
+        let get = to_fetch_request(
+            HttpRequest::get(url()).header("accept", "*/*"),
+            BridgeTransport::Xhr,
+        );
+        assert_eq!(get.transport, Transport::Xhr);
         assert_eq!(get.method, "GET");
         assert_eq!(get.url, "https://example.com/api");
         assert_eq!(get.body, None);

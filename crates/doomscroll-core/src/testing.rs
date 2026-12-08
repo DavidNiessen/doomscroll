@@ -12,8 +12,8 @@ use url::Url;
 
 use crate::error::ProviderError;
 use crate::transport::{
-    BridgeRequest, HttpClient, HttpRequest, HttpResponse, Locale, PageBridge, Session,
-    SessionIdentity,
+    BridgeRequest, BridgeTransport, HttpClient, HttpRequest, HttpResponse, Locale, PageBridge,
+    Session, SessionIdentity,
 };
 
 pub use crate::model::fixtures::video_item;
@@ -96,6 +96,7 @@ impl HttpClient for StaticHttp {
 pub struct StaticBridge {
     pub http: StaticHttp,
     prepared: Mutex<Vec<Option<String>>>,
+    transports: Mutex<Vec<BridgeTransport>>,
     /// What [`PageBridge::evaluate`] answers, in order; then `null`.
     evaluations: Mutex<VecDeque<Result<serde_json::Value, ProviderError>>>,
     evaluated: Mutex<Vec<String>>,
@@ -121,6 +122,11 @@ impl StaticBridge {
         self.evaluated.lock().clone()
     }
 
+    /// How each request was to be sent.
+    pub fn transports(&self) -> Vec<BridgeTransport> {
+        self.transports.lock().clone()
+    }
+
     /// The `prepare` scripts passed with each request.
     pub fn prepare_scripts(&self) -> Vec<Option<String>> {
         self.prepared.lock().clone()
@@ -131,6 +137,7 @@ impl StaticBridge {
 impl PageBridge for StaticBridge {
     async fn fetch(&self, request: BridgeRequest) -> Result<HttpResponse, ProviderError> {
         self.prepared.lock().push(request.prepare.clone());
+        self.transports.lock().push(request.transport);
         self.http.answer(request.request)
     }
 

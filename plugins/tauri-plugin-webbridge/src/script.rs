@@ -71,6 +71,7 @@ mod tests {
             method: "POST".into(),
             headers: vec![("x-test".into(), "1".into())],
             body: Some("{\"a\":1}".into()),
+            transport: crate::models::Transport::Fetch,
         }
     }
 
@@ -91,6 +92,46 @@ mod tests {
         assert_eq!(echoed["init"]["credentials"], "include");
         assert_eq!(echoed["init"]["headers"][0][0], "x-test");
         assert_eq!(echoed["init"]["body"], "{\"a\":1}");
+    }
+
+    #[test]
+    fn sends_xhr_requests_with_credentials() {
+        // A stand-in XMLHttpRequest that echoes what it was asked to do.
+        let stub = r"
+            globalThis.XMLHttpRequest = class {
+              open(method, url) { this.method = method; this.url = url; this.headers = []; }
+              setRequestHeader(name, value) { this.headers.push([name, value]); }
+              getAllResponseHeaders() { return 'Content-Type: application/json\r\nX-Test: 1\r\n'; }
+              send(body) {
+                this.status = 200;
+                this.responseURL = this.url + '&signed=1';
+                this.responseText = JSON.stringify({
+                  method: this.method, headers: this.headers, body, credentials: this.withCredentials,
+                });
+                setTimeout(() => this.onload());
+              }
+            }
+        ";
+        let mut xhr = request();
+        xhr.transport = crate::models::Transport::Xhr;
+        let Some(result) = run_in_node(&format!("({stub}, {})", invocation(&xhr, None))) else {
+            return;
+        };
+        let response: FetchResponse = result.into_result().expect("a response");
+        assert_eq!(response.status, 200);
+        assert!(response.url.ends_with("&signed=1"), "{}", response.url);
+        assert_eq!(
+            response.headers,
+            [
+                ("content-type".into(), "application/json".into()),
+                ("x-test".into(), "1".into())
+            ]
+        );
+        let echoed: serde_json::Value = serde_json::from_str(&response.body).unwrap();
+        assert_eq!(echoed["method"], "POST");
+        assert_eq!(echoed["credentials"], true);
+        assert_eq!(echoed["headers"][0], serde_json::json!(["x-test", "1"]));
+        assert_eq!(echoed["body"], "{\"a\":1}");
     }
 
     #[test]
