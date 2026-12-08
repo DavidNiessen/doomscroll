@@ -373,13 +373,23 @@ impl Database {
         self.prune_orphan_items()
     }
 
-    /// Deletes history older than `before_ms`, or all history if `None`.
-    pub fn clear_history(&self, before_ms: Option<i64>) -> Result<()> {
+    /// Deletes the views watched at or after `since_ms` (e.g. "the last
+    /// hour"), or the whole history if `None`.
+    pub fn clear_history(&self, since_ms: Option<i64>) -> Result<()> {
         self.with(|conn| {
             conn.execute(
-                "DELETE FROM history WHERE ?1 IS NULL OR watched_at < ?1",
-                [before_ms],
+                "DELETE FROM history WHERE ?1 IS NULL OR watched_at >= ?1",
+                [since_ms],
             )?;
+            Ok(())
+        })?;
+        self.prune_orphan_items()
+    }
+
+    /// Deletes the views watched before `before_ms`, for the retention setting.
+    pub fn prune_history(&self, before_ms: i64) -> Result<()> {
+        self.with(|conn| {
+            conn.execute("DELETE FROM history WHERE watched_at < ?1", [before_ms])?;
             Ok(())
         })?;
         self.prune_orphan_items()
@@ -543,6 +553,35 @@ mod tests {
             .with(|c| Ok(c.query_row("SELECT count(*) FROM items", [], |r| r.get(0))?))
             .unwrap();
         assert_eq!(items, 0);
+    }
+
+    #[test]
+    fn clears_recent_history_and_prunes_old_history() {
+        let db = Database::open_in_memory().unwrap();
+        for (id, at) in [("old", 1_000), ("mid", 2_000), ("new", 3_000)] {
+            watch(&db, &video_item(ProviderId::TikTok, id));
+            db.with(|c| {
+                c.execute(
+                    "UPDATE history SET watched_at = ?1 WHERE item_key = ?2",
+                    params![at, format!("tiktok:{id}")],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        }
+        let ids = |db: &Database| {
+            db.list_history(&LibraryQuery::default())
+                .unwrap()
+                .into_iter()
+                .map(|e| e.item.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids(&db), ["new", "mid", "old"]);
+
+        db.clear_history(Some(3_000)).unwrap();
+        assert_eq!(ids(&db), ["mid", "old"]);
+        db.prune_history(2_000).unwrap();
+        assert_eq!(ids(&db), ["mid"]);
     }
 
     #[test]
