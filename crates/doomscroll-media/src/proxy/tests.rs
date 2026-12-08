@@ -127,6 +127,7 @@ impl Harness {
                 MediaKind::Video,
                 key,
                 &self.context,
+                Registration::Replace,
             )
             .unwrap()
     }
@@ -362,6 +363,7 @@ async fn reports_expired_links_and_rate_limits() {
                 MediaKind::Video,
                 file,
                 &context,
+                Registration::Replace,
             )
             .unwrap();
         let request = Request::builder()
@@ -418,6 +420,7 @@ async fn does_not_follow_redirects_to_other_hosts() {
             MediaKind::Video,
             "k",
             &context,
+            Registration::Replace,
         )
         .unwrap();
     let request = Request::builder()
@@ -461,6 +464,7 @@ async fn sends_cookies_only_when_the_policy_asks() {
                 MediaKind::Video,
                 "k",
                 &context,
+                Registration::Replace,
             )
             .unwrap();
         let request = Request::builder()
