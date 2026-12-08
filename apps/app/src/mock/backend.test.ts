@@ -1,14 +1,9 @@
-import { clearMocks } from '@tauri-apps/api/mocks';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { api } from '@/lib/api';
 import { IpcError } from '@/lib/ipc';
 
 import { installMockBackend } from './install';
-
-afterEach(() => {
-  clearMocks();
-});
 
 describe('mock backend', () => {
   it('starts with a sample board when seeded', async () => {

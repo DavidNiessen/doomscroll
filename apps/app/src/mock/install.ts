@@ -1,4 +1,4 @@
-import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
+import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 import { MockBackend, type MockOptions } from './backend';
 
@@ -21,6 +21,15 @@ export function installMockBackend(options: MockOptions = {}): MockBackend {
   });
   window.__DOOMSCROLL_MOCK__ = backend;
   return backend;
+}
+
+/**
+ * Undoes {@link installMockBackend}. Call it only once nothing that
+ * listens for events is mounted any more: unsubscribing needs the mocks.
+ */
+export function uninstallMockBackend(): void {
+  clearMocks();
+  delete window.__DOOMSCROLL_MOCK__;
 }
 
 /** Options from the page URL, so tests can pick a starting state. */
