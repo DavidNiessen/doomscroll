@@ -22,6 +22,8 @@ pub struct Board {
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
+    /// Sort order; serialized as a JSON number.
+    #[ts(type = "number")]
     pub position: i64,
     pub feeds: Vec<Feed>,
     #[ts(type = "number")]
@@ -47,6 +49,8 @@ pub struct Feed {
     #[ts(optional)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// Sort order; serialized as a JSON number.
+    #[ts(type = "number")]
     pub position: i64,
     pub options: FeedOptions,
 }
