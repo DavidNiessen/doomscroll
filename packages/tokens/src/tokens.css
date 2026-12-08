@@ -48,6 +48,16 @@
   --ds-provider-instagram: oklch(0.75 0.15 340);
   --ds-provider-youtube: oklch(0.72 0.17 30);
 
+  /*
+   * Charts. The series colour is the brand lime stepped into the band
+   * where marks stay readable (checked against the surface charts sit
+   * on: 3:1 contrast, enough chroma). Grid and axis are hairlines one
+   * step off that surface.
+   */
+  --ds-chart-series: oklch(0.7 0.18 128);
+  --ds-chart-grid: oklch(0.28 0.008 285);
+  --ds-chart-axis: oklch(0.36 0.01 285);
+
   --ds-shadow-color: 0 0% 0%;
 }
 
@@ -89,6 +99,10 @@
   --ds-provider-tiktok: oklch(0.55 0.11 200);
   --ds-provider-instagram: oklch(0.55 0.17 345);
   --ds-provider-youtube: oklch(0.55 0.18 30);
+
+  --ds-chart-series: oklch(0.55 0.15 130);
+  --ds-chart-grid: oklch(0.9 0.005 285);
+  --ds-chart-axis: oklch(0.8 0.006 285);
 
   --ds-shadow-color: 285 10% 20%;
 }
