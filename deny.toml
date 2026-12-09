@@ -5,6 +5,23 @@ all-features = true
 [advisories]
 version = 2
 yanked = "warn"
+# Every entry names why the advisory cannot reach Doomscroll and when to
+# take it out again.
+ignore = [
+  # zip 4, through tauri-plugin-updater 2, whose latest release still
+  # requires zip ^4 (fixed in zip 9). The updater only opens an archive on
+  # Windows, and only after it verified the download's signature against
+  # the public key built into the app, so an archive from anyone without
+  # the project's signing key is never extracted. Our updater artifacts
+  # (createUpdaterArtifacts: true) are the installers themselves, not zips.
+  # Remove these once tauri-plugin-updater moves to zip 9 or later.
+  { id = "RUSTSEC-2026-0367", reason = "zip via tauri-plugin-updater: only signature-verified archives are extracted" },
+  { id = "RUSTSEC-2026-0368", reason = "zip via tauri-plugin-updater: only signature-verified archives are extracted" },
+  { id = "RUSTSEC-2026-0369", reason = "zip via tauri-plugin-updater: only signature-verified archives are extracted" },
+  { id = "RUSTSEC-2026-0429", reason = "zip via tauri-plugin-updater: only signature-verified archives are extracted" },
+  { id = "RUSTSEC-2026-0545", reason = "zip via tauri-plugin-updater: only signature-verified archives are extracted" },
+  { id = "RUSTSEC-2026-0548", reason = "zip via tauri-plugin-updater: only signature-verified archives are extracted" },
+]
 
 [licenses]
 version = 2
