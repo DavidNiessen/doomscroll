@@ -117,7 +117,9 @@ cargo test -p doomscroll-providers
 
 Every day, CI also runs the provider check: every feed that works signed out, loaded the way the
 app loads it, against the real sites. It opens an issue when a feed breaks. Run it yourself with
-`cargo run -p doomscroll --example canary` (on a Linux server, under `xvfb-run -a`).
+`cargo run -p doomscroll --example canary` (on a Linux server, under `xvfb-run -a`). With
+`-- --signed-in` it loads the feeds as the accounts signed in to the app on your computer, which
+is how to check a feed that needs an account.
 
 Fixtures must not contain anything personal. Replace account names, IDs, cookies and tokens
 before you commit one.
