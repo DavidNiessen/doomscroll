@@ -1,18 +1,20 @@
-# Every check a change has to pass. Runs on pull requests and on main, and
-# the release workflow runs it before building a release.
+# Every check a change has to pass. Runs on pull requests; on main, the
+# pre-release workflow runs it for every push and the release workflow
+# before a release, so nothing is published that did not pass.
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   # A new push to a pull request cancels its older run; main runs them all.
+  # Called, github.workflow is the caller's name, so a release's checks
+  # never cancel a pre-release's, or the other way round.
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
