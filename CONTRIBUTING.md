@@ -138,7 +138,8 @@ before you commit one.
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), for example
 `fix(tiktok): read the new cursor field`. Use one of these scopes when one fits: `app`, `ui`,
 `core`, `net`, `providers`, `media`, `webbridge`, `web`, `docs`, `ci`, `deps`, `release`,
-`tiktok`, `instagram`, `youtube`, `android`, `ios`.
+`tiktok`, `instagram`, `youtube`, `android`, `ios`. The types also make the
+[releases](#releases): a `feat` or `fix` lands in the changelog and raises the version.
 
 Keep a pull request to one change. Describe what changed, why, and how you checked it; the
 pull request template asks for exactly that. Add tests for behaviour you change, and screenshots
@@ -156,30 +157,37 @@ they are never marked latest, installed apps are never offered one, and the webs
 offering the latest release. A pre-release updates itself to the next full release. Only the
 newest three are kept.
 
-**Releases.** A maintainer starts one from **Actions → Release → Run workflow** on `main`,
-choosing which part of the version to raise (`patch`, `minor` or `major`) or giving an exact
-version. The very first release gives the version `main` is at already, `0.1.0`. The
-[Release workflow](.github/workflows/release.yml) then:
+**Releases.** [release-please](https://github.com/googleapis/release-please) reads the commit
+messages on `main` and keeps one pull request open, titled like `chore(main): release 0.2.0`,
+that raises the version and adds the release to `CHANGELOG.md`. The commit types
+decide the version: a `fix` raises the patch, a `feat` the minor version, and a breaking change
+(`feat!:` or a `BREAKING CHANGE:` footer) the minor version too until 1.0, the major one after.
+Features, fixes, performance work, reverts and documentation are listed in the changelog; other
+types are not.
 
-1. runs every check;
-2. sets the version in `apps/app/package.json`, `Cargo.toml` and `Cargo.lock`
-   (`node scripts/version.ts set`), commits `chore(release): vX.Y.Z` and tags `vX.Y.Z`;
-3. builds the installers from the tag and drafts the release, with notes generated from the pull
-   requests merged since the last release;
-4. once every build passed, brings `main` up to the new version and publishes the release as
-   the latest;
-5. offers it to installed apps ([publish.yml](.github/workflows/publish.yml) writes
+A maintainer makes a release by merging that pull request. The
+[Release Please workflow](.github/workflows/release-please.yml) then:
+
+1. tags the merge `vX.Y.Z` and creates the release as a draft, with its changelog as the notes;
+2. runs the [Release workflow](.github/workflows/release.yml), which builds the installers from
+   the tag into the draft and, once every one is uploaded, publishes it as the latest release;
+3. offers it to installed apps ([publish.yml](.github/workflows/publish.yml) writes
    `latest.json`) and rebuilds the website, which offers its downloads.
 
-If a build fails or the run is cancelled, the draft and the tag are taken away again and `main`
-keeps its version, so running it again makes the same release. Edit the notes on GitHub after
-publishing if they need it: installed apps get the edited notes.
+The release pull request is opened by GitHub Actions, which starts no workflow for it, so the
+Release Please workflow starts CI on its branch itself: the checks `main` requires report on it
+like on any other pull request. Merging it makes no pre-release. If a build fails, the draft
+stays: use **Re-run failed jobs**. To build an existing tag again, run **Actions → Release → Run
+workflow** on `main` with the tag and its version.
 
-The Release workflow pushes the version commit to `main` itself, so the `main` ruleset lets
-GitHub Actions bypass it (**Settings → Rules → Rulesets → main → Bypass list**).
+Edit the notes on GitHub after publishing if they need it: installed apps get the edited notes.
+To give a release a version of your own, put `Release-As: 1.0.0` in the body of a commit on
+`main`.
 
-`node scripts/version.ts` reads, picks and sets versions for both workflows; run it without
-arguments to see how.
+The version is written down in `apps/app/package.json`, `Cargo.toml` and `Cargo.lock`
+([release-please-config.json](release-please-config.json)); the last released one is in
+`.release-please-manifest.json`. `node scripts/version.ts` sets the version of a pre-release in
+the same files; run it without arguments to see how.
 
 ### The update signing key
 
