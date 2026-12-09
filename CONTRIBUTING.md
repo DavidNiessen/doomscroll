@@ -175,11 +175,24 @@ If a build fails or the run is cancelled, the draft and the tag are taken away a
 keeps its version, so running it again makes the same release. Edit the notes on GitHub after
 publishing if they need it: installed apps get the edited notes.
 
-The Release workflow pushes the version commit to `main` itself, so the `main` ruleset lets
-GitHub Actions bypass it (**Settings → Rules → Rulesets → main → Bypass list**).
-
 `node scripts/version.ts` reads, picks and sets versions for both workflows; run it without
 arguments to see how.
+
+### The release deploy key
+
+`main` only takes pull requests, so the Release workflow pushes the version commit with a deploy
+key that the `main` ruleset lets through. It is set up once:
+
+```sh
+ssh-keygen -t ed25519 -N "" -C "Doomscroll release" -f doomscroll-release
+gh repo deploy-key add doomscroll-release.pub --allow-write --title "Release workflow"
+gh secret set RELEASE_DEPLOY_KEY < doomscroll-release
+```
+
+Then add **Deploy keys** to the bypass list of the `main` ruleset (**Settings → Rules →
+Rulesets → main**), and delete both files: the secret keeps the key, and a lost key is replaced
+by making a new one the same way. Without the secret, the Release workflow stops before it tags
+anything.
 
 ### The update signing key
 
