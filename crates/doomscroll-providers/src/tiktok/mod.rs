@@ -6,6 +6,9 @@
 //! session token and the signatures itself. Video files are fetched by the
 //! media proxy with the same session's cookies.
 //!
+//! A creator is looked up the way TikTok's web client does it, in the data
+//! their profile page comes with; `/api/user/detail/` no longer answers.
+//!
 //! [`PageBridge`]: doomscroll_core::transport::PageBridge
 
 mod parse;
@@ -27,6 +30,9 @@ pub use self::parse::{item_page, parse_item};
 
 const ORIGIN: &str = "https://www.tiktok.com";
 const PAGE_SIZE: u32 = 16;
+/// What a browser sends when it opens a page; TikTok answers anything else
+/// with a page that lacks its data.
+const DOCUMENT_ACCEPT: &str = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 /// The in-page request preparation script (see `prepare.js`).
 pub const PREPARE_SCRIPT: &str = include_str!("prepare.js");
 /// Looks at the page after a refusal (see `check.js`).
@@ -103,6 +109,8 @@ impl State {
                     ("cursor", cursor),
                     ("coverFormat", "2"),
                     ("from_page", "user"),
+                    ("needPinnedItemIds", "true"),
+                    ("post_item_list_request_type", "0"),
                 ],
             ),
             Self::Search { offset, search_id } => {
@@ -245,6 +253,23 @@ impl TikTok {
         response.json()
     }
 
+    /// The data a creator's profile page comes with: what TikTok's web
+    /// client shows the profile from.
+    async fn profile(&self, session: &Session, handle: &str) -> Result<Value, ProviderError> {
+        let mut url = Url::parse(ORIGIN).expect("static URL is valid");
+        url.path_segments_mut()
+            .expect("an https URL has path segments")
+            .push(&format!("@{handle}"));
+        let request = BridgeRequest {
+            request: HttpRequest::get(url).header("accept", DOCUMENT_ACCEPT),
+            // A page, not an API request: nothing to add, nothing to sign.
+            prepare: None,
+            transport: BridgeTransport::Fetch,
+        };
+        let response = session.bridge()?.fetch(request).await?.error_for_status()?;
+        parse::profile_detail(&response.body)
+    }
+
     async fn initial_state(
         &self,
         session: &Session,
@@ -263,13 +288,7 @@ impl TikTok {
                 }
             }
             FeedSource::Creator { handle } => {
-                let detail = self
-                    .get(
-                        session,
-                        "/api/user/detail/",
-                        &[("uniqueId", handle), ("secUid", "")],
-                    )
-                    .await?;
+                let detail = self.profile(session, handle).await?;
                 State::Creator {
                     sec_uid: parse::sec_uid(&detail)?,
                     cursor: "0".into(),

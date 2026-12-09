@@ -39,7 +39,7 @@ pub fn check_status(response: &Value) -> Result<(), ProviderError> {
     let lower = message.to_lowercase();
     Err(if lower.contains("captcha") || lower.contains("verif") {
         ProviderError::Challenge { message }
-    } else if code == 10_201 || code == 10_202 || lower.contains("not exist") {
+    } else if matches!(code, 10_201 | 10_202 | 10_221) || lower.contains("not exist") {
         ProviderError::NotFound {
             what: if message.is_empty() {
                 "content".into()
@@ -352,7 +352,28 @@ fn refused_without(response: &Value, section: &str, what: &str) -> Result<(), Pr
     }
 }
 
-/// The `secUid` of a user from `/api/user/detail/`.
+/// The description of a creator in their profile page (`/@handle`): the
+/// `webapp.user-detail` part of the data TikTok renders the page from. It
+/// has the shape `/api/user/detail/` answered with; see [`sec_uid`].
+pub fn profile_detail(html: &str) -> Result<Value, ProviderError> {
+    const SCRIPT: &str = r#"id="__UNIVERSAL_DATA_FOR_REHYDRATION__""#;
+    let data = html
+        .find(SCRIPT)
+        .and_then(|at| {
+            let rest = &html[at..];
+            let start = rest.find('>')? + 1;
+            let end = start + rest[start..].find("</script")?;
+            serde_json::from_str::<Value>(rest[start..end].trim()).ok()
+        })
+        // A page without its data is what TikTok serves a visitor it wants
+        // checked first.
+        .ok_or_else(|| refusal("creator"))?;
+    data.pointer("/__DEFAULT_SCOPE__/webapp.user-detail")
+        .cloned()
+        .ok_or_else(|| refusal("creator"))
+}
+
+/// The `secUid` of a user from their description (see [`profile_detail`]).
 ///
 /// A creator that does not exist comes with a status code (see
 /// [`check_status`]). A refused lookup comes without one, but with an empty
@@ -449,6 +470,35 @@ mod tests {
             sec_uid(&json!({ "userInfo": { "user": { "secUid": "MS4w" } } })).unwrap(),
             "MS4w"
         );
+    }
+
+    #[test]
+    fn reads_a_creator_from_their_profile_page() {
+        let page = r#"<html><head><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">
+            {"__DEFAULT_SCOPE__":{"webapp.app-context":{},"webapp.user-detail":{"userInfo":{"user":{"secUid":"MS4w"}},"statusCode":0}}}
+            </script></head></html>"#;
+        assert_eq!(sec_uid(&profile_detail(page).unwrap()).unwrap(), "MS4w");
+
+        // What TikTok's page says about a handle nobody has.
+        let nobody = r#"<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">{"__DEFAULT_SCOPE__":{"webapp.user-detail":{"statusCode":10221,"statusMsg":"","needFix":true}}}</script>"#;
+        assert!(matches!(
+            sec_uid(&profile_detail(nobody).unwrap()),
+            Err(ProviderError::NotFound { .. })
+        ));
+    }
+
+    #[test]
+    fn a_profile_page_without_its_data_is_a_refusal() {
+        for page in [
+            "<html><body>Verify to continue</body></html>",
+            r#"<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">not json</script>"#,
+            r#"<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">{"__DEFAULT_SCOPE__":{"webapp.app-context":{}}}</script>"#,
+        ] {
+            assert!(
+                matches!(profile_detail(page), Err(ProviderError::Refused { .. })),
+                "{page}"
+            );
+        }
     }
 
     #[test]
