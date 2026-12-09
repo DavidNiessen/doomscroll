@@ -65,7 +65,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUxOTQ1Njk3RTBGRjMwNzgKUldSNE1QL2dsMWFVNFg3anB6bXF5bmUzNTI5Wk5ReVBUSWl0NGRVczNqSUIrMVpEMlZUNG1mbTMK",
       "endpoints": [
         "https://github.com/DavidNiessen/doomscroll/releases/latest/download/latest.json"
       ],
