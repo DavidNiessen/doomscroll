@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 /** Where the site is served from; the same default as `astro.config.mjs`. */
-const siteBase = (process.env.SITE_BASE ?? '/doomscroll').replace(/\/$/, '');
+const siteBase = (process.env.SITE_BASE ?? '/').replace(/\/$/, '');
 const base = `${siteBase}/demo/`;
 const outDir = fileURLToPath(new URL('../dist/demo/', import.meta.url));
 

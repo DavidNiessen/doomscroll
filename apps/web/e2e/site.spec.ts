@@ -9,7 +9,7 @@ import { expect, type Page, test } from '@playwright/test';
  * the console, and without links into nowhere.
  */
 
-const BASE = '/doomscroll/';
+const BASE = '/';
 
 /** Every docs page, found where they are written, so none is forgotten. */
 const DOCS = readdirSync(new URL('../src/content/docs/docs/', import.meta.url))

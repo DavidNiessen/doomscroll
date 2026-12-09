@@ -14,7 +14,7 @@ in one small module, so fixes are usually small too.
 - A feed says **… changed something on its side**: a response no longer has the expected
   shape (`ProviderError::Parse`).
 - A feed loads but stays empty, or every video fails to play.
-- The daily [provider check](/doomscroll/docs/writing-a-provider/#the-provider-check) fails and
+- The daily [provider check](/docs/writing-a-provider/#the-provider-check) fails and
   opens an issue titled **A provider check failed**. The run's summary lists the broken feeds.
 
 ## Fix it
@@ -26,7 +26,7 @@ in one small module, so fixes are usually small too.
    what the provider module sends and expects.
 
 2. **Record the new response** as a fixture, anonymized as described in
-   [Writing a provider](/doomscroll/docs/writing-a-provider/#recording-fixtures). Add it next to the
+   [Writing a provider](/docs/writing-a-provider/#recording-fixtures). Add it next to the
    old one rather than replacing it if both shapes may still be served: platforms often roll
    changes out gradually.
 
