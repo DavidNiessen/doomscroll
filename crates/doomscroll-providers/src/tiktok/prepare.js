@@ -2,30 +2,34 @@
 // bridge calls it as `(source)(req)` (see `BridgeRequest::prepare`); the page
 // itself is never shown. `req` is { url, method, headers, body, transport }.
 //
-// TikTok answers item lists only to requests that look exactly like its own
-// web client's, about forty query parameters, and the set changes without
-// notice. So rather than keep a list of its own, this script copies the
-// parameters of a request the page itself made, and only fills in what that
-// request did not have. The request goes out as an XMLHttpRequest, like
-// TikTok's own client's, so the security SDK's hook signs it; for any other
-// transport this script signs it with the SDK itself.
+// TikTok's web client describes the browser in about forty query parameters
+// of every API request, and the set changes without notice. So rather than
+// keep a list of its own, this script copies the parameters of a request the
+// page itself made, and only fills in what that request did not have.
+//
+// The request then goes out through the page's own `fetch`, like TikTok's
+// client's. TikTok's security SDK hooks `fetch` and adds the session token
+// (`msToken`) and the signatures (`X-Bogus`, `X-Gnarly`, ...) to every API
+// request by itself. They must be left to it: a request that already has an
+// `msToken` leaves the hook with two, and TikTok answers such a request with
+// an empty envelope, without any videos.
 // eslint-disable-next-line no-unused-vars -- invoked by the page bridge
 async function prepare(req) {
   // The security SDK loads after the page and TikTok refuses what it did
   // not sign, so the first requests of a fresh page wait for it. Should
-  // TikTok rename it, the request still goes out after the wait: the SDK's
-  // own fetch hook may sign it, and a refusal is reported either way.
+  // TikTok rename it, the request still goes out after the wait: a refusal
+  // is reported either way.
   const SDK_WAIT_MS = 10000;
-  const sdk = () => window.byted_acrawler?.frontierSign;
-  for (let waited = 0; typeof sdk() !== 'function' && waited < SDK_WAIT_MS; waited += 100) {
+  const sdkLoaded = () => typeof window.byted_acrawler?.frontierSign === 'function';
+  for (let waited = 0; !sdkLoaded() && waited < SDK_WAIT_MS; waited += 100) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
 
+  // What the security SDK adds to a request: never ours to send.
+  const isSdks = (key) => /^X-/i.test(key) || key === 'msToken' || key === '_signature';
   // Parameters that describe one request rather than the browser: never
-  // copied from another request. Signatures and the token are the SDK's.
+  // copied from another request.
   const PER_REQUEST = new Set([
-    'msToken',
-    '_signature',
     'count',
     'cursor',
     'offset',
@@ -45,10 +49,12 @@ async function prepare(req) {
     'insertedItemID',
     'web_search_code',
   ]);
-  const isSignature = (key) => /^X-/i.test(key);
 
   const url = new URL(req.url, location.origin);
   const params = url.searchParams;
+  for (const key of [...params.keys()]) {
+    if (isSdks(key)) params.delete(key);
+  }
   const fill = (key, value) => {
     if (!params.has(key) && value !== undefined && value !== null && value !== '') {
       params.set(key, String(value));
@@ -56,7 +62,8 @@ async function prepare(req) {
   };
 
   // The bridge's own requests show up among the page's too; remember them,
-  // so only TikTok's own are copied.
+  // so only TikTok's own are copied. The SDK adds to the end of a request,
+  // so a request of ours still starts with what was sent.
   const state = (window.__doomscroll ??= { sent: [] });
   const ours = (name) => state.sent.some((sent) => name.startsWith(sent));
   const own = performance
@@ -73,7 +80,7 @@ async function prepare(req) {
     own.at(-1);
   if (template) {
     for (const [key, value] of template.searchParams) {
-      if (!isSignature(key) && !PER_REQUEST.has(key)) fill(key, value);
+      if (!isSdks(key) && !PER_REQUEST.has(key)) fill(key, value);
     }
   }
 
@@ -97,42 +104,26 @@ async function prepare(req) {
   fill('screen_height', screen.height);
   fill('history_len', history.length);
   fill('tz_name', Intl.DateTimeFormat().resolvedOptions().timeZone);
-  fill('data_collection_enabled', true);
 
   try {
     const data = JSON.parse(
       document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__')?.textContent ?? '{}',
     );
     const context = data.__DEFAULT_SCOPE__?.['webapp.app-context'] ?? {};
+    const signedIn = Boolean(context.user?.uid);
     fill('device_id', context.wid);
     fill('region', context.region);
-    fill('priority_region', context.region);
+    fill('priority_region', signedIn ? context.region : undefined);
     fill('app_language', context.language);
     fill('webcast_language', context.language);
     fill('language', context.language);
     fill('odinId', context.odinId);
-    fill('user_is_login', Boolean(context.user?.uid));
+    fill('user_is_login', signedIn);
+    fill('data_collection_enabled', signedIn);
   } catch {
     // The page layout changed; the copied parameters still apply.
   }
-
-  const cookie = (name) => {
-    const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
-    return match ? decodeURIComponent(match[1]) : undefined;
-  };
   fill('language', navigator.language.split('-')[0]);
-  fill('verifyFp', cookie('s_v_web_id'));
-  fill('msToken', cookie('msToken'));
-
-  const signer = sdk();
-  if (req.transport !== 'xhr' && typeof signer === 'function' && !params.has('X-Bogus')) {
-    try {
-      const signature = signer(params.toString());
-      if (signature && signature['X-Bogus']) params.set('X-Bogus', signature['X-Bogus']);
-    } catch {
-      // Leave it to the SDK's own hooks.
-    }
-  }
 
   const prepared = url.toString();
   state.sent = [...state.sent.slice(-49), prepared];

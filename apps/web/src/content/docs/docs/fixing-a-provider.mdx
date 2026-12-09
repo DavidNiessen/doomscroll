@@ -37,29 +37,73 @@ in one small module, so fixes are usually small too.
    cargo test -p doomscroll-providers
    ```
 
-4. **Try it in the app** with `pnpm dev`, signed out and, if the feed allows it, signed in.
+4. **Try it against the real site.** The provider check loads every feed the way the app does,
+   through hidden pages and without the app's window:
+
+   ```sh
+   pnpm --filter @doomscroll/app build   # once; the check embeds the built interface
+   cargo run -p doomscroll --example canary
+   ```
+
+   Add `-- --signed-in` to load the feeds as the accounts signed in to the app on your computer
+   (close the app first). What the providers log on the way goes to the terminal. Then try it in
+   the app with `pnpm dev`.
 
 5. **Open a pull request** titled like `fix(tiktok): read the new cursor field`. Mention which
    feeds were broken and how you checked the fix.
 
 </Steps>
 
-## Instagram's Reels query
+## Instagram's queries
 
-Instagram's web client loads the Reels tab through its GraphQL endpoint (`/graphql/query`) and
-names the query by a number, the `doc_id`, that changes every few weeks. Doomscroll does not keep
-that number: `instagram/discover.js` looks for it in Instagram's own code each time the app
-starts using Instagram, and again whenever the query fails. It tries, in order:
+Instagram's web client loads every list of posts through a GraphQL query that it names by a
+number, the `doc_id`, which changes every few weeks, and asks with a set of variables that
+changes as well. Doomscroll keeps neither. It asks Instagram for both each time a feed starts,
+and every later page asks the same query with the same variables and a cursor, at the address
+Instagram's own client sends its queries to (`prepare.js` reads it from the page).
 
-1. the modules the page has loaded, by the names in its `KNOWN` list
-   (`PolarisClipsTabDesktopPaginationQuery` and similar);
-2. the text of the page's script bundles, for any `…Clips…Query_instagramRelayOperation` module;
-3. the bundles that `/reels/` loads.
+**The Reels tab.** Doomscroll reads Instagram's Reels page (`/reels/`) the way a browser opens
+it: the page lists the queries it starts with (`expectedPreloaders`: number, name and variables)
+and comes with the first answer to them. `parse::reels_document` takes the query whose answer
+has reels, and the first reels with it.
 
-If the log says `Instagram's Reels query is not on its page`, find the query's new name in the
-network tab (the `fb_api_req_friendly_name` field of the Reels tab's `/graphql/query` request)
-and add it to `KNOWN`. If the query is found but its answer has no reels, the error names the
-keys the answer had: record the answer as a fixture and adjust `parse::reels_page`.
+The log line `read Instagram's Reels page` names the query, its variables and how many reels the
+page came with. If the log says `could not read Instagram's Reels page`, the message names the
+queries the page did start with: save the page (signed in, **View page source**), anonymize it
+into a fixture and adjust `parse::reels_document`.
+
+**A creator and a hashtag.** Their pages name no query in their documents; Instagram's client
+finds out by itself. So `queries.js` asks the client in the hidden page, the way the client does
+when a link is clicked: its router (`fetchAnonymousCometRoute`) asks the server what the page is,
+the answer names the page's entry point, and the entry point's `getPreloadProps` says which
+queries the page starts with. A creator's videos are the videos among the posts of their profile
+(`/<handle>/`), a hashtag's the videos in the search Instagram shows for it
+(`/explore/tags/<tag>/`, which moves to that search).
+
+The log line `read the queries of one of Instagram's pages` names the entry point and the query
+that was taken. `could not read the queries of one of Instagram's pages` comes with one of two
+reasons:
+
+- _Instagram's client did not say what a page asks_, and where the script stopped: the client's
+  code changed. Open Instagram signed in, and look in the developer tools' console at what
+  `require('fetchAnonymousCometRoute')` offers and what its answer for the page's address holds;
+  then adjust `queries.js` and its tests in `tests/instagram_page.rs`.
+- _Instagram's client names no query for a creator's (or hashtag's) posts_, and the queries the
+  page does ask, each with the name the entry point gives it. Pick the one that lists the posts
+  and change `PROFILE_POSTS` or `SEARCH_RESULTS` in `instagram/mod.rs`.
+
+**An answer without posts.** If a query is found but its answer has no posts, the error names
+the keys the answer had: record the answer as a fixture and adjust `parse::query_page`. Posts are
+found by their shape (a shortcode, an id and a video or image), so a renamed list alone does not
+break a feed.
+
+## TikTok's request parameters
+
+TikTok's security script adds the session token (`msToken`) and the signatures (`X-Bogus`,
+`X-Gnarly` and others) to every request the page makes with `fetch`. `tiktok/prepare.js` must
+never add them itself: TikTok answers a request that carries one of them twice with an empty
+envelope. The log line `TikTok refused a request` lists, under `repeated`, every parameter the
+refused request carried more than once.
 
 If you cannot fix it yourself, a good report helps just as much: use the
 [provider form](https://github.com/DavidNiessen/doomscroll/issues/new?template=provider-broken.yml)

@@ -3,13 +3,26 @@
 // itself is never shown. `req` is { url, method, headers, body }, with
 // `headers` a list of [name, value] pairs and a form `body` URL-encoded.
 //
-// Adds the headers Instagram's own web client sends, and for its GraphQL
-// endpoint the page's request tokens, which only the page knows.
+// Adds the headers Instagram's own web client sends. A GraphQL query also
+// gets the page's request tokens, which only the page knows, and goes where
+// the page sends its own queries: Instagram's web client is configured with
+// its GraphQL endpoint (`RelayAPIConfigDefaults`), which is not the same for
+// every visitor, and a query sent to the other one is refused.
 // eslint-disable-next-line no-unused-vars -- invoked by the page bridge
 async function prepare(req) {
   const headers = new Headers(req.headers ?? []);
   const csrf = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
   if (csrf) headers.set('x-csrftoken', decodeURIComponent(csrf[1]));
+  // How the page's own client is set up, if the page says.
+  let relay = null;
+  try {
+    relay = window.require('RelayAPIConfigDefaults') ?? null;
+  } catch {
+    // Not a page with Instagram's modules.
+  }
+  for (const [name, value] of Object.entries(relay?.customHeaders ?? {})) {
+    if (typeof value === 'string' && !headers.has(name)) headers.set(name, value);
+  }
   if (!headers.has('x-ig-app-id')) headers.set('x-ig-app-id', '936619743392459');
   headers.set('x-requested-with', 'XMLHttpRequest');
   if (!headers.has('x-asbd-id')) headers.set('x-asbd-id', '359341');
@@ -17,8 +30,13 @@ async function prepare(req) {
   if (claim) headers.set('x-ig-www-claim', claim);
 
   let body = req.body;
+  let url = req.url;
   const path = new URL(req.url, location.origin).pathname;
   if (/^\/(?:graphql\/query|api\/graphql)\/?$/.test(path) && typeof body === 'string') {
+    if (typeof relay?.graphURI === 'string' && relay.graphURI.startsWith('/')) {
+      const own = new URL(relay.graphURI, location.origin);
+      if (own.origin === location.origin) url = own.toString();
+    }
     const form = new URLSearchParams(body);
     // A module of the page's, or failing that the value the page's HTML
     // was served with.
@@ -64,5 +82,5 @@ async function prepare(req) {
     body = form.toString();
   }
 
-  return { ...req, headers: [...headers], body };
+  return { ...req, url, headers: [...headers], body };
 }

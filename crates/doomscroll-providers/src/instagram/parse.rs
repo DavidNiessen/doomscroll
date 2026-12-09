@@ -1,4 +1,4 @@
-//! Pure parsers for Instagram web API responses.
+//! Pure parsers for what Instagram's pages and GraphQL queries answer.
 
 use std::cmp::Reverse;
 
@@ -7,9 +7,9 @@ use doomscroll_core::model::{
 };
 use doomscroll_core::{ItemKey, ProviderError, ProviderId};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
-use crate::util::{aspect_ratio, extract_hashtags, find_all, find_first, round_to_u64, u64_of};
+use crate::util::{aspect_ratio, extract_hashtags, find_first, round_to_u64, u64_of};
 
 /// Checks Instagram's `status` / `message` envelope.
 pub fn check_status(response: &Value) -> Result<(), ProviderError> {
@@ -246,7 +246,8 @@ fn stats(media: &Value) -> Stats {
     }
 }
 
-/// Parses one Instagram media object (v1 API shape).
+/// Parses one Instagram media object, as Instagram's GraphQL queries return
+/// them.
 pub fn parse_media(media: &Value) -> Result<FeedItem, ProviderError> {
     let id = id_of(media, "pk")
         .or_else(|| str_of(media, "id").map(|id| id.split('_').next().unwrap_or(id).to_owned()))
@@ -290,57 +291,23 @@ pub fn parse_media(media: &Value) -> Result<FeedItem, ProviderError> {
     })
 }
 
-/// A list of media plus what asks for the next page: a `max_id` for the
-/// v1 API, a cursor for GraphQL.
+/// A list of media plus the cursor that asks for the next page.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MediaPage {
     pub items: Vec<FeedItem>,
     pub next: Option<String>,
 }
 
-/// Parses any v1 response containing `media` objects (clips, tags, users).
+/// Parses the answer to one of Instagram's GraphQL queries that list media:
+/// the Reels tab, a profile's posts, a search.
 ///
-/// Clips endpoints wrap each media as `{ "media": {...} }` inside `items`;
-/// tag sections nest them in `layout_content`. Searching for `media`
-/// objects that carry a `code` covers all of them.
-pub fn media_page(response: &Value) -> Result<MediaPage, ProviderError> {
-    check_status(response)?;
-    let mut items: Vec<FeedItem> = Vec::new();
-    for media in find_all(response, "media") {
-        if media.get("code").is_none() {
-            continue;
-        }
-        match parse_media(media) {
-            Ok(item) if !items.iter().any(|i| i.key == item.key) => items.push(item),
-            Ok(_) => {}
-            Err(error) => tracing::debug!(%error, "skipping malformed Instagram media"),
-        }
-    }
-    let paging = response.get("paging_info").unwrap_or(response);
-    let more = paging
-        .get("more_available")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    let next = paging
-        .get("max_id")
-        .or_else(|| response.get("next_max_id"))
-        .and_then(|v| {
-            v.as_str()
-                .map(str::to_owned)
-                .or_else(|| v.as_u64().map(|n| n.to_string()))
-        })
-        .filter(|id| more && !id.is_empty());
-    Ok(MediaPage { items, next })
-}
-
-/// Parses the answer to Instagram's Reels GraphQL query.
-///
-/// The connection's name (`xdt_api__v1__clips__home__connection_v2` at the
-/// time of writing) changes with Instagram's schema, so the media are found
-/// by their shape instead: every object with a shortcode and a video, the
-/// same media objects the v1 API returns. The cursor comes from the
+/// The connections' names (`xdt_api__v1__clips__home__connection_v2`,
+/// `xdt_api__v1__feed__user_timeline_graphql_connection` at the time of
+/// writing) change with Instagram's schema, and each nests its media
+/// differently, so the media are found by their shape instead: every object
+/// with a shortcode, an id and something to show. The cursor comes from the
 /// connection's `page_info`.
-pub fn reels_page(response: &Value) -> Result<MediaPage, ProviderError> {
+pub fn query_page(response: &Value) -> Result<MediaPage, ProviderError> {
     check_status(response)?;
     if response.get("require_login").and_then(Value::as_bool) == Some(true) {
         return Err(ProviderError::SessionExpired);
@@ -358,14 +325,14 @@ pub fn reels_page(response: &Value) -> Result<MediaPage, ProviderError> {
     if items.is_empty() {
         if let Some(errors) = graphql_errors(response) {
             return Err(ProviderError::parse(format!(
-                "Instagram's Reels query failed: {errors}"
+                "Instagram's query failed: {errors}"
             )));
         }
         // An empty connection is a feed that ended; no connection at all is
         // an answer of a shape we do not know.
         if find_first(response, "edges").is_none_or(|edges| !edges.is_array()) {
             return Err(ProviderError::parse(format!(
-                "Instagram's Reels answer has no reels (it has {})",
+                "Instagram's answer has no posts (it has {})",
                 shape(response)
             )));
         }
@@ -431,64 +398,268 @@ fn shape(response: &Value) -> String {
     }
 }
 
-/// The GraphQL query Instagram's web client loads the Reels tab with, as
-/// the page's `discover.js` found it.
+/// A GraphQL query one of Instagram's pages loads its posts with, as
+/// Instagram itself names it: in the page's document ([`reels_document`]) or
+/// in the page's code ([`route`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ReelsQuery {
+pub struct PageQuery {
     /// The query's number (`doc_id`), which changes every few weeks.
     pub doc_id: String,
     /// The query's name (`fb_api_req_friendly_name`).
     pub name: String,
-    /// The names of the query's variables, if the page described them.
-    pub arguments: Option<Vec<String>>,
+    /// The variables the page asks the query with: whose posts, how many,
+    /// and the flags Instagram's web client is built with.
+    #[serde(default)]
+    pub variables: Map<String, Value>,
 }
 
-/// Reads what `discover.js` returned: the query, or an error that says what
-/// the page looked at.
-pub fn reels_query(found: &Value) -> Result<ReelsQuery, ProviderError> {
-    let doc_id = str_of(found, "docId").filter(|id| id.bytes().all(|b| b.is_ascii_digit()));
-    let name = str_of(found, "name");
-    let (Some(doc_id), Some(name)) = (doc_id, name) else {
-        let tried = found.get("tried").unwrap_or(&Value::Null);
-        return Err(ProviderError::parse(format!(
-            "could not find Instagram's Reels query on its page (looked at {tried})"
-        )));
-    };
-    let arguments = found
-        .get("arguments")
-        .and_then(Value::as_array)
-        .map(|names| {
-            names
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        });
-    Ok(ReelsQuery {
-        doc_id: doc_id.to_owned(),
-        name: name.to_owned(),
-        arguments,
+/// One of the queries a page starts with, under the name the page's code
+/// gives it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct RouteQuery {
+    pub key: String,
+    #[serde(flatten)]
+    pub query: PageQuery,
+}
+
+/// What Instagram's own client says about one of Instagram's pages (see
+/// `queries.js`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Route {
+    /// Whether the client runs for an account.
+    #[serde(default)]
+    pub signed_in: bool,
+    /// Instagram has no such page.
+    #[serde(default)]
+    pub missing: bool,
+    /// Where the client's code was not what the script knows.
+    #[serde(default)]
+    pub problem: Option<String>,
+    /// The module of the client that the page starts from.
+    #[serde(default)]
+    pub entry_point: Option<String>,
+    /// The queries the page starts with, in the client's order.
+    #[serde(default)]
+    pub queries: Vec<RouteQuery>,
+}
+
+/// Which of a page's queries lists its posts: the name the page's code gives
+/// it, or failing that a word of the query's own name. Instagram renames
+/// either now and then, rarely both at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Wanted {
+    pub keys: &'static [&'static str],
+    pub words: &'static [&'static str],
+}
+
+impl Route {
+    /// The query that lists the page's posts.
+    pub fn query(&self, wanted: Wanted) -> Option<&PageQuery> {
+        self.queries
+            .iter()
+            .find(|found| wanted.keys.contains(&found.key.as_str()))
+            .or_else(|| {
+                self.queries.iter().find(|found| {
+                    wanted
+                        .words
+                        .iter()
+                        .any(|word| found.query.name.contains(word))
+                })
+            })
+            .map(|found| &found.query)
+    }
+
+    /// The names of the page's queries, for a message.
+    pub fn names(&self) -> String {
+        if self.queries.is_empty() {
+            return "no queries".to_owned();
+        }
+        self.queries
+            .iter()
+            .map(|found| format!("{} ({})", found.query.name, found.key))
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
+
+/// Reads what `queries.js` answered.
+pub fn route(answer: &Value) -> Result<Route, ProviderError> {
+    Route::deserialize(answer).map_err(|error| {
+        ProviderError::parse(format!(
+            "Instagram's page answered something else than its queries: {error}"
+        ))
     })
 }
 
-/// The numeric user id from `web_profile_info`.
-pub fn user_id(response: &Value) -> Result<String, ProviderError> {
-    check_status(response)?;
-    let user = response
-        .pointer("/data/user")
-        .ok_or(ProviderError::NotFound {
-            what: "creator".into(),
-        })?;
-    str_of(user, "id")
-        .map(str::to_owned)
-        .or_else(|| {
-            user.get("id")
-                .and_then(Value::as_u64)
-                .map(|n| n.to_string())
+/// What Instagram's Reels page (`/reels/`) comes with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReelsDocument {
+    /// The query the page loads its reels with.
+    pub query: PageQuery,
+    /// The first reels, when the page came with the query's answer, as it
+    /// does for a browser.
+    pub first: Option<MediaPage>,
+    /// Whether Instagram made the page for an account.
+    pub signed_in: bool,
+}
+
+/// One of the queries Instagram's server expects a page to start with.
+struct Preloader<'a> {
+    id: &'a str,
+    query: PageQuery,
+    signed_in: bool,
+}
+
+/// Reads Instagram's Reels page.
+///
+/// Instagram's pages come with their data as JSON in `<script>` elements.
+/// One of them lists the queries the page starts with (`expectedPreloaders`:
+/// each with its number, name and variables), others hold the answers the
+/// server already has for them (`RelayPrefetchedStreamCache`), in one piece
+/// or in several. The Reels query is the one whose answer has reels; on a
+/// page without answers, the one named after Reels or Clips.
+pub fn reels_document(html: &str) -> Result<ReelsDocument, ProviderError> {
+    let scripts = json_scripts(html);
+    let mut preloaders = Vec::new();
+    let mut answers: Vec<(&str, &Value)> = Vec::new();
+    for script in &scripts {
+        collect_preloaders(script, &mut preloaders);
+        collect_answers(script, &mut answers);
+    }
+
+    let signed_in = preloaders.iter().any(|preloader| preloader.signed_in);
+    let with_reels = preloaders.iter().position(|preloader| {
+        answers
+            .iter()
+            .filter(|(id, _)| *id == preloader.id)
+            .any(|(_, answer)| has_media(answer))
+    });
+    let by_name = || {
+        preloaders.iter().position(|preloader| {
+            ["Clips", "Reels"]
+                .iter()
+                .any(|word| preloader.query.name.contains(word))
         })
-        .ok_or(ProviderError::NotFound {
-            what: "creator".into(),
+    };
+    let Some(chosen) = with_reels.or_else(by_name) else {
+        let names: Vec<&str> = preloaders.iter().map(|p| p.query.name.as_str()).collect();
+        let title = html_title(html).unwrap_or_else(|| "no title".to_owned());
+        return Err(ProviderError::parse(format!(
+            "Instagram's Reels page names no Reels query (the page is titled {title:?} and starts with {})",
+            if names.is_empty() {
+                "no queries".to_owned()
+            } else {
+                names.join(", ")
+            }
+        )));
+    };
+    let preloader = preloaders.swap_remove(chosen);
+    let first = with_reels
+        .map(|_| {
+            let parts = answers
+                .iter()
+                .filter(|(id, _)| *id == preloader.id)
+                .map(|(_, answer)| (*answer).clone())
+                .collect();
+            query_page(&Value::Array(parts))
         })
+        .transpose()?;
+    Ok(ReelsDocument {
+        query: preloader.query,
+        first,
+        signed_in,
+    })
+}
+
+/// The JSON `<script>` elements of a page; what does not parse is skipped.
+fn json_scripts(html: &str) -> Vec<Value> {
+    let mut scripts = Vec::new();
+    let mut rest = html;
+    while let Some(open) = rest.find("<script") {
+        rest = &rest[open..];
+        let Some(tag_end) = rest.find('>') else { break };
+        let (tag, after) = rest.split_at(tag_end + 1);
+        let Some(close) = after.find("</script") else {
+            break;
+        };
+        if tag.contains("application/json")
+            && let Ok(json) = serde_json::from_str(after[..close].trim())
+        {
+            scripts.push(json);
+        }
+        rest = &after[close..];
+    }
+    scripts
+}
+
+/// Every entry of an `expectedPreloaders` list anywhere in `value`.
+fn collect_preloaders<'a>(value: &'a Value, out: &mut Vec<Preloader<'a>>) {
+    match value {
+        Value::Object(map) => {
+            for entry in map
+                .get("expectedPreloaders")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                let (Some(id), Some(doc_id), Some(name)) = (
+                    str_of(entry, "preloaderID"),
+                    id_of(entry, "queryID").filter(|id| id.bytes().all(|b| b.is_ascii_digit())),
+                    str_of(entry, "queryName"),
+                ) else {
+                    continue;
+                };
+                out.push(Preloader {
+                    id,
+                    query: PageQuery {
+                        doc_id,
+                        name: name.to_owned(),
+                        variables: entry
+                            .get("variables")
+                            .and_then(Value::as_object)
+                            .cloned()
+                            .unwrap_or_default(),
+                    },
+                    signed_in: id_of(entry, "actorID").is_some_and(|actor| actor != "0"),
+                });
+            }
+            map.values().for_each(|v| collect_preloaders(v, out));
+        }
+        Value::Array(items) => items.iter().for_each(|v| collect_preloaders(v, out)),
+        _ => {}
+    }
+}
+
+/// Every answer the page came with, with the id of the preloader it is for:
+/// `["RelayPrefetchedStreamCache", "next", [], [id, { "__bbox": { "result" } }]]`.
+fn collect_answers<'a>(value: &'a Value, out: &mut Vec<(&'a str, &'a Value)>) {
+    match value {
+        Value::Array(items) => {
+            let answer = (items.first().and_then(Value::as_str)
+                == Some("RelayPrefetchedStreamCache"))
+            .then(|| items.get(3)?.as_array())
+            .flatten()
+            .and_then(|arguments| {
+                Some((
+                    arguments.first()?.as_str()?,
+                    arguments.get(1)?.pointer("/__bbox/result")?,
+                ))
+            });
+            match answer {
+                Some(answer) => out.push(answer),
+                None => items.iter().for_each(|v| collect_answers(v, out)),
+            }
+        }
+        Value::Object(map) => map.values().for_each(|v| collect_answers(v, out)),
+        _ => {}
+    }
+}
+
+fn has_media(value: &Value) -> bool {
+    let mut found = Vec::new();
+    collect_media(value, &mut found);
+    !found.is_empty()
 }
 
 #[cfg(test)]
@@ -599,7 +770,7 @@ mod tests {
                 "page_info": { "end_cursor": "C", "has_next_page": true },
             } }
         });
-        let page = reels_page(&response).unwrap();
+        let page = query_page(&response).unwrap();
         let codes: Vec<&str> = page.items.iter().map(|i| i.permalink.as_str()).collect();
         assert_eq!(
             codes,
@@ -624,7 +795,7 @@ mod tests {
             ],
         });
         let response = json!({ "data": { "c": { "edges": [{ "node": { "media": carousel } }] } } });
-        assert_eq!(reels_page(&response).unwrap().items.len(), 1);
+        assert_eq!(query_page(&response).unwrap().items.len(), 1);
     }
 
     #[test]
@@ -633,7 +804,7 @@ mod tests {
             "edges": [],
             "page_info": { "end_cursor": "C", "has_next_page": false },
         } } });
-        let page = reels_page(&response).unwrap();
+        let page = query_page(&response).unwrap();
         assert!(page.items.is_empty());
         assert_eq!(page.next, None);
     }
@@ -641,14 +812,14 @@ mod tests {
     #[test]
     fn says_what_a_reels_answer_without_reels_had() {
         let error =
-            reels_page(&json!({ "data": { "something_else": {} }, "extensions": {} })).unwrap_err();
+            query_page(&json!({ "data": { "something_else": {} }, "extensions": {} })).unwrap_err();
         assert_eq!(
             error,
             ProviderError::parse(
-                "Instagram's Reels answer has no reels (it has keys data, extensions; data keys something_else)"
+                "Instagram's answer has no posts (it has keys data, extensions; data keys something_else)"
             )
         );
-        let error = reels_page(&json!({
+        let error = query_page(&json!({
             "data": null,
             "errors": [{ "message": "Query not found" }, {}],
         }))
@@ -656,7 +827,7 @@ mod tests {
         assert_eq!(
             error,
             ProviderError::parse(
-                "Instagram's Reels query failed: Query not found / an error without a message"
+                "Instagram's query failed: Query not found / an error without a message"
             )
         );
     }
@@ -664,36 +835,214 @@ mod tests {
     #[test]
     fn reels_answers_that_need_a_login() {
         assert_eq!(
-            reels_page(&json!({ "require_login": true, "status": "ok" })),
+            query_page(&json!({ "require_login": true, "status": "ok" })),
             Err(ProviderError::SessionExpired)
         );
         assert_eq!(
-            reels_page(&json!({ "status": "fail", "message": "login_required" })),
+            query_page(&json!({ "status": "fail", "message": "login_required" })),
             Err(ProviderError::SessionExpired)
         );
     }
 
+    /// A Reels page that starts with `preloaders` and came with `answers`
+    /// (each a preloader id and one piece of its answer).
+    fn reels_html(preloaders: &Value, answers: &[(&str, Value)]) -> String {
+        let script = |json: &Value| {
+            format!(
+                r#"<script type="application/json" data-content-len="1" data-sjs>{json}</script>"#
+            )
+        };
+        let mut html = String::from("<!DOCTYPE html><html><head><title>Instagram</title>");
+        html.push_str(r#"<script type="application/json">not json</script>"#);
+        html.push_str("<script>window.somethingElse = {};</script>");
+        html.push_str(&script(&json!({ "require": [["ScheduledServerJS", "handle", null, [{ "__bbox": {
+            "require": [["CometPlatformRootClient", "initialize", [], [{ "expectedPreloaders": preloaders }]]],
+        } }]]] })));
+        for (id, answer) in answers {
+            html.push_str(&script(
+                &json!({ "require": [["ScheduledServerJS", "handle", null, [{ "__bbox": {
+                "require": [["RelayPrefetchedStreamCache", "next", [], [id, { "__bbox": answer }]]],
+            } }]]] }),
+            ));
+        }
+        html.push_str("</head><body></body></html>");
+        html
+    }
+
+    fn preloader(id: &str, name: &str, actor: &str) -> Value {
+        json!({
+            "actorID": actor,
+            "preloaderID": id,
+            "queryID": "9000",
+            "variables": { "first": 8, "flag": true },
+            "queryName": name,
+            "preloadOnQueryAstLoad": true,
+        })
+    }
+
     #[test]
-    fn reads_the_query_the_page_found() {
-        let query = reels_query(&json!({
-            "docId": "123",
-            "name": "PolarisClipsTabDesktopPaginationQuery",
-            "arguments": ["after", "first"],
-            "found": "bundles",
+    fn reads_the_query_and_the_first_reels_from_the_reels_page() {
+        let answer = json!({ "complete": true, "result": { "data": { "feed": {
+            "edges": [{ "node": reel("A") }, { "node": { "media": reel("B") } }],
+            "page_info": { "end_cursor": "C", "has_next_page": true },
+        } } } });
+        let html = reels_html(
+            &json!([
+                preloader("adp_Other_1", "PolarisNavigationQuery", "7"),
+                preloader("adp_Reels_2", "SomeRenamedQuery", "7"),
+            ]),
+            &[
+                (
+                    "adp_Other_1",
+                    json!({ "result": { "data": { "viewer": {} } } }),
+                ),
+                ("adp_Reels_2", answer),
+            ],
+        );
+        let document = reels_document(&html).unwrap();
+        // Found by its answer, whatever Instagram calls it.
+        assert_eq!(document.query.name, "SomeRenamedQuery");
+        assert_eq!(document.query.doc_id, "9000");
+        assert_eq!(
+            Value::Object(document.query.variables.clone()),
+            json!({ "first": 8, "flag": true })
+        );
+        assert!(document.signed_in);
+        let first = document.first.unwrap();
+        assert_eq!(first.items.len(), 2);
+        assert_eq!(first.next.as_deref(), Some("C"));
+    }
+
+    #[test]
+    fn puts_an_answer_that_came_in_pieces_together() {
+        let html = reels_html(
+            &json!([preloader(
+                "adp_Reels_2",
+                "PolarisClipsTabDesktopContainerQuery",
+                "0"
+            )]),
+            &[
+                (
+                    "adp_Reels_2",
+                    json!({ "result": { "data": { "feed": { "edges": [{ "node": { "media": reel("A") } }] } } } }),
+                ),
+                (
+                    "adp_Reels_2",
+                    json!({ "result": { "label": "stream", "path": ["feed", "edges", 1], "data": { "node": { "media": reel("B") } } } }),
+                ),
+                (
+                    "adp_Reels_2",
+                    json!({ "result": { "label": "defer", "path": ["feed"], "data": { "page_info": { "end_cursor": "C", "has_next_page": true } } } }),
+                ),
+            ],
+        );
+        let document = reels_document(&html).unwrap();
+        assert!(!document.signed_in);
+        let first = document.first.unwrap();
+        assert_eq!(first.items.len(), 2);
+        assert_eq!(first.next.as_deref(), Some("C"));
+    }
+
+    #[test]
+    fn takes_the_query_by_its_name_from_a_page_without_answers() {
+        let html = reels_html(
+            &json!([
+                preloader("adp_Other_1", "PolarisNavigationQuery", "7"),
+                preloader("adp_Reels_2", "PolarisClipsTabDesktopContainerQuery", "7"),
+                // Not a query number: not something to send.
+                { "preloaderID": "adp_Bad_3", "queryID": "12x", "queryName": "PolarisPageQuery" },
+            ]),
+            &[],
+        );
+        let document = reels_document(&html).unwrap();
+        assert_eq!(document.query.name, "PolarisClipsTabDesktopContainerQuery");
+        assert_eq!(document.first, None);
+    }
+
+    #[test]
+    fn says_what_a_page_without_a_reels_query_had() {
+        let html = reels_html(
+            &json!([preloader("adp_Other_1", "PolarisNavigationQuery", "7")]),
+            &[],
+        );
+        assert_eq!(
+            reels_document(&html).unwrap_err(),
+            ProviderError::parse(
+                "Instagram's Reels page names no Reels query (the page is titled \"Instagram\" and starts with PolarisNavigationQuery)"
+            )
+        );
+        assert_eq!(
+            reels_document("<html><title>Login &bull; Instagram</title></html>").unwrap_err(),
+            ProviderError::parse(
+                "Instagram's Reels page names no Reels query (the page is titled \"Login • Instagram\" and starts with no queries)"
+            )
+        );
+    }
+
+    const POSTS: Wanted = Wanted {
+        keys: &["contentQuery"],
+        words: &["ProfilePosts"],
+    };
+
+    #[test]
+    fn reads_what_the_pages_code_says_it_asks() {
+        let route = route(&json!({
+            "signedIn": true,
+            "entryPoint": "PolarisProfilePostsTabRoot.entrypoint",
+            "queries": [
+                { "key": "userQuery", "doc_id": "1", "name": "PolarisProfilePageContentQuery", "variables": { "id": "7" } },
+                { "key": "contentQuery", "doc_id": "2", "name": "PolarisProfilePostsQuery", "variables": { "username": "someone" } },
+            ],
         }))
         .unwrap();
+        assert!(route.signed_in);
+        assert!(!route.missing);
+        let query = route.query(POSTS).unwrap();
+        assert_eq!(query.doc_id, "2");
         assert_eq!(
-            query,
-            ReelsQuery {
-                doc_id: "123".into(),
-                name: "PolarisClipsTabDesktopPaginationQuery".into(),
-                arguments: Some(vec!["after".into(), "first".into()]),
-            }
+            Value::Object(query.variables.clone()),
+            json!({ "username": "someone" })
         );
-        let unknown = reels_query(&json!({ "docId": "123", "name": "Q", "arguments": null }));
-        assert_eq!(unknown.unwrap().arguments, None);
-        // Not a number: not something to send as a query id.
-        assert!(reels_query(&json!({ "docId": "12x", "name": "Q" })).is_err());
-        assert!(reels_query(&Value::Null).is_err());
+        assert_eq!(
+            route.names(),
+            "PolarisProfilePageContentQuery (userQuery), PolarisProfilePostsQuery (contentQuery)"
+        );
+    }
+
+    #[test]
+    fn finds_a_renamed_query_by_the_other_name() {
+        // The page's code calls it something else now.
+        let renamed_key = route(&json!({ "queries": [
+            { "key": "userQuery", "doc_id": "1", "name": "PolarisProfilePageContentQuery" },
+            { "key": "postsQuery", "doc_id": "2", "name": "PolarisProfilePostsQuery" },
+        ] }))
+        .unwrap();
+        assert_eq!(renamed_key.query(POSTS).unwrap().doc_id, "2");
+        // The query itself is called something else now.
+        let renamed_query = route(&json!({ "queries": [
+            { "key": "contentQuery", "doc_id": "3", "name": "PolarisProfileGridQuery" },
+        ] }))
+        .unwrap();
+        assert_eq!(renamed_query.query(POSTS).unwrap().doc_id, "3");
+        // Neither is there.
+        let neither = route(&json!({ "queries": [
+            { "key": "userQuery", "doc_id": "1", "name": "PolarisProfilePageContentQuery" },
+        ] }))
+        .unwrap();
+        assert_eq!(neither.query(POSTS), None);
+    }
+
+    #[test]
+    fn reads_a_page_that_is_missing_or_not_understood() {
+        let missing = route(&json!({ "signedIn": true, "missing": true })).unwrap();
+        assert!(missing.missing);
+        assert_eq!(missing.names(), "no queries");
+        let problem =
+            route(&json!({ "signedIn": false, "problem": "the page has no router" })).unwrap();
+        assert_eq!(problem.problem.as_deref(), Some("the page has no router"));
+        assert!(matches!(
+            route(&json!("something else")),
+            Err(ProviderError::Parse { .. })
+        ));
     }
 }

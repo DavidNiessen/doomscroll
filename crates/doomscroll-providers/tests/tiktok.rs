@@ -89,7 +89,7 @@ async fn parses_the_recommendation_feed() {
         bridge
             .transports()
             .iter()
-            .all(|transport| *transport == BridgeTransport::Xhr)
+            .all(|transport| *transport == BridgeTransport::Fetch)
     );
 }
 
@@ -120,9 +120,55 @@ async fn hashtag_feed_resolves_the_challenge_and_paginates() {
 }
 
 #[tokio::test]
+async fn creator_feed_reads_the_creator_from_their_profile_page() {
+    let bridge = Arc::new(StaticBridge::new(
+        StaticHttp::default()
+            .respond("/@cat.owner", fixture("tiktok/profile.html"))
+            .respond(
+                "/api/post/item_list/",
+                fixture("tiktok/challenge_items.json"),
+            ),
+    ));
+    let session = bridge_session(bridge.clone());
+    let page = TikTok::new()
+        .fetch_page(
+            &session,
+            &FeedSource::Creator {
+                handle: "cat.owner".into(),
+            },
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(page.items.len(), 1);
+
+    let requests = bridge.http.requests();
+    // The profile is asked for like a browser opening it, untouched by the
+    // script that prepares API requests.
+    assert_eq!(
+        requests[0].url.as_str(),
+        "https://www.tiktok.com/@cat.owner"
+    );
+    assert!(
+        requests[0]
+            .headers
+            .iter()
+            .any(|(name, value)| name == "accept" && value.starts_with("text/html"))
+    );
+    assert_eq!(
+        bridge.prepare_scripts(),
+        [None, Some(PREPARE_SCRIPT.to_owned())]
+    );
+    let posts = requests[1].url.as_str();
+    assert!(posts.contains("secUid=MS4wLjABAAAAsample"), "{posts}");
+    assert!(posts.contains("cursor=0"), "{posts}");
+    assert!(posts.contains("needPinnedItemIds=true"), "{posts}");
+}
+
+#[tokio::test]
 async fn creator_feed_reports_unknown_users() {
     let bridge = Arc::new(StaticBridge::new(
-        StaticHttp::default().respond("/api/user/detail/", fixture("tiktok/user_not_found.json")),
+        StaticHttp::default().respond("/@nobody", fixture("tiktok/profile_not_found.html")),
     ));
     let session = bridge_session(bridge);
     let error = TikTok::new()

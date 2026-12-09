@@ -4,15 +4,13 @@
 mod common;
 
 use common::run_in_page;
-use doomscroll_providers::instagram::{DISCOVER_SCRIPT, PREPARE_SCRIPT};
+use doomscroll_providers::instagram::{PREPARE_SCRIPT, QUERIES_SCRIPT};
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
 
-/// An Instagram page with these `modules` loaded (name to export), these
-/// script bundles in the page and these other answers for `fetch` (URL to
-/// text). `html` is the page's markup.
-fn page(modules: &Value, scripts: &[&str], answers: &Value, html: &str) -> String {
-    let scripts = serde_json::to_string(scripts).unwrap();
+/// An Instagram page with these `modules` loaded (name to export). `html`
+/// is the page's markup.
+fn page(modules: &Value, html: &str) -> String {
     let html = serde_json::to_string(html).unwrap();
     format!(
         r"
@@ -22,118 +20,15 @@ fn page(modules: &Value, scripts: &[&str], answers: &Value, html: &str) -> Strin
           if (!(name in modules)) throw new Error(`Requiring unknown module ${{name}}`);
           return modules[name];
         }};
-        const answers = {answers};
-        window.fetched = [];
-        window.fetch = async (url) => {{
-          const href = new URL(url, window.location.origin).href;
-          window.fetched.push(href);
-          const text = answers[href];
-          return {{ ok: text !== undefined, text: async () => text ?? '' }};
-        }};
-        window.performance = {{ getEntriesByType: () => [] }};
         Object.defineProperty(globalThis, 'sessionStorage', {{
           value: {{ getItem: () => null }}, configurable: true,
         }});
         window.document = {{
           cookie: 'csrftoken=csrf; other=1',
-          scripts: {scripts}.map((src) => ({{ src }})),
           documentElement: {{ innerHTML: {html} }},
         }};
         "
     )
-}
-
-fn discover(page_setup: &str) -> Option<Value> {
-    run_in_page(page_setup, &format!("({DISCOVER_SCRIPT})()"))
-}
-
-const BUNDLE: &str = "https://static.cdninstagram.com/rsrc.php/v4/clips.js";
-
-/// A minified bundle the way Instagram ships one: the query's number in
-/// one module, its variables declared before its definition in another.
-const BUNDLE_TEXT: &str = r#"__d("PolarisClipsTabDesktopContainerQuery_instagramRelayOperation",[],(function(a,b,c,d,e,f){e.exports="111"}),null);
-__d("PolarisClipsTabDesktopPaginationQuery_instagramRelayOperation",[],(function(a,b,c,d,e,f){e.exports="222"}),null);
-__d("PolarisClipsTabDesktopPaginationQuery.graphql",["PolarisClipsTabDesktopPaginationQuery_instagramRelayOperation"],(function(a,b,c,d,e,f){"use strict";var g=function(){var a={defaultValue:null,kind:"LocalArgument",name:"after"},b={defaultValue:null,kind:"LocalArgument",name:"data"},c={defaultValue:null,kind:"LocalArgument",name:"first"};return{fragment:{argumentDefinitions:[a,b,c]},operation:{argumentDefinitions:[a,b,c]}}}();e.exports=g}),null);
-__d("SomethingElse.graphql",[],(function(a,b,c,d,e,f){var a={defaultValue:null,kind:"LocalArgument",name:"unrelated"}}),null);"#;
-
-#[test]
-fn takes_the_query_from_the_loaded_modules() {
-    let modules = json!({
-        "PolarisClipsTabDesktopContainerQuery_instagramRelayOperation": "111",
-        "PolarisClipsTabDesktopPaginationQuery_instagramRelayOperation": "222",
-        "PolarisClipsTabDesktopPaginationQuery.graphql": {
-            "params": { "id": "222" },
-            "fragment": { "argumentDefinitions": [{ "name": "after" }, { "name": "first" }] },
-        },
-    });
-    let Some(found) = discover(&page(&modules, &[], &json!({}), "")) else {
-        return;
-    };
-    // The pagination query, which can ask for further pages, comes first.
-    assert_eq!(found["docId"], "222");
-    assert_eq!(found["name"], "PolarisClipsTabDesktopPaginationQuery");
-    assert_eq!(found["arguments"], json!(["after", "first"]));
-    assert_eq!(found["found"], "modules");
-}
-
-#[test]
-fn reads_the_query_from_a_module_description_alone() {
-    let modules = json!({
-        "PolarisClipsTabDesktopPaginationQuery.graphql": { "params": { "id": "333" } },
-    });
-    let Some(found) = discover(&page(&modules, &[], &json!({}), "")) else {
-        return;
-    };
-    assert_eq!(found["docId"], "333");
-    assert_eq!(found["arguments"], json!([]));
-}
-
-#[test]
-fn finds_the_query_in_the_pages_bundles() {
-    let answers = json!({ BUNDLE: BUNDLE_TEXT });
-    let Some(found) = discover(&page(&json!({}), &[BUNDLE], &answers, "")) else {
-        return;
-    };
-    assert_eq!(found["docId"], "222");
-    assert_eq!(found["name"], "PolarisClipsTabDesktopPaginationQuery");
-    // Only this query's variables, not the next module's.
-    assert_eq!(found["arguments"], json!(["after", "data", "first"]));
-    assert_eq!(found["found"], "bundles");
-    assert_eq!(found["tried"]["bundles"], 1);
-}
-
-#[test]
-fn looks_at_the_reels_page_last() {
-    // The page itself has only a bundle without the query.
-    let other = "https://static.cdninstagram.com/rsrc.php/v4/other.js";
-    let reels = format!(r#"<html><script src="{BUNDLE}" async></script></html>"#);
-    let answers = json!({
-        other: r#"__d("Nothing",[],function(){});"#,
-        "https://www.instagram.com/reels/": reels,
-        BUNDLE: BUNDLE_TEXT,
-    });
-    let Some(found) = discover(&page(&json!({}), &[other], &answers, "")) else {
-        return;
-    };
-    assert_eq!(found["docId"], "222");
-    assert_eq!(found["found"], "reelsPage");
-    assert_eq!(found["tried"]["reelsPage"], true);
-    assert_eq!(found["tried"]["bundles"], 2);
-}
-
-#[test]
-fn says_what_it_looked_at_when_nothing_is_there() {
-    let Some(found) = discover(&page(&json!({}), &[], &json!({}), "")) else {
-        return;
-    };
-    assert_eq!(found["docId"], Value::Null);
-    assert_eq!(found["found"], Value::Null);
-    assert_eq!(
-        found["tried"]["modules"].as_array().map(Vec::len),
-        Some(4),
-        "{found}"
-    );
-    assert_eq!(found["tried"]["candidates"], json!([]));
 }
 
 /// What `prepare` makes of a POST to `path` with the form `body`.
@@ -166,7 +61,7 @@ fn header<'a>(prepared: &'a Value, name: &str) -> Option<&'a str> {
         .and_then(|pair| pair[1].as_str())
 }
 
-const QUERY: &str = "doc_id=222&fb_api_req_friendly_name=PolarisClipsTabDesktopPaginationQuery\
+const QUERY: &str = "doc_id=222&fb_api_req_friendly_name=PolarisClipsTabDesktopContainerQuery\
                      &variables=%7B%7D";
 
 #[test]
@@ -176,11 +71,7 @@ fn adds_the_pages_tokens_to_graphql_queries() {
         "LSD": { "token": "lsd-token" },
         "CurrentUserInitialData": { "USER_ID": "42" },
     });
-    let Some(prepared) = prepare(
-        &page(&modules, &[], &json!({}), ""),
-        "/graphql/query",
-        QUERY,
-    ) else {
+    let Some(prepared) = prepare(&page(&modules, ""), "/graphql/query", QUERY) else {
         return;
     };
     let form = form(&prepared);
@@ -199,19 +90,43 @@ fn adds_the_pages_tokens_to_graphql_queries() {
     assert_eq!(header(&prepared, "x-fb-lsd"), Some("lsd-token"));
     assert_eq!(
         header(&prepared, "x-fb-friendly-name"),
-        Some("PolarisClipsTabDesktopPaginationQuery")
+        Some("PolarisClipsTabDesktopContainerQuery")
     );
     assert_eq!(header(&prepared, "x-csrftoken"), Some("csrf"));
+    // The page did not say where it sends its queries: ours stays.
+    assert_eq!(prepared["url"], "https://www.instagram.com/graphql/query");
+}
+
+#[test]
+fn sends_a_query_where_the_page_sends_its_own() {
+    // How Instagram sets up the web client of a visitor without an account.
+    let modules = json!({
+        "LSD": { "token": "lsd-token" },
+        "RelayAPIConfigDefaults": {
+            "actorID": "0",
+            "customHeaders": { "X-IG-App-ID": "1234", "X-IG-D": "www" },
+            "graphURI": "/api/graphql/",
+            "graphBatchURI": "/api/graphqlbatch/",
+        },
+    });
+    let Some(prepared) = prepare(&page(&modules, ""), "/graphql/query", QUERY) else {
+        return;
+    };
+    assert_eq!(prepared["url"], "https://www.instagram.com/api/graphql/");
+    assert_eq!(header(&prepared, "x-ig-app-id"), Some("1234"));
+    assert_eq!(header(&prepared, "x-ig-d"), Some("www"));
+    assert_eq!(get(&form(&prepared), "lsd"), Some("lsd-token"));
+
+    // Never to another site, whatever the page says.
+    let elsewhere = json!({ "RelayAPIConfigDefaults": { "graphURI": "//example.com/graphql" } });
+    let prepared = prepare(&page(&elsewhere, ""), "/graphql/query", QUERY).unwrap();
+    assert_eq!(prepared["url"], "https://www.instagram.com/graphql/query");
 }
 
 #[test]
 fn reads_the_tokens_from_the_markup_without_modules() {
     let html = r#"<script>["DTSGInitialData",[],{"token":"from-html"},258],["LSD",[],{"token":"lsd-html"},323],["CurrentUserInitialData",[],{"ACCOUNT_ID":"7","USER_ID":"7"},270]</script>"#;
-    let Some(prepared) = prepare(
-        &page(&json!({}), &[], &json!({}), html),
-        "/graphql/query",
-        QUERY,
-    ) else {
+    let Some(prepared) = prepare(&page(&json!({}), html), "/graphql/query", QUERY) else {
         return;
     };
     let form = form(&prepared);
@@ -224,7 +139,7 @@ fn reads_the_tokens_from_the_markup_without_modules() {
 fn leaves_other_requests_alone() {
     let modules = json!({ "DTSGInitialData": { "token": "AB" } });
     let Some(prepared) = prepare(
-        &page(&modules, &[], &json!({}), ""),
+        &page(&modules, ""),
         "/api/v1/clips/user/",
         "target_user_id=1",
     ) else {
@@ -232,4 +147,236 @@ fn leaves_other_requests_alone() {
     };
     assert_eq!(prepared["body"], "target_user_id=1");
     assert_eq!(header(&prepared, "x-fb-lsd"), None);
+    assert_eq!(
+        prepared["url"],
+        "https://www.instagram.com/api/v1/clips/user/"
+    );
+}
+
+/// An Instagram page whose client answers a route request with `answer` (a
+/// JavaScript expression), for the account or visitor `actor`. What the
+/// router was asked ends up in `window.asked`.
+fn client(actor: &str, answer: &str) -> String {
+    format!(
+        r"
+        // A query of a profile's posts tab, built from the page's parameters
+        // the way an entry point of Instagram's builds it.
+        const postsTab = {{
+          root: {{}},
+          getPreloadProps: (params) => ({{
+            queries: {{
+              contentQuery: {{
+                parameters: {{
+                  kind: 'PreloadableConcreteRequest',
+                  params: {{
+                    id: '2002',
+                    name: 'PolarisProfilePostsQuery',
+                    providedVariables: {{
+                      __relay_internal__pv__Flagrelayprovider: {{ get: () => true }},
+                      __relay_internal__pv__Brokenrelayprovider: {{
+                        get: () => {{ throw new Error('no such flag'); }},
+                      }},
+                    }},
+                  }},
+                }},
+                variables: {{
+                  data: {{ count: params.routeProps.number_of_preloaded_posts }},
+                  username: params.routeParams.username,
+                }},
+              }},
+            }},
+          }}),
+        }};
+        const profile = {{
+          root: {{}},
+          getPreloadProps: (params) => ({{
+            queries: {{
+              userQuery: {{
+                parameters: {{ params: {{ id: '2001', name: 'PolarisProfilePageContentQuery' }} }},
+                variables: {{ id: params.routeProps.id, tab: params.routeParams.tab }},
+              }},
+              // Not a query the client could send.
+              broken: {{ parameters: {{ params: {{ name: 'NoNumber' }} }}, variables: {{}} }},
+            }},
+            entryPoints: {{
+              contentEntryPoint: {{ entryPoint: postsTab, entryPointParams: params }},
+            }},
+          }}),
+        }};
+        // What the router makes of the entry point the server names: a
+        // reference that loads the module.
+        const reference = (name, module) => ({{
+          getModuleId: () => name,
+          load: async () => module,
+        }});
+        const profileRoute = {{
+          type: 'routeDefinition',
+          routeDefinition: {{
+            rootView: {{
+              entryPoint: reference('PolarisProfilePostsTabRoot.entrypoint', profile),
+              props: {{ id: '123', number_of_preloaded_posts: 12 }},
+            }},
+          }},
+          routeMatchInfos: [{{
+            instanceParams: {{ username: 'sample_reeler' }},
+            routeParams: {{
+              username: {{ default: null, significant: true }},
+              tab: {{ default: null }},
+              enable_persistent_cta: {{ default: false }},
+            }},
+          }}],
+        }};
+        const modules = {{
+          RelayAPIConfigDefaults: {{ actorID: '{actor}' }},
+          fetchAnonymousCometRoute: {{
+            fetchAnonymousCometRouteForTransition: async (...asked) => {{
+              window.asked = asked;
+              return {answer};
+            }},
+          }},
+        }};
+        window.require = (name) => {{
+          if (!(name in modules)) throw new Error(`Requiring unknown module ${{name}}`);
+          return modules[name];
+        }};
+        "
+    )
+}
+
+/// What `routeQueries` answers for `path`, and what it asked the router.
+fn route_queries(page_setup: &str, path: &str) -> Option<Value> {
+    let path = serde_json::to_string(path).unwrap();
+    run_in_page(
+        page_setup,
+        &format!(
+            "({QUERIES_SCRIPT})({path}).then((result) => ({{ result, asked: window.asked ?? null }}))"
+        ),
+    )
+}
+
+#[test]
+fn names_the_queries_a_page_starts_with() {
+    let page = client(
+        "17840000000000001",
+        "{ error: false, result: profileRoute }",
+    );
+    let Some(answer) = route_queries(&page, "/sample_reeler/") else {
+        return;
+    };
+    assert_eq!(
+        answer["result"],
+        json!({
+            "signedIn": true,
+            "entryPoint": "PolarisProfilePostsTabRoot.entrypoint",
+            "queries": [
+                {
+                    "key": "userQuery",
+                    "doc_id": "2001",
+                    "name": "PolarisProfilePageContentQuery",
+                    // What the address said, and the route's own value for
+                    // what it did not say.
+                    "variables": { "id": "123", "tab": null },
+                },
+                {
+                    // The tab's query, from the entry point inside the
+                    // profile's, with the flag the client adds itself.
+                    "key": "contentQuery",
+                    "doc_id": "2002",
+                    "name": "PolarisProfilePostsQuery",
+                    "variables": {
+                        "data": { "count": 12 },
+                        "username": "sample_reeler",
+                        "__relay_internal__pv__Flagrelayprovider": true,
+                    },
+                },
+            ],
+        })
+    );
+    // Asked like a click on a link: the address and whose client it is.
+    assert_eq!(
+        answer["asked"],
+        json!(["/sample_reeler/", "17840000000000001", null])
+    );
+}
+
+#[test]
+fn follows_a_page_that_moved() {
+    // A hashtag's address answers with the search it moved to.
+    let page = client(
+        "17840000000000001",
+        "{ error: false, result: { type: 'routeRedirect', redirectUrl: '/elsewhere/', \
+         redirectResult: profileRoute } }",
+    );
+    let Some(answer) = route_queries(&page, "/explore/tags/travel/") else {
+        return;
+    };
+    assert_eq!(answer["result"]["queries"][1]["doc_id"], "2002");
+    assert_eq!(answer["result"]["missing"], Value::Null);
+}
+
+#[test]
+fn says_when_instagram_has_no_such_page() {
+    let page = client("17840000000000001", "{ error: true }");
+    let Some(answer) = route_queries(&page, "/nobody/") else {
+        return;
+    };
+    assert_eq!(
+        answer["result"],
+        json!({ "signedIn": true, "missing": true })
+    );
+    // A visitor's client says so too.
+    let visitor =
+        route_queries(&client("0", "{ error: false, result: null }"), "/nobody/").unwrap();
+    assert_eq!(
+        visitor["result"],
+        json!({ "signedIn": false, "missing": true })
+    );
+    assert_eq!(visitor["asked"], json!(["/nobody/", "0", null]));
+}
+
+#[test]
+fn says_where_the_clients_code_is_not_what_it_knows() {
+    // No router under the name this script knows.
+    let Some(answer) = route_queries(&page(&json!({}), ""), "/sample_reeler/") else {
+        return;
+    };
+    assert_eq!(
+        answer["result"],
+        json!({
+            "signedIn": false,
+            "problem": "the page has no router to ask (fetchAnonymousCometRoute)",
+        })
+    );
+
+    // A route without an entry point.
+    let no_entry = client(
+        "7",
+        "{ error: false, result: { type: 'routeDefinition', routeDefinition: { rootView: {} } } }",
+    );
+    assert_eq!(
+        route_queries(&no_entry, "/sample_reeler/").unwrap()["result"]["problem"],
+        "the route is a routeDefinition without an entry point"
+    );
+
+    // An entry point that does not say what it preloads.
+    let silent = client(
+        "7",
+        "{ error: false, result: { ...profileRoute, routeDefinition: { rootView: { \
+         entryPoint: reference('Some.entrypoint', { root: {} }) } } } }",
+    );
+    assert_eq!(
+        route_queries(&silent, "/sample_reeler/").unwrap()["result"]["problem"],
+        "the entry point does not say what it preloads"
+    );
+
+    // Code of Instagram's that throws.
+    let throwing = client(
+        "7",
+        "{ error: false, result: { ...profileRoute, routeDefinition: { rootView: { \
+         entryPoint: { getPreloadProps: () => { throw new Error('props changed'); } } } } } }",
+    );
+    assert_eq!(
+        route_queries(&throwing, "/sample_reeler/").unwrap()["result"],
+        json!({ "signedIn": true, "problem": "props changed" })
+    );
 }

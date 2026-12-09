@@ -1,0 +1,305 @@
+{
+  "data": {
+    "xdt_viewer": {
+      "user": {
+        "hide_like_and_view_counts": false,
+        "id": "999"
+      }
+    },
+    "xdt_fbsearch__top_serp_graphql": {
+      "edges": [
+        {
+          "node": {
+            "__typename": "XDTTopSerpMediaGridUnit",
+            "rank_token": "00000000-0000-4000-8000-000000000001",
+            "items": [
+              {
+                "__typename": "XDTMediaDict",
+                "pk": "3700000000000000001",
+                "id": "3700000000000000001_201",
+                "code": "Ctag001",
+                "media_type": 2,
+                "product_type": null,
+                "taken_at": 1796000000,
+                "original_width": 720,
+                "original_height": 1280,
+                "user": {
+                  "__typename": "XDTUserDict",
+                  "pk": "201",
+                  "id": "201",
+                  "username": "cat_person",
+                  "full_name": "Cat Person",
+                  "is_verified": false,
+                  "is_private": false,
+                  "profile_pic_url": "https://scontent.cdninstagram.com/v/cat_person-avatar.jpg"
+                },
+                "caption": {
+                  "has_translation": null,
+                  "created_at": 1796000000,
+                  "pk": "1",
+                  "text": "Mine #travel"
+                },
+                "like_count": 4321,
+                "comment_count": 12,
+                "view_count": null,
+                "video_versions": [
+                  {
+                    "width": 720,
+                    "height": 1280,
+                    "url": "https://scontent.cdninstagram.com/o1/v/Ctag001-720.mp4",
+                    "type": 101
+                  },
+                  {
+                    "width": 480,
+                    "height": 854,
+                    "url": "https://scontent.cdninstagram.com/o1/v/Ctag001-480.mp4",
+                    "type": 102
+                  }
+                ],
+                "video_dash_manifest": null,
+                "has_audio": true,
+                "image_versions2": {
+                  "candidates": [
+                    {
+                      "width": 1080,
+                      "height": 1920,
+                      "url": "https://scontent.cdninstagram.com/v/Ctag001-1080.jpg"
+                    },
+                    {
+                      "width": 320,
+                      "height": 569,
+                      "url": "https://scontent.cdninstagram.com/v/Ctag001-320.jpg"
+                    }
+                  ]
+                },
+                "carousel_media": null,
+                "carousel_media_count": null,
+                "clips_metadata": {
+                  "music_info": null,
+                  "original_sound_info": {
+                    "original_audio_title": "Original audio",
+                    "ig_artist": {
+                      "username": "cat_person"
+                    }
+                  }
+                }
+              },
+              {
+                "__typename": "XDTMediaDict",
+                "pk": "3700000000000000002",
+                "id": "3700000000000000002_202",
+                "code": "Ctag002",
+                "media_type": 1,
+                "product_type": "feed",
+                "taken_at": 1795900000,
+                "original_width": 1080,
+                "original_height": 1350,
+                "user": {
+                  "__typename": "XDTUserDict",
+                  "pk": "202",
+                  "id": "202",
+                  "username": "another_cat",
+                  "full_name": "Another Cat",
+                  "is_verified": false,
+                  "is_private": false,
+                  "profile_pic_url": "https://scontent.cdninstagram.com/v/another_cat-avatar.jpg"
+                },
+                "caption": {
+                  "text": "A photo #travel"
+                },
+                "like_count": 99,
+                "comment_count": 3,
+                "video_versions": null,
+                "image_versions2": {
+                  "candidates": [
+                    {
+                      "width": 1080,
+                      "height": 1920,
+                      "url": "https://scontent.cdninstagram.com/v/Ctag002-1080.jpg"
+                    },
+                    {
+                      "width": 320,
+                      "height": 569,
+                      "url": "https://scontent.cdninstagram.com/v/Ctag002-320.jpg"
+                    }
+                  ]
+                },
+                "carousel_media": null
+              },
+              {
+                "__typename": "XDTMediaDict",
+                "pk": "3700000000000000003",
+                "id": "3700000000000000003_202",
+                "code": "Ctag003",
+                "media_type": 2,
+                "product_type": null,
+                "taken_at": 1796000000,
+                "original_width": 720,
+                "original_height": 1280,
+                "user": {
+                  "__typename": "XDTUserDict",
+                  "pk": "202",
+                  "id": "202",
+                  "username": "another_cat",
+                  "full_name": "Another Cat",
+                  "is_verified": false,
+                  "is_private": false,
+                  "profile_pic_url": "https://scontent.cdninstagram.com/v/another_cat-avatar.jpg"
+                },
+                "caption": {
+                  "has_translation": null,
+                  "created_at": 1796000000,
+                  "pk": "1",
+                  "text": "Theirs #travel #beach"
+                },
+                "like_count": 4321,
+                "comment_count": 12,
+                "view_count": null,
+                "video_versions": [
+                  {
+                    "width": 720,
+                    "height": 1280,
+                    "url": "https://scontent.cdninstagram.com/o1/v/Ctag003-720.mp4",
+                    "type": 101
+                  },
+                  {
+                    "width": 480,
+                    "height": 854,
+                    "url": "https://scontent.cdninstagram.com/o1/v/Ctag003-480.mp4",
+                    "type": 102
+                  }
+                ],
+                "video_dash_manifest": null,
+                "has_audio": true,
+                "image_versions2": {
+                  "candidates": [
+                    {
+                      "width": 1080,
+                      "height": 1920,
+                      "url": "https://scontent.cdninstagram.com/v/Ctag003-1080.jpg"
+                    },
+                    {
+                      "width": 320,
+                      "height": 569,
+                      "url": "https://scontent.cdninstagram.com/v/Ctag003-320.jpg"
+                    }
+                  ]
+                },
+                "carousel_media": null,
+                "carousel_media_count": null,
+                "clips_metadata": {
+                  "music_info": null,
+                  "original_sound_info": {
+                    "original_audio_title": "Original audio",
+                    "ig_artist": {
+                      "username": "another_cat"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "cursor": null
+        },
+        {
+          "node": {
+            "__typename": "XDTTopSerpMediaGridUnit",
+            "rank_token": "00000000-0000-4000-8000-000000000001",
+            "items": [
+              {
+                "__typename": "XDTMediaDict",
+                "pk": "3700000000000000004",
+                "id": "3700000000000000004_201",
+                "code": "Ctag004",
+                "media_type": 8,
+                "product_type": "carousel_container",
+                "taken_at": 1795800000,
+                "user": {
+                  "__typename": "XDTUserDict",
+                  "pk": "201",
+                  "id": "201",
+                  "username": "cat_person",
+                  "full_name": "Cat Person",
+                  "is_verified": false,
+                  "is_private": false,
+                  "profile_pic_url": "https://scontent.cdninstagram.com/v/cat_person-avatar.jpg"
+                },
+                "caption": {
+                  "text": "Photos #travel"
+                },
+                "like_count": 50,
+                "comment_count": 1,
+                "video_versions": null,
+                "image_versions2": {
+                  "candidates": [
+                    {
+                      "width": 1080,
+                      "height": 1920,
+                      "url": "https://scontent.cdninstagram.com/v/Ctag004-1080.jpg"
+                    },
+                    {
+                      "width": 320,
+                      "height": 569,
+                      "url": "https://scontent.cdninstagram.com/v/Ctag004-320.jpg"
+                    }
+                  ]
+                },
+                "carousel_media_count": 2,
+                "carousel_media": [
+                  {
+                    "pk": "37000000000000000041",
+                    "id": "37000000000000000041_201",
+                    "media_type": 1,
+                    "image_versions2": {
+                      "candidates": [
+                        {
+                          "width": 1080,
+                          "height": 1920,
+                          "url": "https://scontent.cdninstagram.com/v/Ctag004-1-1080.jpg"
+                        },
+                        {
+                          "width": 320,
+                          "height": 569,
+                          "url": "https://scontent.cdninstagram.com/v/Ctag004-1-320.jpg"
+                        }
+                      ]
+                    },
+                    "video_versions": null
+                  },
+                  {
+                    "pk": "37000000000000000042",
+                    "id": "37000000000000000042_201",
+                    "media_type": 1,
+                    "image_versions2": {
+                      "candidates": [
+                        {
+                          "width": 1080,
+                          "height": 1920,
+                          "url": "https://scontent.cdninstagram.com/v/Ctag004-2-1080.jpg"
+                        },
+                        {
+                          "width": 320,
+                          "height": 569,
+                          "url": "https://scontent.cdninstagram.com/v/Ctag004-2-320.jpg"
+                        }
+                      ]
+                    },
+                    "video_versions": null
+                  }
+                ]
+              }
+            ]
+          },
+          "cursor": null
+        }
+      ],
+      "page_info": {
+        "has_next_page": true,
+        "end_cursor": "SERP-CURSOR"
+      }
+    }
+  },
+  "extensions": {
+    "is_final": true
+  }
+}
