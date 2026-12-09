@@ -46,7 +46,7 @@ Most interface work needs no Rust build at all. `pnpm dev:ui` serves the interfa
 `http://localhost:1420`, on an in-browser mock backend with sample boards, videos, history and
 stats. Add `?mock=fresh` to the address to start as a new user.
 
-`pnpm dev:web` serves the website and the docs at `http://localhost:4321/doomscroll/`.
+`pnpm dev:web` serves the website and the docs at `http://localhost:4321/`.
 
 ## How the code fits together
 
@@ -67,7 +67,7 @@ stats. Add `?mock=fresh` to the address to start as a new user.
 | `packages/embed-protocol`        | Messages between the app and the YouTube embed page               |
 | `scripts`                        | Repository scripts, such as `pnpm release`                        |
 
-[Architecture](https://davidniessen.github.io/doomscroll/docs/architecture/) explains how a
+[Architecture](https://doomscroll.niessen.dev/docs/architecture/) explains how a
 feed gets from a provider to the screen.
 
 ## Checks
@@ -109,9 +109,9 @@ network:
 cargo test -p doomscroll-providers
 ```
 
-- **A provider broke:** [Fixing a provider](https://davidniessen.github.io/doomscroll/docs/fixing-a-provider/)
+- **A provider broke:** [Fixing a provider](https://doomscroll.niessen.dev/docs/fixing-a-provider/)
   shows how to record a new answer, turn it into a failing test and fix the parser.
-- **A new provider:** [Writing a provider](https://davidniessen.github.io/doomscroll/docs/writing-a-provider/)
+- **A new provider:** [Writing a provider](https://doomscroll.niessen.dev/docs/writing-a-provider/)
   walks through the `Provider` trait, sign-in and playback. Open a feature request first: a
   provider is a lasting commitment to keep it working.
 

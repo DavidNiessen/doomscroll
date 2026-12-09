@@ -10,9 +10,9 @@
 [![Latest release](https://img.shields.io/github/v/release/DavidNiessen/doomscroll?label=release)](https://github.com/DavidNiessen/doomscroll/releases/latest)
 [![MIT License](https://img.shields.io/github/license/DavidNiessen/doomscroll)](LICENSE)
 
-[Website](https://davidniessen.github.io/doomscroll/) ·
-[Try it in your browser](https://davidniessen.github.io/doomscroll/demo/) ·
-[Documentation](https://davidniessen.github.io/doomscroll/docs/) ·
+[Website](https://doomscroll.niessen.dev/) ·
+[Try it in your browser](https://doomscroll.niessen.dev/demo/) ·
+[Documentation](https://doomscroll.niessen.dev/docs/) ·
 [Download](https://github.com/DavidNiessen/doomscroll/releases/latest)
 
 </div>
@@ -39,7 +39,7 @@
   feed at a time with a swipe between them.
 
 There are no servers and no accounts of our own, no analytics and no crash reports: everything
-Doomscroll stores stays on your device. [Privacy](https://davidniessen.github.io/doomscroll/docs/privacy/)
+Doomscroll stores stays on your device. [Privacy](https://doomscroll.niessen.dev/docs/privacy/)
 lists what goes over the network, and to whom.
 
 ## Install
@@ -54,8 +54,8 @@ Download the installer for your system from the
 | Linux   | `.AppImage`, `.deb` (Debian, Ubuntu) or `.rpm` (Fedora) | WebKitGTK 4.1               |
 
 Released builds update themselves from signed GitHub releases.
-[Install](https://davidniessen.github.io/doomscroll/docs/install/) walks through each system,
-and [Your first board](https://davidniessen.github.io/doomscroll/docs/first-board/) gets you
+[Install](https://doomscroll.niessen.dev/docs/install/) walks through each system,
+and [Your first board](https://doomscroll.niessen.dev/docs/first-board/) gets you
 scrolling in a minute.
 
 ## Build from source
@@ -96,7 +96,7 @@ pnpm check     # formatting, lint, types and unit tests
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has everything else: the checks CI runs, how a provider
 works, how to fix one that broke, and how releases are made. The
-[architecture](https://davidniessen.github.io/doomscroll/docs/architecture/) page explains how
+[architecture](https://doomscroll.niessen.dev/docs/architecture/) page explains how
 the pieces fit together.
 
 ## When a feed stops working
@@ -105,7 +105,7 @@ TikTok, Instagram and YouTube change their websites without notice, and a feed c
 until Doomscroll catches up. Check the
 [open issues](https://github.com/DavidNiessen/doomscroll/issues), and if nobody reported it yet,
 use the [provider form](https://github.com/DavidNiessen/doomscroll/issues/new?template=provider-broken.yml).
-Fixes are often small: [Fixing a provider](https://davidniessen.github.io/doomscroll/docs/fixing-a-provider/)
+Fixes are often small: [Fixing a provider](https://doomscroll.niessen.dev/docs/fixing-a-provider/)
 shows how.
 
 ## Contributing, support and security
@@ -119,6 +119,6 @@ shows how.
 
 Doomscroll is not affiliated with, endorsed by or sponsored by TikTok, Instagram, Meta, YouTube
 or Google. It reads the same data their websites use, and you are responsible for following
-each platform's terms. See [Legal](https://davidniessen.github.io/doomscroll/docs/legal/).
+each platform's terms. See [Legal](https://doomscroll.niessen.dev/docs/legal/).
 
 Doomscroll is free software under the [MIT License](LICENSE).

@@ -2,7 +2,7 @@
 
 Doomscroll holds your sign-ins to TikTok, Instagram and YouTube, and it installs updates of
 itself. Problems in either are taken seriously, and so is anything that breaks the
-[privacy promises](https://davidniessen.github.io/doomscroll/docs/privacy/).
+[privacy promises](https://doomscroll.niessen.dev/docs/privacy/).
 
 ## Reporting a vulnerability
 

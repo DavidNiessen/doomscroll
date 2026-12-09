@@ -1,10 +1,10 @@
 blank_issues_enabled: false
 contact_links:
   - name: Troubleshooting
-    url: https://davidniessen.github.io/doomscroll/docs/troubleshooting/
+    url: https://doomscroll.niessen.dev/docs/troubleshooting/
     about: Answers for feeds that do not load, sign-ins, videos that do not play and blank windows.
   - name: Documentation
-    url: https://davidniessen.github.io/doomscroll/docs/
+    url: https://doomscroll.niessen.dev/docs/
     about: How Doomscroll works, from installing to keyboard shortcuts.
   - name: Report a security vulnerability
     url: https://github.com/DavidNiessen/doomscroll/security/advisories/new

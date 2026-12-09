@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for taking the time. Please check the [open issues](https://github.com/DavidNiessen/doomscroll/issues)
-        and [Troubleshooting](https://davidniessen.github.io/doomscroll/docs/troubleshooting/) first.
+        and [Troubleshooting](https://doomscroll.niessen.dev/docs/troubleshooting/) first.
 
         **Leave out anything personal**: account names, cookies, or your history.
   - type: textarea

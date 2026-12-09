@@ -2,11 +2,11 @@
 
 ## Read first
 
-- **[Documentation](https://davidniessen.github.io/doomscroll/docs/)**: installing, boards and
+- **[Documentation](https://doomscroll.niessen.dev/docs/)**: installing, boards and
   feeds, accounts, filters, keyboard shortcuts and privacy.
-- **[Troubleshooting](https://davidniessen.github.io/doomscroll/docs/troubleshooting/)**: feeds
+- **[Troubleshooting](https://doomscroll.niessen.dev/docs/troubleshooting/)**: feeds
   that stopped loading, sign-ins, videos that do not play, and blank windows on Linux.
-- **[Try the demo](https://davidniessen.github.io/doomscroll/demo/)** to see how something is
+- **[Try the demo](https://doomscroll.niessen.dev/demo/)** to see how something is
   meant to work, without installing anything.
 
 ## Report a problem or ask for something
