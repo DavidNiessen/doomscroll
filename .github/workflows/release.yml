@@ -10,11 +10,6 @@
 # keeps its version and the next run makes the same one. Should bringing
 # main up fail (main changed the version lines meanwhile), fix main and use
 # "Re-run failed jobs": the tag and the builds are kept.
-#
-# main's ruleset lets nobody push to it but admins and the release deploy
-# key, so the version commit is pushed with that key (the RELEASE_DEPLOY_KEY
-# secret; CONTRIBUTING.md says how it is set up). Its push starts no
-# workflow: the commit says [skip ci].
 name: Release
 
 on:
@@ -52,15 +47,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      # Before anything is tagged or built: publish could not bring main up.
-      - name: Check the release deploy key
-        env:
-          HAS_KEY: ${{ secrets.RELEASE_DEPLOY_KEY != '' }}
-        run: |
-          if [ "$HAS_KEY" != "true" ]; then
-            echo "::error::The RELEASE_DEPLOY_KEY secret is missing, so the release could not push its version to main. See CONTRIBUTING.md, Releases."
-            exit 1
-          fi
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -138,8 +124,6 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          # The key main's ruleset lets push; pushes go over SSH with it.
-          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
       # Every build passed: main takes the version. Straight onto the tag when
       # main has not moved since; otherwise the version commit is merged in.
       - name: Bring main up to the release
@@ -150,7 +134,7 @@ jobs:
           git merge --ff-only "v$VERSION^{commit}" ||
             git merge --no-ff --no-edit -m "chore(release): v$VERSION into main [skip ci]" "v$VERSION^{commit}"
           if ! git push origin HEAD:main; then
-            echo "::error::Could not push v$VERSION to main. The main ruleset has to let the release deploy key bypass it (CONTRIBUTING.md, Releases). Then use Re-run failed jobs."
+            echo "::error::Could not push v$VERSION to main. The main ruleset has to let GitHub Actions bypass it (CONTRIBUTING.md, Releases). Then use Re-run failed jobs."
             exit 1
           fi
       - name: Publish it as the latest release
