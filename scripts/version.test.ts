@@ -6,12 +6,10 @@ import {
   cargoVersion,
   currentVersion,
   formatVersion,
-  isNewer,
   MAX_PRERELEASE,
   packageVersion,
   parseVersion,
   prereleaseVersion,
-  releaseVersion,
   setCargoVersion,
   setLockVersions,
   setPackageVersion,
@@ -38,44 +36,6 @@ describe('parseVersion', () => {
     }
     assert.ok(parseVersion(`1.2.3-${MAX_PRERELEASE}`));
     assert.equal(parseVersion(`1.2.3-${MAX_PRERELEASE + 1}`), null);
-  });
-});
-
-describe('isNewer', () => {
-  it('compares part by part, as numbers', () => {
-    assert.equal(isNewer(v('0.10.0'), v('0.9.9')), true);
-    assert.equal(isNewer(v('1.0.0'), v('0.99.99')), true);
-    assert.equal(isNewer(v('0.1.0'), v('0.1.0')), false);
-    assert.equal(isNewer(v('0.1.0'), v('0.1.1')), false);
-  });
-
-  it('puts a pre-release before its release, and in run order', () => {
-    assert.equal(isNewer(v('0.2.1'), v('0.2.1-57')), true);
-    assert.equal(isNewer(v('0.2.1-57'), v('0.2.0')), true);
-    assert.equal(isNewer(v('0.2.1-58'), v('0.2.1-57')), true);
-    assert.equal(isNewer(v('0.2.1-9'), v('0.2.1-10')), false);
-  });
-});
-
-describe('releaseVersion', () => {
-  const current = v('0.4.2');
-
-  it('raises the part it is asked to', () => {
-    assert.equal(formatVersion(releaseVersion(current, 'patch')), '0.4.3');
-    assert.equal(formatVersion(releaseVersion(current, 'minor')), '0.5.0');
-    assert.equal(formatVersion(releaseVersion(current, 'major')), '1.0.0');
-  });
-
-  it('takes an exact version that is newer, or the current one once', () => {
-    assert.equal(formatVersion(releaseVersion(current, '1.0.0')), '1.0.0');
-    assert.equal(formatVersion(releaseVersion(current, 'v0.6.0')), '0.6.0');
-    assert.equal(formatVersion(releaseVersion(current, '0.4.2')), '0.4.2');
-  });
-
-  it('refuses an older version, a pre-release and anything else', () => {
-    assert.throws(() => releaseVersion(current, '0.4.1'), /not newer/);
-    assert.throws(() => releaseVersion(current, '0.5.0-3'), /not patch, minor, major/);
-    assert.throws(() => releaseVersion(current, 'next'), /not patch, minor, major/);
   });
 });
 
@@ -153,5 +113,34 @@ describe('the version files', () => {
       () => currentVersion('{ "version": "0.2.0" }', '[workspace.package]\nversion = "0.1.0"\n'),
       /Cargo\.toml at 0\.1\.0/,
     );
+  });
+});
+
+// release-please raises the version of a release (release-please-config.json);
+// this script sets the version of a pre-release. Both write the same files.
+describe('release-please', () => {
+  const config = JSON.parse(readFileSync('release-please-config.json', 'utf8')) as {
+    packages: Record<string, { 'extra-files': { path: string; jsonpath: string }[] }>;
+  };
+  const manifest = JSON.parse(readFileSync('.release-please-manifest.json', 'utf8')) as Record<
+    string,
+    string
+  >;
+
+  it('raises the version in the files this script sets', () => {
+    const files = config.packages['.']?.['extra-files'] ?? [];
+    assert.deepEqual(Object.fromEntries(files.map(({ path, jsonpath }) => [path, jsonpath])), {
+      [VERSION_FILES.app]: '$.version',
+      [VERSION_FILES.cargo]: '$.workspace.package.version',
+      [VERSION_FILES.lock]: '$.package[?(!@.source)].version',
+    });
+  });
+
+  it('knows the version of the last release, once there is one', () => {
+    const released = manifest['.'];
+    if (released === undefined) return;
+    const app = readFileSync(VERSION_FILES.app, 'utf8');
+    const cargo = readFileSync(VERSION_FILES.cargo, 'utf8');
+    assert.equal(formatVersion(currentVersion(app, cargo)), released);
   });
 });

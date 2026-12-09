@@ -1,171 +1,159 @@
-# A full release, started by hand: Actions › Release › Run workflow, on main.
-# It runs every check, raises the version, tags it, builds the installers for
-# macOS, Windows and Linux from that tag, publishes the release as the latest,
-# brings main up to the new version, offers the release to installed apps
-# (publish.yml) and rebuilds the website, which offers its downloads.
+# Builds and publishes a release that release-please tagged: release-please.yml
+# calls it once the release pull request is merged. It can also be run by hand
+# (Actions › Release › Run workflow, on main) for an existing tag, to build a
+# release again.
 #
-# The new version reaches main only once every build has passed: until then
-# it lives on the release's tag alone. If a build fails or the run is
-# cancelled, the draft release and its tag are taken away again, so main
-# keeps its version and the next run makes the same one. Should bringing
-# main up fail (main changed the version lines meanwhile), fix main and use
-# "Re-run failed jobs": the tag and the builds are kept.
+# release-please creates the release as a draft (release-please-config.json),
+# so installed apps (releases/latest/download/latest.json), the website and
+# the releases page never see it without its installers. It becomes the
+# latest release only once every installer is uploaded. Then it is offered to
+# installed apps (publish.yml) and the website, which offers its downloads,
+# is rebuilt. If a build fails, the draft stays: "Re-run failed jobs" builds
+# it again.
 name: Release
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
-      bump:
-        description: Which part of the version to raise
-        type: choice
-        options: [patch, minor, major]
-        default: minor
+      tag:
+        description: Existing release tag, e.g. v0.2.0
+        required: true
       version:
-        description: Or an exact version, e.g. 1.0.0 (overrides the bump)
-        required: false
+        description: Its version without the v, e.g. 0.2.0
+        required: true
 
 permissions:
-  contents: write
+  contents: read
 
 # Never cancel a release that is half done.
 concurrency:
-  group: release
+  group: release-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
-  checks:
-    if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/ci.yml
-
-  prepare:
-    name: Version, tag and draft
-    needs: checks
+  # The inputs reach `ref:` and the uploads: check them before anything is
+  # built with the signing key.
+  verify:
+    name: Check the release tag
     runs-on: ubuntu-24.04
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      release-id: ${{ steps.draft.outputs.id }}
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - id: version
-        name: Pick the version
-        env:
-          REQUEST: ${{ inputs.version || inputs.bump }}
+      - env:
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(node scripts/version.ts release "$REQUEST")
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
-            echo "::error::v$version exists already."
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::$VERSION is not a release version such as 1.2.3."
             exit 1
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      # The version commit goes onto the tag only; main gets it once every
-      # build passed (publish).
-      - name: Commit the version and tag it
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          node scripts/version.ts set "$VERSION"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # The first release can be of the version main is at already: then
-          # there is nothing to commit.
-          if git diff --quiet; then
-            echo "main is at $VERSION already."
-          else
-            git commit --all --quiet --message "chore(release): v$VERSION [skip ci]"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::The tag $TAG is not v$VERSION."
+            exit 1
           fi
-          git tag --annotate "v$VERSION" --message "Doomscroll $VERSION"
-          git push origin "v$VERSION"
-      - id: draft
-        name: Draft the release
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent; then
+            echo "::error::There is no tag $TAG."
+            exit 1
+          fi
+          # The signing key only ever builds reviewed code: this workflow as it
+          # is on main, for a tag on main.
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases run from main, not $GITHUB_REF."
+            exit 1
+          fi
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$TAG...main" --jq .status)
+          if [ "$status" != "ahead" ] && [ "$status" != "identical" ]; then
+            echo "::error::$TAG is not on main ($status)."
+            exit 1
+          fi
+
+  # One job finds the release, so every build uploads into the same one.
+  draft:
+    name: Find or create the draft release
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      id: ${{ steps.release.outputs.id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      # `gh release view` finds drafts too. A tag without a release (built
+      # again by hand) gets a draft with its section of the changelog.
+      - id: release
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ inputs.version }}
         run: |
-          # The notes cover everything since the last full release, not since
-          # the last pre-release.
-          # There is none before the first release.
-          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
-          [[ "$previous" =~ ^v[0-9] ]] || previous=""
-          notes=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
-            -f tag_name="v$VERSION" \
-            ${previous:+-f previous_tag_name="$previous"} \
-            --jq .body)
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
-            -f tag_name="v$VERSION" \
-            -f name="Doomscroll $VERSION" \
-            -f body="$notes" \
-            -F draft=true \
-            --jq .id)
+          if ! id=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json databaseId --jq .databaseId 2>/dev/null); then
+            awk -v v="$VERSION" '
+              /^## / { if (found) exit; if (index($0, "[" v "]") || index($0, "## " v " ") == 1) { found = 1; next } }
+              found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -f name="$TAG" \
+              -F body=@"$RUNNER_TEMP/notes.md" -F draft=true --jq .id)
+          fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: prepare
+    needs: draft
+    permissions:
+      contents: write
     uses: ./.github/workflows/build.yml
     with:
-      ref: v${{ needs.prepare.outputs.version }}
-      version: ${{ needs.prepare.outputs.version }}
-      release-id: ${{ needs.prepare.outputs.release-id }}
+      ref: refs/tags/${{ inputs.tag }}
+      version: ${{ inputs.version }}
+      release-id: ${{ needs.draft.outputs.id }}
     secrets: inherit
 
   publish:
     name: Publish the release
-    needs: [prepare, build]
+    needs: [draft, build]
     runs-on: ubuntu-24.04
-    env:
-      GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ needs.prepare.outputs.version }}
-      ID: ${{ needs.prepare.outputs.release-id }}
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-          fetch-depth: 0
-      # Every build passed: main takes the version. Straight onto the tag when
-      # main has not moved since; otherwise the version commit is merged in.
-      - name: Bring main up to the release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ID: ${{ needs.draft.outputs.id }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
-          git merge --ff-only "v$VERSION^{commit}" ||
-            git merge --no-ff --no-edit -m "chore(release): v$VERSION into main [skip ci]" "v$VERSION^{commit}"
-          if ! git push origin HEAD:main; then
-            echo "::error::Could not push v$VERSION to main. The main ruleset has to let GitHub Actions bypass it (CONTRIBUTING.md, Releases). Then use Re-run failed jobs."
-            exit 1
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq .draft)" != true ]; then
+            echo "::notice::$TAG is published already."
+            exit 0
           fi
-      - name: Publish it as the latest release
-        run: |
+          # An older release built again does not take "latest" from a newer one.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null) || latest=
+          make_latest=true
+          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$TAG" | sort -V | tail -n 1)" != "$TAG" ]; then
+            make_latest=false
+          fi
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" \
-            -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
+            -F draft=false -F prerelease=false -f make_latest="$make_latest" --jq .html_url
 
+  # A release published with GITHUB_TOKEN starts no workflow: offer it to
+  # installed apps and rebuild the website from here.
   updater:
-    needs: [prepare, publish]
+    needs: publish
+    permissions:
+      contents: write
     uses: ./.github/workflows/publish.yml
     with:
-      tag: v${{ needs.prepare.outputs.version }}
+      tag: ${{ inputs.tag }}
 
   website:
     needs: publish
-    uses: ./.github/workflows/pages.yml
     permissions:
       contents: read
       pages: write
       id-token: write
-
-  cleanup:
-    name: Take back a release whose build failed
-    needs: [prepare, build]
-    # Only once the tag and the draft were made, and whenever the builds did
-    # not all pass: failed, or cancelled.
-    if: always() && needs.prepare.result == 'success' && needs.build.result != 'success'
-    runs-on: ubuntu-24.04
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - run: |
-          gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/${{ needs.prepare.outputs.release-id }}"
-          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/v${{ needs.prepare.outputs.version }}"
+    uses: ./.github/workflows/pages.yml

@@ -1,11 +1,10 @@
 /**
- * Reads, picks and sets the version. The release workflows run it; the
- * version is written down in `apps/app/package.json` (Tauri reads it),
- * `Cargo.toml` and, for the crates of the workspace, `Cargo.lock`.
+ * Reads, picks and sets the version of pre-releases. The version is written
+ * down in `apps/app/package.json` (Tauri reads it), `Cargo.toml` and, for the
+ * crates of the workspace, `Cargo.lock`. Releases raise it through
+ * release-please (release-please-config.json), which writes the same files.
  *
  *   node scripts/version.ts current             the version on this checkout
- *   node scripts/version.ts release minor       the next release: patch, minor,
- *   node scripts/version.ts release 1.0.0         major or an exact version
  *   node scripts/version.ts prerelease 57       the pre-release of run 57
  *   node scripts/version.ts set 0.2.1-57        writes a version everywhere
  *
@@ -56,40 +55,6 @@ export function parseVersion(text: string): Version | null {
 
 export function formatVersion({ major, minor, patch, pre }: Version): string {
   return `${major}.${minor}.${patch}${pre === undefined ? '' : `-${pre}`}`;
-}
-
-/** Whether `a` comes after `b`, as semver orders them: `1.2.3-4` before `1.2.3`. */
-export function isNewer(a: Version, b: Version): boolean {
-  const parts = [a.major - b.major, a.minor - b.minor, a.patch - b.patch];
-  const difference = parts.find((part) => part !== 0);
-  if (difference !== undefined) return difference > 0;
-  if (a.pre === b.pre) return false;
-  if (a.pre === undefined) return true;
-  if (b.pre === undefined) return false;
-  return a.pre > b.pre;
-}
-
-export type Bump = 'patch' | 'minor' | 'major';
-
-/**
- * The version a release makes from `current`: raised by `request`, or the
- * exact version it names. An exact version has to be newer than `current`,
- * except `current` itself, which is how its first release is made.
- */
-export function releaseVersion(current: Version, request: string): Version {
-  const base = { major: current.major, minor: current.minor, patch: current.patch };
-  if (request === 'major') return { major: base.major + 1, minor: 0, patch: 0 };
-  if (request === 'minor') return { major: base.major, minor: base.minor + 1, patch: 0 };
-  if (request === 'patch') return { ...base, patch: base.patch + 1 };
-
-  const exact = parseVersion(request.replace(/^v/, ''));
-  if (!exact || exact.pre !== undefined) {
-    throw new Error(`"${request}" is not patch, minor, major or a version such as 1.2.3.`);
-  }
-  if (formatVersion(exact) !== formatVersion(current) && !isNewer(exact, current)) {
-    throw new Error(`${formatVersion(exact)} is not newer than ${formatVersion(current)}.`);
-  }
-  return exact;
 }
 
 /** The pre-release of workflow run `run`: the patch after `current`. */
@@ -184,16 +149,12 @@ function setVersion(text: string | undefined): string {
   return to;
 }
 
-const USAGE =
-  'Usage: node scripts/version.ts current | release <patch|minor|major|x.y.z> | prerelease <run> | set <version>';
+const USAGE = 'Usage: node scripts/version.ts current | prerelease <run> | set <version>';
 
 function run([command, argument]: string[]): string {
   switch (command) {
     case 'current':
       return formatVersion(readCurrent());
-    case 'release':
-      if (!argument) throw new Error(USAGE);
-      return formatVersion(releaseVersion(readCurrent(), argument));
     case 'prerelease':
       if (!argument) throw new Error(USAGE);
       return formatVersion(prereleaseVersion(readCurrent(), Number(argument)));
