@@ -1,28 +1,37 @@
 # Offers a published release to installed apps: writes latest.json, which
 # they read to find an update, from the release's signed installers, with
-# its notes and date as published. Runs again when the notes are edited.
+# its notes and date as published. The release workflow calls it once it
+# published a release (a release it publishes starts no workflow of its
+# own); it runs again when someone edits the notes or publishes by hand.
 name: Publish
 
 on:
   release:
     types: [published, edited]
+  workflow_call:
+    inputs:
+      tag:
+        description: The tag of the published release, e.g. v0.2.0
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: publish-${{ github.event.release.tag_name }}
+  group: publish-${{ inputs.tag || github.event.release.tag_name }}
   cancel-in-progress: false
 
 jobs:
   updater-manifest:
     name: Offer the update
-    # Drafts are not offered; a published release that is edited is.
-    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    # Drafts and pre-releases are not offered; a published release that is
+    # edited is. The release workflow only calls it for a full release.
+    if: ${{ inputs.tag != '' || (!github.event.release.draft && !github.event.release.prerelease) }}
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.event.release.tag_name }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -1,0 +1,140 @@
+# Builds the installers for macOS, Windows and Linux at `ref` and uploads
+# them to the (draft) GitHub release `release-id`. The release and the
+# pre-release workflows call it, so both build alike: signed for the updater
+# when the project has an update key (see CONTRIBUTING.md).
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit or tag to build
+        required: true
+        type: string
+      version:
+        description: The version the installers carry, e.g. 0.2.0 or 0.2.1-57
+        required: true
+        type: string
+      release-id:
+        description: The GitHub release the installers are uploaded to
+        required: true
+        type: string
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  signing:
+    name: Check the update signing setup
+    runs-on: ubuntu-24.04
+    outputs:
+      updates: ${{ steps.check.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - id: check
+        env:
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          pubkey=$(node -p "require('./apps/app/src-tauri/tauri.conf.json').plugins.updater.pubkey.trim()")
+          if [ -n "$pubkey" ] && [ "$HAS_KEY" != "true" ]; then
+            echo "::error::tauri.conf.json has an updater public key, but the TAURI_SIGNING_PRIVATE_KEY secret is missing."
+            exit 1
+          fi
+          if [ -z "$pubkey" ] && [ "$HAS_KEY" = "true" ]; then
+            echo "::error::The TAURI_SIGNING_PRIVATE_KEY secret is set, but tauri.conf.json has no updater public key."
+            exit 1
+          fi
+          if [ -n "$pubkey" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No updater key: these installers will not update themselves. See CONTRIBUTING.md."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  installers:
+    name: Build (${{ matrix.name }})
+    needs: signing
+    strategy:
+      # One failed system fails the release: there is no point building the rest.
+      fail-fast: true
+      matrix:
+        include:
+          - name: macOS
+            runner: macos-15
+            args: --target universal-apple-darwin
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - name: Windows
+            runner: windows-2025
+            args: ''
+            targets: ''
+          # The oldest supported Ubuntu, so the AppImage runs on older systems.
+          - name: Linux
+            runner: ubuntu-22.04
+            args: ''
+            targets: ''
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - if: matrix.name == 'Linux'
+        name: Install the system packages Tauri needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libxdo-dev libssl-dev patchelf
+      - name: Install Rust
+        shell: bash
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          rustup toolchain install
+          if [ -n "$TARGETS" ]; then
+            IFS=, read -ra targets <<< "$TARGETS"
+            rustup target add "${targets[@]}"
+          fi
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # A release's tag carries its version already; a pre-release is built
+      # from main with its own.
+      - name: Set the version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$(node scripts/version.ts current)" != "$VERSION" ]; then
+            node scripts/version.ts set "$VERSION"
+          fi
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Turns updates on in this build; see src-tauri/src/updates.rs.
+          DOOMSCROLL_UPDATES: '1'
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: apps/app
+          releaseId: ${{ inputs.release-id }}
+          # publish.yml writes latest.json once a release is published, with
+          # its final notes, from every build's signatures.
+          uploadUpdaterJson: false
+          args: >-
+            ${{ matrix.args }}
+            ${{ needs.signing.outputs.updates == 'true' && '--config src-tauri/tauri.updates.conf.json' || '' }}

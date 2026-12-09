@@ -1,0 +1,126 @@
+# Every push to main that changes the app: runs every check, builds the
+# installers for macOS, Windows and Linux, and publishes them as a GitHub
+# pre-release, versioned as the next patch with the run number (0.2.1-57).
+#
+# Pre-releases are for trying the newest work. They are never marked latest,
+# so installed apps are never offered one as an update and the website keeps
+# offering the latest release; a pre-release itself updates to the next full
+# release. Only the newest few are kept. Full releases come from release.yml.
+name: Pre-release
+
+on:
+  push:
+    branches: [main]
+    # Changes that cannot change the app.
+    paths-ignore:
+      - '**.md'
+      - 'apps/web/**'
+      - 'assets/screenshots/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/workflows/canary.yml'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Only the newest push matters: a newer one cancels a run still building,
+# and the cleanup job takes its draft away.
+concurrency:
+  group: prerelease
+  cancel-in-progress: true
+
+env:
+  KEEP: 3
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  prepare:
+    name: Version and draft
+    needs: checks
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release-id: ${{ steps.draft.outputs.id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: version
+        run: echo "version=$(node scripts/version.ts prerelease "$GITHUB_RUN_NUMBER")" >> "$GITHUB_OUTPUT"
+      - id: draft
+        name: Draft the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # A run that is repeated finds the draft of its first attempt.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"v$VERSION\") | .id" | head -n 1)
+          if [ -z "$id" ]; then
+            notes="A pre-release of \`main\` at ${GITHUB_SHA:0:7}, for trying what the next release will bring. Installed apps are never offered a pre-release; this one updates itself to the next full release."
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="v$VERSION" \
+              -f target_commitish="$GITHUB_SHA" \
+              -f name="Doomscroll $VERSION (pre-release)" \
+              -f body="$notes" \
+              -F draft=true \
+              -F prerelease=true \
+              -f make_latest=false \
+              -F generate_release_notes=true \
+              --jq .id)
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ github.sha }}
+      version: ${{ needs.prepare.outputs.version }}
+      release-id: ${{ needs.prepare.outputs.release-id }}
+    secrets: inherit
+
+  publish:
+    name: Publish the pre-release
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ needs.prepare.outputs.release-id }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" \
+            -F draft=false -F prerelease=true -f make_latest=false --jq .html_url
+
+  cleanup:
+    name: Take back a pre-release whose build failed
+    needs: [prepare, build]
+    # Whenever the draft was made and the builds did not all pass: failed,
+    # or cancelled by a newer push.
+    if: always() && needs.prepare.result == 'success' && needs.build.result != 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      # A draft has no tag yet, so deleting the release leaves nothing behind.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ needs.prepare.outputs.release-id }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$ID"
+
+  tidy:
+    name: Keep the newest pre-releases
+    needs: publish
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 100 --json tagName,isPrerelease,isDraft,createdAt \
+            --jq "[.[] | select(.isPrerelease and (.isDraft | not))] | sort_by(.createdAt) | reverse | .[$KEEP:] | .[].tagName" |
+          while read -r tag; do
+            gh release delete "$tag" --yes --cleanup-tag
+          done
