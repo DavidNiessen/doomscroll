@@ -6,9 +6,10 @@ use doomscroll_core::model::{
     Author, FeedItem, Image, Media, MediaUrl, Music, Stats, VideoVariant,
 };
 use doomscroll_core::{ItemKey, ProviderError, ProviderId};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::util::{aspect_ratio, extract_hashtags, find_all, round_to_u64, u64_of};
+use crate::util::{aspect_ratio, extract_hashtags, find_all, find_first, round_to_u64, u64_of};
 
 /// Checks Instagram's `status` / `message` envelope.
 pub fn check_status(response: &Value) -> Result<(), ProviderError> {
@@ -289,11 +290,12 @@ pub fn parse_media(media: &Value) -> Result<FeedItem, ProviderError> {
     })
 }
 
-/// A list of media plus the next `max_id`.
+/// A list of media plus what asks for the next page: a `max_id` for the
+/// v1 API, a cursor for GraphQL.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MediaPage {
     pub items: Vec<FeedItem>,
-    pub next_max_id: Option<String>,
+    pub next: Option<String>,
 }
 
 /// Parses any v1 response containing `media` objects (clips, tags, users).
@@ -319,7 +321,7 @@ pub fn media_page(response: &Value) -> Result<MediaPage, ProviderError> {
         .get("more_available")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let next_max_id = paging
+    let next = paging
         .get("max_id")
         .or_else(|| response.get("next_max_id"))
         .and_then(|v| {
@@ -328,7 +330,145 @@ pub fn media_page(response: &Value) -> Result<MediaPage, ProviderError> {
                 .or_else(|| v.as_u64().map(|n| n.to_string()))
         })
         .filter(|id| more && !id.is_empty());
-    Ok(MediaPage { items, next_max_id })
+    Ok(MediaPage { items, next })
+}
+
+/// Parses the answer to Instagram's Reels GraphQL query.
+///
+/// The connection's name (`xdt_api__v1__clips__home__connection_v2` at the
+/// time of writing) changes with Instagram's schema, so the media are found
+/// by their shape instead: every object with a shortcode and a video, the
+/// same media objects the v1 API returns. The cursor comes from the
+/// connection's `page_info`.
+pub fn reels_page(response: &Value) -> Result<MediaPage, ProviderError> {
+    check_status(response)?;
+    if response.get("require_login").and_then(Value::as_bool) == Some(true) {
+        return Err(ProviderError::SessionExpired);
+    }
+    let mut found = Vec::new();
+    collect_media(response, &mut found);
+    let mut items: Vec<FeedItem> = Vec::new();
+    for media in found {
+        match parse_media(media) {
+            Ok(item) if !items.iter().any(|i| i.key == item.key) => items.push(item),
+            Ok(_) => {}
+            Err(error) => tracing::debug!(%error, "skipping malformed Instagram media"),
+        }
+    }
+    if items.is_empty() {
+        if let Some(errors) = graphql_errors(response) {
+            return Err(ProviderError::parse(format!(
+                "Instagram's Reels query failed: {errors}"
+            )));
+        }
+        // An empty connection is a feed that ended; no connection at all is
+        // an answer of a shape we do not know.
+        if find_first(response, "edges").is_none_or(|edges| !edges.is_array()) {
+            return Err(ProviderError::parse(format!(
+                "Instagram's Reels answer has no reels (it has {})",
+                shape(response)
+            )));
+        }
+    }
+    let page_info = find_first(response, "page_info");
+    let more = page_info
+        .and_then(|info| info.get("has_next_page"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let next = page_info
+        .and_then(|info| str_of(info, "end_cursor"))
+        .filter(|_| more)
+        .map(str::to_owned);
+    Ok(MediaPage { items, next })
+}
+
+/// Media objects anywhere in a GraphQL answer: objects with a shortcode,
+/// an id and something to show. Their own children (carousel items) are
+/// part of them, not separate media.
+fn collect_media<'a>(value: &'a Value, out: &mut Vec<&'a Value>) {
+    match value {
+        Value::Object(map) => {
+            let is_media = map.contains_key("code")
+                && (map.contains_key("pk") || map.contains_key("id"))
+                && ["video_versions", "image_versions2", "carousel_media"]
+                    .iter()
+                    .any(|key| map.get(*key).is_some_and(|v| !v.is_null()));
+            if is_media {
+                out.push(value);
+            } else {
+                map.values().for_each(|v| collect_media(v, out));
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|v| collect_media(v, out)),
+        _ => {}
+    }
+}
+
+/// The messages of a GraphQL `errors` list, if it has any.
+fn graphql_errors(response: &Value) -> Option<String> {
+    let messages: Vec<&str> = response
+        .get("errors")?
+        .as_array()?
+        .iter()
+        .map(|error| str_of(error, "message").unwrap_or("an error without a message"))
+        .collect();
+    (!messages.is_empty()).then(|| messages.join(" / "))
+}
+
+/// The keys of an answer and of its `data`, for an error message: enough
+/// to tell which shape Instagram sent, nothing from the content.
+fn shape(response: &Value) -> String {
+    let keys = |value: Option<&Value>| {
+        value
+            .and_then(Value::as_object)
+            .map(|map| map.keys().cloned().collect::<Vec<_>>().join(", "))
+            .filter(|keys| !keys.is_empty())
+    };
+    match (keys(Some(response)), keys(response.get("data"))) {
+        (Some(top), Some(data)) => format!("keys {top}; data keys {data}"),
+        (Some(top), None) => format!("keys {top}"),
+        _ => "no keys".to_owned(),
+    }
+}
+
+/// The GraphQL query Instagram's web client loads the Reels tab with, as
+/// the page's `discover.js` found it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReelsQuery {
+    /// The query's number (`doc_id`), which changes every few weeks.
+    pub doc_id: String,
+    /// The query's name (`fb_api_req_friendly_name`).
+    pub name: String,
+    /// The names of the query's variables, if the page described them.
+    pub arguments: Option<Vec<String>>,
+}
+
+/// Reads what `discover.js` returned: the query, or an error that says what
+/// the page looked at.
+pub fn reels_query(found: &Value) -> Result<ReelsQuery, ProviderError> {
+    let doc_id = str_of(found, "docId").filter(|id| id.bytes().all(|b| b.is_ascii_digit()));
+    let name = str_of(found, "name");
+    let (Some(doc_id), Some(name)) = (doc_id, name) else {
+        let tried = found.get("tried").unwrap_or(&Value::Null);
+        return Err(ProviderError::parse(format!(
+            "could not find Instagram's Reels query on its page (looked at {tried})"
+        )));
+    };
+    let arguments = found
+        .get("arguments")
+        .and_then(Value::as_array)
+        .map(|names| {
+            names
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        });
+    Ok(ReelsQuery {
+        doc_id: doc_id.to_owned(),
+        name: name.to_owned(),
+        arguments,
+    })
 }
 
 /// The numeric user id from `web_profile_info`.
@@ -437,5 +577,123 @@ mod tests {
             ),
             Err(ProviderError::RateLimited { .. })
         ));
+    }
+
+    fn reel(code: &str) -> Value {
+        json!({
+            "pk": format!("1{code}"),
+            "code": code,
+            "user": { "pk": "7", "username": "someone" },
+            "video_versions": [{ "width": 720, "height": 1280, "url": "https://scontent.cdninstagram.com/v.mp4" }],
+        })
+    }
+
+    #[test]
+    fn finds_reels_whatever_the_connection_is_called() {
+        let response = json!({
+            "data": { "xdt_renamed_connection": {
+                "edges": [
+                    { "node": { "media": reel("A") } },
+                    { "node": { "media": reel("B"), "related": { "media": reel("A") } } },
+                ],
+                "page_info": { "end_cursor": "C", "has_next_page": true },
+            } }
+        });
+        let page = reels_page(&response).unwrap();
+        let codes: Vec<&str> = page.items.iter().map(|i| i.permalink.as_str()).collect();
+        assert_eq!(
+            codes,
+            [
+                "https://www.instagram.com/reel/A/",
+                "https://www.instagram.com/reel/B/"
+            ]
+        );
+        assert_eq!(page.next.as_deref(), Some("C"));
+    }
+
+    #[test]
+    fn a_carousel_is_one_item() {
+        let image = json!({ "candidates": [{ "width": 1080, "url": "https://scontent.cdninstagram.com/i.jpg" }] });
+        let carousel = json!({
+            "pk": "20",
+            "code": "K",
+            "media_type": 8,
+            "carousel_media": [
+                { "pk": "21", "code": "K1", "image_versions2": image },
+                { "pk": "22", "code": "K2", "image_versions2": image },
+            ],
+        });
+        let response = json!({ "data": { "c": { "edges": [{ "node": { "media": carousel } }] } } });
+        assert_eq!(reels_page(&response).unwrap().items.len(), 1);
+    }
+
+    #[test]
+    fn an_empty_connection_ends_the_feed() {
+        let response = json!({ "data": { "c": {
+            "edges": [],
+            "page_info": { "end_cursor": "C", "has_next_page": false },
+        } } });
+        let page = reels_page(&response).unwrap();
+        assert!(page.items.is_empty());
+        assert_eq!(page.next, None);
+    }
+
+    #[test]
+    fn says_what_a_reels_answer_without_reels_had() {
+        let error =
+            reels_page(&json!({ "data": { "something_else": {} }, "extensions": {} })).unwrap_err();
+        assert_eq!(
+            error,
+            ProviderError::parse(
+                "Instagram's Reels answer has no reels (it has keys data, extensions; data keys something_else)"
+            )
+        );
+        let error = reels_page(&json!({
+            "data": null,
+            "errors": [{ "message": "Query not found" }, {}],
+        }))
+        .unwrap_err();
+        assert_eq!(
+            error,
+            ProviderError::parse(
+                "Instagram's Reels query failed: Query not found / an error without a message"
+            )
+        );
+    }
+
+    #[test]
+    fn reels_answers_that_need_a_login() {
+        assert_eq!(
+            reels_page(&json!({ "require_login": true, "status": "ok" })),
+            Err(ProviderError::SessionExpired)
+        );
+        assert_eq!(
+            reels_page(&json!({ "status": "fail", "message": "login_required" })),
+            Err(ProviderError::SessionExpired)
+        );
+    }
+
+    #[test]
+    fn reads_the_query_the_page_found() {
+        let query = reels_query(&json!({
+            "docId": "123",
+            "name": "PolarisClipsTabDesktopPaginationQuery",
+            "arguments": ["after", "first"],
+            "found": "bundles",
+        }))
+        .unwrap();
+        assert_eq!(
+            query,
+            ReelsQuery {
+                doc_id: "123".into(),
+                name: "PolarisClipsTabDesktopPaginationQuery".into(),
+                arguments: Some(vec!["after".into(), "first".into()]),
+            }
+        );
+        let unknown = reels_query(&json!({ "docId": "123", "name": "Q", "arguments": null }));
+        assert_eq!(unknown.unwrap().arguments, None);
+        // Not a number: not something to send as a query id.
+        assert!(reels_query(&json!({ "docId": "12x", "name": "Q" })).is_err());
+        assert!(reels_query(&Value::Null).is_err());
     }
 }
