@@ -4,9 +4,9 @@
 mod common;
 
 use common::run_in_page;
-use doomscroll_providers::tiktok::PREPARE_SCRIPT;
+use doomscroll_providers::tiktok::{CHECK_SCRIPT, PREPARE_SCRIPT};
 use pretty_assertions::assert_eq;
-use serde_json::json;
+use serde_json::{Value, json};
 use url::Url;
 
 /// A TikTok page that made `requests` (URLs) of its own.
@@ -158,4 +158,47 @@ fn signs_requests_the_sdk_hook_does_not_see() {
         return;
     };
     assert_eq!(param(&url, "X-Bogus").as_deref(), Some("signed"));
+}
+
+/// What `check.js` says about a page that made `requests`, after the bridge
+/// sent `sent`.
+fn inspect(requests: &[&str], sent: &[&str]) -> Option<Value> {
+    let sent = serde_json::to_string(sent).unwrap();
+    let setup = format!(
+        "{}
+        window.__doomscroll = {{ sent: {sent} }};
+        window.document.querySelectorAll = () => [];",
+        page(requests)
+    );
+    run_in_page(&setup, &format!("({CHECK_SCRIPT})()"))
+}
+
+#[test]
+fn tells_what_a_refused_request_lacked() {
+    let own = "https://www.tiktok.com/api/recommend/item_list/?aid=1988&verifyFp=v&odinId=1&\
+               count=8&X-Bogus=DFSzswVuAAAAAA0000000000000000&X-Gnarly=MA0000000000000000";
+    let sent = "https://www.tiktok.com/api/recommend/item_list/?aid=1988&count=16&odinId=2";
+    let signed = format!("{sent}&extra=1&X-Bogus=1&X-Gnarly=MA0000000000000000");
+    let Some(report) = inspect(&[own, &signed], &[sent]) else {
+        return;
+    };
+
+    assert_eq!(report["lastRequest"], "/api/recommend/item_list/");
+    assert_eq!(report["signatures"], json!(["X-Bogus", "X-Gnarly"]));
+    assert_eq!(report["degraded"], json!(["X-Bogus"]));
+    assert_eq!(report["missing"], json!(["verifyFp"]));
+    assert_eq!(report["extra"], json!(["extra"]));
+    assert_eq!(report["parameters"], 6);
+    assert_eq!(report["deviceId"], true);
+    assert_eq!(report["template"], "/api/recommend/item_list/");
+}
+
+#[test]
+fn says_when_the_page_made_no_request_to_compare_with() {
+    let sent = "https://www.tiktok.com/api/recommend/item_list/?aid=1988&count=16";
+    let Some(report) = inspect(&[sent], &[sent]) else {
+        return;
+    };
+    assert_eq!(report["template"], Value::Null);
+    assert_eq!(report["missing"], json!([]));
 }

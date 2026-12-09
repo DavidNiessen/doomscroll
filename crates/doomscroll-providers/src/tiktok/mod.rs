@@ -327,15 +327,22 @@ impl TikTok {
         // Names and flags only: enough to tell an unsigned request apart
         // from a distrusted session in a user's log.
         // (Computed first: tracing's macros shadow `Value` with their own.)
-        let sdk = page.get("sdk").and_then(Value::as_bool);
-        let ms_token = page.get("msToken").and_then(Value::as_bool);
-        let last_request = page.get("lastRequest").and_then(Value::as_str);
-        let signatures = page.get("signatures").unwrap_or(&Value::Null);
+        let field = |key: &str| page.get(key).unwrap_or(&Value::Null).to_string();
+        let (sdk, ms_token, last_request) = (field("sdk"), field("msToken"), field("lastRequest"));
+        let (signatures, degraded) = (field("signatures"), field("degraded"));
+        let (parameters, template) = (field("parameters"), field("template"));
+        let (missing, extra, device_id) = (field("missing"), field("extra"), field("deviceId"));
         tracing::warn!(
-            ?sdk,
-            ?ms_token,
-            ?last_request,
+            %sdk,
+            %ms_token,
+            %last_request,
             %signatures,
+            %degraded,
+            %parameters,
+            %template,
+            %missing,
+            %extra,
+            %device_id,
             "TikTok refused a request"
         );
         ProviderError::Refused { message }
