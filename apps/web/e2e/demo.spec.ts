@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
  * that it survives being served from a folder of the site.
  */
 
-const DEMO = '/doomscroll/demo/';
+const DEMO = '/demo/';
 
 test('the demo opens on a board of sample feeds', async ({ page }) => {
   const problems: string[] = [];
@@ -45,12 +45,13 @@ test('the demo notice leads to the download and can be closed', async ({ page })
   });
   await page.reload();
   await page.getByRole('link', { name: 'Get the app' }).click();
-  await expect(page).toHaveURL(/\/doomscroll\/#download$/);
+  // The landing page, at the root of the site.
+  await expect(page).toHaveURL(/:\d+\/#download$/);
   await expect(page.locator('#download')).toBeInViewport();
 });
 
 test('the landing page offers the demo', async ({ page }) => {
-  await page.goto('/doomscroll/');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Try it in your browser' }).click();
   await expect(page).toHaveURL(new RegExp(`${DEMO}(#.*)?$`));
   await expect(page.getByRole('complementary', { name: 'About this demo' })).toBeVisible();

@@ -130,7 +130,7 @@ test('explains itself and loads nothing when opened directly', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Nothing to see here' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Doomscroll' })).toHaveAttribute(
     'href',
-    'https://davidniessen.github.io/doomscroll/',
+    'https://doomscroll.niessen.dev/',
   );
   expect(loadedYouTube).toBe(false);
 });

@@ -92,7 +92,7 @@ pub fn open_in_browser<R: Runtime>(
 /// broken provider, release notes). Keep in step with `src/lib/links.ts`.
 const PROJECT_PAGES: [&str; 2] = [
     "https://github.com/DavidNiessen/doomscroll",
-    "https://davidniessen.github.io/doomscroll/",
+    "https://doomscroll.niessen.dev/",
 ];
 
 /// Whether the app may open `url`: an HTTPS page of a provider at one of
@@ -547,10 +547,8 @@ mod tests {
         assert!(openable(
             "https://github.com/DavidNiessen/doomscroll/compare/v0.1.0...v0.2.0"
         ));
-        assert!(openable("https://davidniessen.github.io/doomscroll/"));
-        assert!(openable(
-            "https://davidniessen.github.io/doomscroll/docs/privacy/"
-        ));
+        assert!(openable("https://doomscroll.niessen.dev/"));
+        assert!(openable("https://doomscroll.niessen.dev/docs/privacy/"));
     }
 
     #[test]
@@ -561,7 +559,9 @@ mod tests {
         assert!(!openable(
             "https://github.com/DavidNiessen/doomscroll/../other"
         ));
-        assert!(!openable("https://davidniessen.github.io/other/"));
+        assert!(!openable("https://niessen.dev/"));
+        assert!(!openable("https://evil.doomscroll.niessen.dev/"));
+        assert!(!openable("https://doomscroll.niessen.dev.evil.example/"));
         assert!(!openable(
             "https://github.com.evil.example/DavidNiessen/doomscroll"
         ));

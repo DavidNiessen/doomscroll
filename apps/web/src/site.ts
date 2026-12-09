@@ -9,7 +9,7 @@ export const LICENSE_URL = `${REPOSITORY_URL}/blob/main/LICENSE`;
 
 /**
  * A path inside the site, under the base it is served from (for example
- * `/doomscroll/` on GitHub Pages). `path` is relative, like `docs/`.
+ * `/doomscroll/` on a project's GitHub Pages). `path` is relative, like `docs/`.
  */
 export function href(path = ''): string {
   return `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}${path}`;

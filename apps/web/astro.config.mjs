@@ -7,9 +7,12 @@ import starlightLinksValidator from 'starlight-links-validator';
 
 import rehypeBreakPaths from './src/markdown/break-paths';
 
-// Served from GitHub Pages at https://davidniessen.github.io/doomscroll/.
-const site = process.env.SITE_URL ?? 'https://davidniessen.github.io';
-const base = process.env.SITE_BASE ?? '/doomscroll';
+// Served from GitHub Pages at https://doomscroll.niessen.dev/. The Pages
+// workflow passes the site's address in; a build of your own gets this one.
+const site = process.env.SITE_URL ?? 'https://doomscroll.niessen.dev';
+const base = process.env.SITE_BASE ?? '/';
+// The base without its trailing slash: '' at the root of a domain.
+const root = base.replace(/\/$/, '');
 
 export default defineConfig({
   site,
@@ -76,7 +79,7 @@ export default defineConfig({
       plugins: [
         // Pages outside Starlight cannot be validated; these are the ones
         // the docs link to.
-        starlightLinksValidator({ exclude: [base + '/', base + '/#*'] }),
+        starlightLinksValidator({ exclude: [`${root}/`, `${root}/#*`] }),
       ],
     }),
   ],
