@@ -6,7 +6,7 @@
 
 **Scroll TikTok, Instagram Reels and YouTube Shorts side by side, in one fast app of its own.**
 
-[![CI](https://github.com/DavidNiessen/doomscroll/actions/workflows/ci.yml/badge.svg)](https://github.com/DavidNiessen/doomscroll/actions/workflows/ci.yml)
+[![Checks and pre-release on main](https://github.com/DavidNiessen/doomscroll/actions/workflows/prerelease.yml/badge.svg?branch=main)](https://github.com/DavidNiessen/doomscroll/actions/workflows/prerelease.yml)
 [![Latest release](https://img.shields.io/github/v/release/DavidNiessen/doomscroll?label=release)](https://github.com/DavidNiessen/doomscroll/releases/latest)
 [![MIT License](https://img.shields.io/github/license/DavidNiessen/doomscroll)](LICENSE)
 
@@ -54,6 +54,9 @@ Download the installer for your system from the
 | Linux   | `.AppImage`, `.deb` (Debian, Ubuntu) or `.rpm` (Fedora) | WebKitGTK 4.1               |
 
 Released builds update themselves from signed GitHub releases.
+Want the newest work before it is released? Every change to `main` is published as a
+[pre-release](https://github.com/DavidNiessen/doomscroll/releases), such as `0.2.1-57`; it
+updates itself to the next full release.
 [Install](https://doomscroll.niessen.dev/docs/install/) walks through each system,
 and [Your first board](https://doomscroll.niessen.dev/docs/first-board/) gets you
 scrolling in a minute.

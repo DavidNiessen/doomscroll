@@ -65,7 +65,7 @@ stats. Add `?mock=fresh` to the address to start as a new user.
 | `plugins/tauri-plugin-webbridge` | Hidden provider pages and sign-in windows                         |
 | `packages/tokens`                | Design tokens shared by the app and the website                   |
 | `packages/embed-protocol`        | Messages between the app and the YouTube embed page               |
-| `scripts`                        | Repository scripts, such as `pnpm release`                        |
+| `scripts`                        | Repository scripts: versions and the updater manifest             |
 
 [Architecture](https://doomscroll.niessen.dev/docs/architecture/) explains how a
 feed gets from a provider to the screen.
@@ -146,19 +146,40 @@ for changes you can see.
 
 ## Releases
 
-Maintainers release from `main`:
+Releases are made by GitHub Actions; nobody tags or builds by hand.
 
-1. Run `pnpm release 0.2.0` on an up-to-date `main` with nothing uncommitted. It sets the
-   version in `apps/app/package.json` and `Cargo.toml`, updates `Cargo.lock`, commits
-   `chore(release): v0.2.0` and tags `v0.2.0`.
-   For the very first release, give the version the repository is at already, such as
-   `pnpm release 0.1.0`: it is tagged as it is.
-2. Push both: `git push origin main v0.2.0`.
-3. The [Release workflow](.github/workflows/release.yml) runs every check, builds the installers
-   for macOS, Windows and Linux, and drafts a GitHub release with notes generated from the
-   merged pull requests.
-4. Read the draft, edit the notes, and publish it. Only a published release is offered to
-   installed apps as an update.
+**Pre-releases.** Every push to `main` that changes the app runs the
+[Pre-release workflow](.github/workflows/prerelease.yml): every check, then the installers for
+macOS, Windows and Linux, published as a GitHub pre-release. Its version is the next patch with
+the run number, such as `0.2.1-57`. Pre-releases are for trying what the next release brings:
+they are never marked latest, installed apps are never offered one, and the website keeps
+offering the latest release. A pre-release updates itself to the next full release. Only the
+newest three are kept.
+
+**Releases.** A maintainer starts one from **Actions → Release → Run workflow** on `main`,
+choosing which part of the version to raise (`patch`, `minor` or `major`) or giving an exact
+version. The very first release gives the version `main` is at already, `0.1.0`. The
+[Release workflow](.github/workflows/release.yml) then:
+
+1. runs every check;
+2. sets the version in `apps/app/package.json`, `Cargo.toml` and `Cargo.lock`
+   (`node scripts/version.ts set`), commits `chore(release): vX.Y.Z` and tags `vX.Y.Z`;
+3. builds the installers from the tag and drafts the release, with notes generated from the pull
+   requests merged since the last release;
+4. once every build passed, brings `main` up to the new version and publishes the release as
+   the latest;
+5. offers it to installed apps ([publish.yml](.github/workflows/publish.yml) writes
+   `latest.json`) and rebuilds the website, which offers its downloads.
+
+If a build fails or the run is cancelled, the draft and the tag are taken away again and `main`
+keeps its version, so running it again makes the same release. Edit the notes on GitHub after
+publishing if they need it: installed apps get the edited notes.
+
+The Release workflow pushes the version commit to `main` itself, so the `main` ruleset lets
+GitHub Actions bypass it (**Settings → Rules → Rulesets → main → Bypass list**).
+
+`node scripts/version.ts` reads, picks and sets versions for both workflows; run it without
+arguments to see how.
 
 ### The update signing key
 
@@ -173,7 +194,7 @@ pnpm --filter @doomscroll/app tauri signer generate -w ~/.tauri/doomscroll.key
 - Add the private key and its password as the repository secrets `TAURI_SIGNING_PRIVATE_KEY`
   and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 
-Without a public key, releases are built without update files and the apps never look for
+Without a public key, releases and pre-releases are built without update files and the apps never look for
 updates. **Keep a backup of the private key:** without it, no installed copy can be updated
 again, and every user has to download the next version by hand.
 
