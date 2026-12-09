@@ -1,0 +1,300 @@
+{
+  "data": {
+    "xdt_api__v1__feed__user_timeline_graphql_connection": {
+      "edges": [
+        {
+          "node": {
+            "__typename": "XDTMediaDict",
+            "pk": "3600000000000000001",
+            "id": "3600000000000000001_123",
+            "code": "Cpost001",
+            "media_type": 2,
+            "product_type": "clips",
+            "taken_at": 1796000000,
+            "original_width": 720,
+            "original_height": 1280,
+            "user": {
+              "__typename": "XDTUserDict",
+              "pk": "123",
+              "id": "123",
+              "username": "sample_reeler",
+              "full_name": "Sample Reeler",
+              "is_verified": true,
+              "is_private": false,
+              "profile_pic_url": "https://scontent.cdninstagram.com/v/sample_reeler-avatar.jpg"
+            },
+            "caption": {
+              "has_translation": null,
+              "created_at": 1796000000,
+              "pk": "1",
+              "text": "Behind the scenes #studio"
+            },
+            "like_count": 4321,
+            "comment_count": 12,
+            "view_count": null,
+            "video_versions": [
+              {
+                "width": 720,
+                "height": 1280,
+                "url": "https://scontent.cdninstagram.com/o1/v/Cpost001-720.mp4",
+                "type": 101
+              },
+              {
+                "width": 480,
+                "height": 854,
+                "url": "https://scontent.cdninstagram.com/o1/v/Cpost001-480.mp4",
+                "type": 102
+              }
+            ],
+            "video_dash_manifest": null,
+            "has_audio": true,
+            "image_versions2": {
+              "candidates": [
+                {
+                  "width": 1080,
+                  "height": 1920,
+                  "url": "https://scontent.cdninstagram.com/v/Cpost001-1080.jpg"
+                },
+                {
+                  "width": 320,
+                  "height": 569,
+                  "url": "https://scontent.cdninstagram.com/v/Cpost001-320.jpg"
+                }
+              ]
+            },
+            "carousel_media": null,
+            "carousel_media_count": null,
+            "clips_metadata": {
+              "music_info": null,
+              "original_sound_info": {
+                "original_audio_title": "Original audio",
+                "ig_artist": {
+                  "username": "sample_reeler"
+                }
+              }
+            }
+          },
+          "cursor": null
+        },
+        {
+          "node": {
+            "__typename": "XDTMediaDict",
+            "pk": "3600000000000000002",
+            "id": "3600000000000000002_123",
+            "code": "Cpost002",
+            "media_type": 1,
+            "product_type": "feed",
+            "taken_at": 1795900000,
+            "original_width": 1080,
+            "original_height": 1350,
+            "user": {
+              "__typename": "XDTUserDict",
+              "pk": "123",
+              "id": "123",
+              "username": "sample_reeler",
+              "full_name": "Sample Reeler",
+              "is_verified": true,
+              "is_private": false,
+              "profile_pic_url": "https://scontent.cdninstagram.com/v/sample_reeler-avatar.jpg"
+            },
+            "caption": {
+              "text": "A photo"
+            },
+            "like_count": 99,
+            "comment_count": 3,
+            "video_versions": null,
+            "image_versions2": {
+              "candidates": [
+                {
+                  "width": 1080,
+                  "height": 1920,
+                  "url": "https://scontent.cdninstagram.com/v/Cpost002-1080.jpg"
+                },
+                {
+                  "width": 320,
+                  "height": 569,
+                  "url": "https://scontent.cdninstagram.com/v/Cpost002-320.jpg"
+                }
+              ]
+            },
+            "carousel_media": null
+          },
+          "cursor": null
+        },
+        {
+          "node": {
+            "__typename": "XDTMediaDict",
+            "pk": "3600000000000000003",
+            "id": "3600000000000000003_123",
+            "code": "Cpost003",
+            "media_type": 8,
+            "product_type": "carousel_container",
+            "taken_at": 1795800000,
+            "user": {
+              "__typename": "XDTUserDict",
+              "pk": "123",
+              "id": "123",
+              "username": "sample_reeler",
+              "full_name": "Sample Reeler",
+              "is_verified": true,
+              "is_private": false,
+              "profile_pic_url": "https://scontent.cdninstagram.com/v/sample_reeler-avatar.jpg"
+            },
+            "caption": {
+              "text": "Some photos"
+            },
+            "like_count": 50,
+            "comment_count": 1,
+            "video_versions": null,
+            "image_versions2": {
+              "candidates": [
+                {
+                  "width": 1080,
+                  "height": 1920,
+                  "url": "https://scontent.cdninstagram.com/v/Cpost003-1080.jpg"
+                },
+                {
+                  "width": 320,
+                  "height": 569,
+                  "url": "https://scontent.cdninstagram.com/v/Cpost003-320.jpg"
+                }
+              ]
+            },
+            "carousel_media_count": 2,
+            "carousel_media": [
+              {
+                "pk": "36000000000000000031",
+                "id": "36000000000000000031_123",
+                "media_type": 1,
+                "image_versions2": {
+                  "candidates": [
+                    {
+                      "width": 1080,
+                      "height": 1920,
+                      "url": "https://scontent.cdninstagram.com/v/Cpost003-1-1080.jpg"
+                    },
+                    {
+                      "width": 320,
+                      "height": 569,
+                      "url": "https://scontent.cdninstagram.com/v/Cpost003-1-320.jpg"
+                    }
+                  ]
+                },
+                "video_versions": null
+              },
+              {
+                "pk": "36000000000000000032",
+                "id": "36000000000000000032_123",
+                "media_type": 1,
+                "image_versions2": {
+                  "candidates": [
+                    {
+                      "width": 1080,
+                      "height": 1920,
+                      "url": "https://scontent.cdninstagram.com/v/Cpost003-2-1080.jpg"
+                    },
+                    {
+                      "width": 320,
+                      "height": 569,
+                      "url": "https://scontent.cdninstagram.com/v/Cpost003-2-320.jpg"
+                    }
+                  ]
+                },
+                "video_versions": null
+              }
+            ]
+          },
+          "cursor": null
+        },
+        {
+          "node": {
+            "__typename": "XDTMediaDict",
+            "pk": "3600000000000000004",
+            "id": "3600000000000000004_123",
+            "code": "Cpost004",
+            "media_type": 2,
+            "product_type": "longform",
+            "taken_at": 1796000000,
+            "original_width": 720,
+            "original_height": 1280,
+            "user": {
+              "__typename": "XDTUserDict",
+              "pk": "123",
+              "id": "123",
+              "username": "sample_reeler",
+              "full_name": "Sample Reeler",
+              "is_verified": true,
+              "is_private": false,
+              "profile_pic_url": "https://scontent.cdninstagram.com/v/sample_reeler-avatar.jpg"
+            },
+            "caption": {
+              "has_translation": null,
+              "created_at": 1796000000,
+              "pk": "1",
+              "text": "The long one"
+            },
+            "like_count": 4321,
+            "comment_count": 12,
+            "view_count": null,
+            "video_versions": [
+              {
+                "width": 720,
+                "height": 1280,
+                "url": "https://scontent.cdninstagram.com/o1/v/Cpost004-720.mp4",
+                "type": 101
+              },
+              {
+                "width": 480,
+                "height": 854,
+                "url": "https://scontent.cdninstagram.com/o1/v/Cpost004-480.mp4",
+                "type": 102
+              }
+            ],
+            "video_dash_manifest": null,
+            "has_audio": true,
+            "image_versions2": {
+              "candidates": [
+                {
+                  "width": 1080,
+                  "height": 1920,
+                  "url": "https://scontent.cdninstagram.com/v/Cpost004-1080.jpg"
+                },
+                {
+                  "width": 320,
+                  "height": 569,
+                  "url": "https://scontent.cdninstagram.com/v/Cpost004-320.jpg"
+                }
+              ]
+            },
+            "carousel_media": null,
+            "carousel_media_count": null,
+            "clips_metadata": {
+              "music_info": null,
+              "original_sound_info": {
+                "original_audio_title": "Original audio",
+                "ig_artist": {
+                  "username": "sample_reeler"
+                }
+              }
+            }
+          },
+          "cursor": null
+        }
+      ],
+      "page_info": {
+        "end_cursor": "POSTS-CURSOR",
+        "has_next_page": true,
+        "has_previous_page": false,
+        "start_cursor": null
+      }
+    },
+    "xdt_viewer": {
+      "user": {
+        "id": "999"
+      }
+    }
+  },
+  "extensions": {
+    "is_final": true
+  }
+}

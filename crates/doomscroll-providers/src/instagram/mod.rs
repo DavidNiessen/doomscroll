@@ -5,18 +5,28 @@
 //! session so they carry the account's cookies and CSRF token exactly like
 //! Instagram's own web client.
 //!
-//! The Reels tab loads the way Instagram's web client loads it. Its page
-//! (`/reels/`) names the GraphQL query it starts with: the query's number,
-//! which changes every few weeks, and the variables it is asked with. The
-//! page also comes with the query's first answer. So the provider reads the
-//! first reels and the query from that page, and asks the same query, with
-//! the same variables and a cursor, for every page after it.
+//! Every feed loads the way Instagram's web client loads the page it comes
+//! from: through a GraphQL query that Instagram names by a number, which
+//! changes every few weeks, and asks with variables of its own. Neither is
+//! kept here; Instagram is asked for both each time a feed starts, and every
+//! page of the feed is asked with the same query, its variables and a cursor.
+//!
+//! - The Reels tab: its page (`/reels/`) names the query it starts with and
+//!   comes with the query's first answer, so the first reels and the query
+//!   are read from that page.
+//! - A creator and a hashtag: their pages (the profile, the hashtag's
+//!   search) name no query in their documents. The hidden page's own client
+//!   is asked instead (see `queries.js`): it says which queries the page
+//!   starts with, as it does when a link to the page is clicked. A creator's
+//!   videos come from the posts of their profile, a hashtag's from the
+//!   search Instagram shows for it; posts without a video are left out.
 //!
 //! [`PageBridge`]: doomscroll_core::transport::PageBridge
 
 mod parse;
 
 use async_trait::async_trait;
+use doomscroll_core::model::Media;
 use doomscroll_core::provider::{
     AuthRequirement, Cursor, LoginSpec, MediaPolicy, Page, Provider, ProviderDescriptor,
     SourceSupport,
@@ -30,11 +40,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use url::Url;
 
-use self::parse::{MediaPage, ReelsDocument, ReelsQuery};
-pub use self::parse::{media_page, parse_media, reels_document, reels_page};
+use self::parse::{MediaPage, PageQuery, ReelsDocument, Wanted};
+pub use self::parse::{parse_media, query_page, reels_document, route};
 
 const ORIGIN: &str = "https://www.instagram.com";
-const PAGE_SIZE: &str = "12";
 /// Where GraphQL queries go unless the page says where it sends its own
 /// (see `prepare.js`).
 const GRAPHQL_PATH: &str = "/graphql/query";
@@ -45,26 +54,50 @@ const REELS_PATH: &str = "/reels/";
 const DOCUMENT_ACCEPT: &str = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 /// The in-page request preparation script (see `prepare.js`).
 pub const PREPARE_SCRIPT: &str = include_str!("prepare.js");
+/// Asks the page's own client which queries a page starts with (see
+/// `queries.js`).
+pub const QUERIES_SCRIPT: &str = include_str!("queries.js");
+/// The query of a profile that lists its posts.
+const PROFILE_POSTS: Wanted = Wanted {
+    keys: &["contentQuery"],
+    words: &["ProfilePosts"],
+};
+/// The query of a search that lists what it found.
+const SEARCH_RESULTS: Wanted = Wanted {
+    keys: &["keywordSearchExplorePageQueryReference"],
+    words: &["KeywordSearch"],
+};
+/// How many pages in a row may hold no video before a page is handed on
+/// empty: a creator's posts and a search mix photos with videos.
+const PAGES_WITHOUT_VIDEO: usize = 3;
 
-/// Pagination state, serialized into the opaque [`Cursor`].
+/// Pagination state, serialized into the opaque [`Cursor`]: the query the
+/// feed's pages are asked with, so every page of one feed asks the same
+/// query, and where the next page starts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "list", rename_all = "camelCase")]
-enum State {
-    /// The Reels tab, before its page was read.
-    ReelsStart,
-    /// The Reels tab after its first reels. The page's query goes along, so
-    /// every page of one feed asks the same query.
-    Reels {
-        query: ReelsQuery,
-        after: String,
-    },
-    User {
-        user_id: String,
-        max_id: Option<String>,
-    },
-    Tag {
-        max_id: Option<String>,
-    },
+struct Position {
+    query: PageQuery,
+    after: String,
+}
+
+/// Where a feed's posts come from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Listing {
+    /// The Reels tab.
+    Reels,
+    /// One of Instagram's pages with posts on it.
+    Posts(PostsPage),
+}
+
+/// One of Instagram's pages whose videos make a feed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct PostsPage {
+    /// The page's address on instagram.com.
+    path: String,
+    /// What the page shows, for messages and errors.
+    what: &'static str,
+    /// Which of the page's queries lists its posts.
+    wanted: Wanted,
 }
 
 /// The Instagram Reels provider.
@@ -206,30 +239,103 @@ impl Instagram {
         Ok(document)
     }
 
-    /// The first reels: the ones the Reels page came with, or else the
-    /// answer to its query.
-    async fn first_reels(
+    /// The query that lists the posts of `page`, as the client in the hidden
+    /// page names it.
+    async fn posts_query(
         &self,
         session: &Session,
-    ) -> Result<(MediaPage, ReelsQuery), ProviderError> {
-        let document = self.reels_document(session).await?;
-        let page = match document.first {
-            Some(page) => page,
-            None => self.ask_reels(session, &document.query, None).await?,
+        page: &PostsPage,
+    ) -> Result<PageQuery, ProviderError> {
+        // The script is the source of one function; the page's address goes
+        // in as JSON, so nothing in it can end up as code.
+        let function = format!(
+            "async () => (\n{QUERIES_SCRIPT}\n)({})",
+            Value::from(page.path.as_str())
+        );
+        let route = parse::route(&session.bridge()?.evaluate(&function).await?)?;
+        let what = page.what;
+        if matches!(session.identity, SessionIdentity::Account(_)) && !route.signed_in {
+            // The hidden page is the one Instagram shows a visitor: the
+            // account's session is over.
+            return Err(ProviderError::SessionExpired);
+        }
+        if route.missing {
+            return Err(ProviderError::NotFound { what: what.into() });
+        }
+        let found = match &route.problem {
+            Some(problem) => Err(format!(
+                "Instagram's client did not say what a {what}'s page asks: {problem}"
+            )),
+            None => route.query(page.wanted).cloned().ok_or_else(|| {
+                format!(
+                    "Instagram's client names no query for a {what}'s posts (its page asks {})",
+                    route.names()
+                )
+            }),
         };
-        Ok((page, document.query))
+        match found {
+            Ok(query) => {
+                // Names only; the variables' values (whose page it is) stay
+                // out of the log.
+                let variables: Vec<&str> = query.variables.keys().map(String::as_str).collect();
+                tracing::info!(
+                    page = what,
+                    entry_point = route.entry_point.as_deref().unwrap_or("unknown"),
+                    doc_id = %query.doc_id,
+                    name = %query.name,
+                    ?variables,
+                    "read the queries of one of Instagram's pages"
+                );
+                Ok(query)
+            }
+            Err(error) => {
+                tracing::warn!(
+                    page = what,
+                    entry_point = route.entry_point.as_deref().unwrap_or("unknown"),
+                    %error,
+                    "could not read the queries of one of Instagram's pages"
+                );
+                Err(ProviderError::parse(error))
+            }
+        }
     }
 
-    /// The reels after `after`. A query that fails (Instagram retired it or
-    /// changed what it answers) is read from the Reels page once more and
-    /// asked again.
-    async fn more_reels(
+    /// The first posts of a feed and the query its pages are asked with.
+    async fn first(
         &self,
         session: &Session,
-        query: ReelsQuery,
+        listing: &Listing,
+    ) -> Result<(MediaPage, PageQuery), ProviderError> {
+        match listing {
+            Listing::Reels => {
+                // The reels the Reels page came with, or else the answer to
+                // its query.
+                let document = self.reels_document(session).await?;
+                let page = match document.first {
+                    Some(page) => page,
+                    None => self.ask(session, &document.query, None).await?,
+                };
+                Ok((page, document.query))
+            }
+            Listing::Posts(page) => {
+                let query = self.posts_query(session, page).await?;
+                let posts = self.ask(session, &query, None).await?;
+                Ok((posts, query))
+            }
+        }
+    }
+
+    /// The posts after `after`. A query that fails (Instagram retired it or
+    /// changed what it answers) is asked for once more, where the feed's
+    /// first page got it, and the page is asked again with the new one.
+    async fn more(
+        &self,
+        session: &Session,
+        listing: &Listing,
+        query: PageQuery,
         after: &str,
-    ) -> Result<(MediaPage, ReelsQuery), ProviderError> {
-        let error = match self.ask_reels(session, &query, Some(after)).await {
+    ) -> Result<(MediaPage, PageQuery), ProviderError> {
+        let error = match self.ask(session, &query, Some(after)).await {
             Err(ProviderError::Parse { message }) => message,
             result => return result.map(|page| (page, query)),
         };
@@ -237,21 +343,24 @@ impl Instagram {
             doc_id = %query.doc_id,
             name = %query.name,
             %error,
-            "Instagram's Reels query failed; reading its page again"
+            "Instagram's query failed; asking which query its page uses now"
         );
-        let fresh = self.reels_document(session).await?.query;
+        let fresh = match listing {
+            Listing::Reels => self.reels_document(session).await?.query,
+            Listing::Posts(page) => self.posts_query(session, page).await?,
+        };
         if fresh == query {
             return Err(ProviderError::parse(error));
         }
-        let page = self.ask_reels(session, &fresh, Some(after)).await?;
+        let page = self.ask(session, &fresh, Some(after)).await?;
         Ok((page, fresh))
     }
 
-    /// Asks the Reels query the way the page does, from `after` on.
-    async fn ask_reels(
+    /// Asks a query the way its page does, from `after` on.
+    async fn ask(
         &self,
         session: &Session,
-        query: &ReelsQuery,
+        query: &PageQuery,
         after: Option<&str>,
     ) -> Result<MediaPage, ProviderError> {
         let mut variables = query.variables.clone();
@@ -269,30 +378,41 @@ impl Instagram {
                 HttpRequest::post_form(Self::url(GRAPHQL_PATH), form),
             )
             .await?;
-        parse::reels_page(&response)
+        parse::query_page(&response)
     }
 
     fn url(path: &str) -> Url {
         Url::parse(&format!("{ORIGIN}{path}")).expect("static URL is valid")
     }
 
-    async fn initial_state(
-        &self,
-        session: &Session,
-        source: &FeedSource,
-    ) -> Result<State, ProviderError> {
+    /// The address of the page with these path segments, each encoded as an
+    /// address needs it.
+    fn path(segments: &[&str]) -> String {
+        let mut url = Url::parse(ORIGIN).expect("static URL is valid");
+        url.path_segments_mut()
+            .expect("an https URL has path segments")
+            .pop_if_empty()
+            .extend(segments)
+            // Instagram's addresses end with a slash.
+            .push("");
+        url.path().to_owned()
+    }
+
+    fn listing(source: &FeedSource) -> Result<Listing, ProviderError> {
         Ok(match source {
-            FeedSource::ForYou => State::ReelsStart,
-            FeedSource::Creator { handle } => {
-                let mut url = Self::url("/api/v1/users/web_profile_info/");
-                url.query_pairs_mut().append_pair("username", handle);
-                let profile = self.send(session, HttpRequest::get(url)).await?;
-                State::User {
-                    user_id: parse::user_id(&profile)?,
-                    max_id: None,
-                }
-            }
-            FeedSource::Hashtag { .. } => State::Tag { max_id: None },
+            FeedSource::ForYou => Listing::Reels,
+            FeedSource::Creator { handle } => Listing::Posts(PostsPage {
+                path: Self::path(&[handle.trim_start_matches('@')]),
+                what: "creator",
+                wanted: PROFILE_POSTS,
+            }),
+            // Instagram shows a hashtag as a search for it, and moves this
+            // address there.
+            FeedSource::Hashtag { tag } => Listing::Posts(PostsPage {
+                path: Self::path(&["explore", "tags", tag.trim_start_matches('#')]),
+                what: "hashtag",
+                wanted: SEARCH_RESULTS,
+            }),
             FeedSource::Following | FeedSource::Search { .. } => {
                 return Err(ProviderError::Unsupported {
                     source_kind: source.kind(),
@@ -314,74 +434,37 @@ impl Provider for Instagram {
         source: &FeedSource,
         cursor: Option<&Cursor>,
     ) -> Result<Page, ProviderError> {
-        let state = match cursor {
-            Some(cursor) => cursor.decode()?,
-            None => self.initial_state(session, source).await?,
-        };
-
-        let (page, next) = match &state {
-            State::ReelsStart | State::Reels { .. } => {
-                let (page, query) = match &state {
-                    State::Reels { query, after } => {
-                        self.more_reels(session, query.clone(), after).await?
-                    }
-                    _ => self.first_reels(session).await?,
-                };
-                let next = page.next.clone().map(|after| State::Reels { query, after });
-                (page, next)
-            }
-            State::User { user_id, max_id } => {
-                let mut form = vec![
-                    ("target_user_id".to_owned(), user_id.clone()),
-                    ("page_size".to_owned(), PAGE_SIZE.to_owned()),
-                    ("include_feed_video".to_owned(), "true".to_owned()),
-                ];
-                if let Some(max_id) = max_id {
-                    form.push(("max_id".into(), max_id.clone()));
+        let listing = Self::listing(source)?;
+        // The Reels tab holds reels only; a profile and a search hold
+        // photos too.
+        let videos_only = listing != Listing::Reels;
+        let mut position: Option<Position> = cursor.map(Cursor::decode).transpose()?;
+        let mut without_video = 0;
+        loop {
+            let (mut page, query) = match position.take() {
+                None => self.first(session, &listing).await?,
+                Some(Position { query, after }) => {
+                    self.more(session, &listing, query, &after).await?
                 }
-                let response = self
-                    .send(
-                        session,
-                        HttpRequest::post_form(Self::url("/api/v1/clips/user/"), form),
-                    )
-                    .await?;
-                let page = parse::media_page(&response)?;
-                let next = page.next.clone().map(|max_id| State::User {
-                    user_id: user_id.clone(),
-                    max_id: Some(max_id),
-                });
-                (page, next)
+            };
+            if videos_only {
+                page.items
+                    .retain(|item| matches!(item.media, Media::Video { .. }));
             }
-            State::Tag { max_id } => {
-                let FeedSource::Hashtag { tag } = source else {
-                    return Err(ProviderError::parse("hashtag cursor used for another feed"));
-                };
-                let mut form = vec![
-                    ("tab".to_owned(), "clips".to_owned()),
-                    ("page_size".to_owned(), PAGE_SIZE.to_owned()),
-                ];
-                if let Some(max_id) = max_id {
-                    form.push(("max_id".into(), max_id.clone()));
+            let next = page.next.map(|after| Position { query, after });
+            match next {
+                // A page of photos: go on to the next one, a few times.
+                Some(next) if page.items.is_empty() && without_video < PAGES_WITHOUT_VIDEO => {
+                    without_video += 1;
+                    position = Some(next);
                 }
-                let mut path = String::from("/api/v1/tags/");
-                path.push_str(
-                    &url::form_urlencoded::byte_serialize(tag.as_bytes()).collect::<String>(),
-                );
-                path.push_str("/sections/");
-                let response = self
-                    .send(session, HttpRequest::post_form(Self::url(&path), form))
-                    .await?;
-                let page = parse::media_page(&response)?;
-                let next = page.next.clone().map(|max_id| State::Tag {
-                    max_id: Some(max_id),
-                });
-                (page, next)
+                next => {
+                    return Ok(Page {
+                        items: page.items,
+                        next: next.map(|position| Cursor::encode(&position)),
+                    });
+                }
             }
-        };
-
-        Ok(Page {
-            items: page.items,
-            next: next.map(|state| Cursor::encode(&state)),
-        })
+        }
     }
 }
