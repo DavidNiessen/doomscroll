@@ -31,3 +31,36 @@ pub fn live_session() -> Session {
         locale: Locale::default(),
     }
 }
+
+/// Runs a page script in Node, in a stand-in for the provider's page.
+///
+/// `page` is JavaScript that sets the page up (on `window`, which is also
+/// the global object); `expression` is evaluated after it, may be a promise,
+/// and its result comes back as JSON. `None` where Node is not installed.
+pub fn run_in_page(page: &str, expression: &str) -> Option<serde_json::Value> {
+    let program = format!(
+        r"
+        globalThis.window = globalThis;
+        // Node has its own of these; the page's replace them.
+        for (const name of ['navigator', 'performance']) {{
+          Object.defineProperty(globalThis, name, {{ value: {{}}, writable: true, configurable: true }});
+        }}
+        {page}
+        Promise.resolve({expression}).then(
+          (result) => process.stdout.write(JSON.stringify(result ?? null)),
+          (error) => {{ console.error(error); process.exit(1); }},
+        );
+        "
+    );
+    let output = std::process::Command::new("node")
+        .arg("-e")
+        .arg(program)
+        .output()
+        .ok()?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Some(serde_json::from_slice(&output.stdout).expect("the script returns JSON"))
+}

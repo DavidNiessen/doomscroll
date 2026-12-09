@@ -208,21 +208,14 @@ impl TikTok {
         }
     }
 
-    /// Builds an API URL with the parameters every web request carries.
-    fn api_url(session: &Session, path: &str, query: &[(&str, &str)]) -> Url {
+    /// Builds an API URL: the web app's id and the request's own parameters.
+    /// Everything that describes the browser is added in the page, copied
+    /// from TikTok's own requests (see `prepare.js`).
+    fn api_url(path: &str, query: &[(&str, &str)]) -> Url {
         let mut url = Url::parse(&format!("{ORIGIN}{path}")).expect("static URL is valid");
         {
             let mut pairs = url.query_pairs_mut();
-            pairs
-                .append_pair("aid", "1988")
-                .append_pair("app_name", "tiktok_web")
-                .append_pair("channel", "tiktok_web")
-                .append_pair("device_platform", "web_pc")
-                .append_pair("os", "windows")
-                .append_pair("focus_state", "true")
-                .append_pair("is_fullscreen", "false")
-                .append_pair("is_page_visible", "true")
-                .append_pair("language", &session.locale.language);
+            pairs.append_pair("aid", "1988");
             for (key, value) in query {
                 pairs.append_pair(key, value);
             }
@@ -237,7 +230,7 @@ impl TikTok {
         query: &[(&str, &str)],
     ) -> Result<Value, ProviderError> {
         let request = BridgeRequest {
-            request: HttpRequest::get(Self::api_url(session, path, query))
+            request: HttpRequest::get(Self::api_url(path, query))
                 .header("accept", "application/json, text/plain, */*"),
             prepare: Some(PREPARE_SCRIPT.to_owned()),
             // TikTok's own client uses XMLHttpRequest, which its SDK signs.
@@ -334,15 +327,22 @@ impl TikTok {
         // Names and flags only: enough to tell an unsigned request apart
         // from a distrusted session in a user's log.
         // (Computed first: tracing's macros shadow `Value` with their own.)
-        let sdk = page.get("sdk").and_then(Value::as_bool);
-        let ms_token = page.get("msToken").and_then(Value::as_bool);
-        let last_request = page.get("lastRequest").and_then(Value::as_str);
-        let signatures = page.get("signatures").unwrap_or(&Value::Null);
+        let field = |key: &str| page.get(key).unwrap_or(&Value::Null).to_string();
+        let (sdk, ms_token, last_request) = (field("sdk"), field("msToken"), field("lastRequest"));
+        let (signatures, degraded) = (field("signatures"), field("degraded"));
+        let (parameters, template) = (field("parameters"), field("template"));
+        let (missing, extra, device_id) = (field("missing"), field("extra"), field("deviceId"));
         tracing::warn!(
-            ?sdk,
-            ?ms_token,
-            ?last_request,
+            %sdk,
+            %ms_token,
+            %last_request,
             %signatures,
+            %degraded,
+            %parameters,
+            %template,
+            %missing,
+            %extra,
+            %device_id,
             "TikTok refused a request"
         );
         ProviderError::Refused { message }

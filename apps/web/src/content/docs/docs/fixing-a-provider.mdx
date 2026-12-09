@@ -44,6 +44,23 @@ in one small module, so fixes are usually small too.
 
 </Steps>
 
+## Instagram's Reels query
+
+Instagram's web client loads the Reels tab through its GraphQL endpoint (`/graphql/query`) and
+names the query by a number, the `doc_id`, that changes every few weeks. Doomscroll does not keep
+that number: `instagram/discover.js` looks for it in Instagram's own code each time the app
+starts using Instagram, and again whenever the query fails. It tries, in order:
+
+1. the modules the page has loaded, by the names in its `KNOWN` list
+   (`PolarisClipsTabDesktopPaginationQuery` and similar);
+2. the text of the page's script bundles, for any `…Clips…Query_instagramRelayOperation` module;
+3. the bundles that `/reels/` loads.
+
+If the log says `Instagram's Reels query is not on its page`, find the query's new name in the
+network tab (the `fb_api_req_friendly_name` field of the Reels tab's `/graphql/query` request)
+and add it to `KNOWN`. If the query is found but its answer has no reels, the error names the
+keys the answer had: record the answer as a fixture and adjust `parse::reels_page`.
+
 If you cannot fix it yourself, a good report helps just as much: use the
 [provider form](https://github.com/DavidNiessen/doomscroll/issues/new?template=provider-broken.yml)
 and include the feed, the message, and when it started.
