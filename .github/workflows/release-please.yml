@@ -1,0 +1,75 @@
+# Keeps the release pull request up to date, and releases it once it is
+# merged.
+#
+# release-please reads the Conventional Commits on main and keeps one pull
+# request open that raises the version (release-please-config.json says in
+# which files) and adds the coming release to CHANGELOG.md. Merging it is how
+# a release is made: the next run here tags the merge, creates the release as
+# a draft with the changelog as its notes, and calls release.yml, which builds
+# the installers into it and publishes it.
+#
+# The version reaches main through that pull request, the way every change
+# does, so nothing here has to get around main's ruleset.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    # One at a time, none cancelled, so a merged release pull request is
+    # always released. A release that is building does not hold this up.
+    concurrency:
+      group: release-please
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+      version: ${{ steps.rp.outputs.version }}
+      pr: ${{ steps.rp.outputs.pr }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # A pull request that GITHUB_TOKEN opens or updates starts no workflow, so
+  # the release pull request would wait forever for the checks main's ruleset
+  # requires. Running CI on its branch by hand reports them on its head.
+  checks:
+    name: Check the release pull request
+    needs: release-please
+    if: needs.release-please.outputs.pr != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref="$BRANCH"
+          echo "::notice::CI started on $BRANCH."
+
+  release:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+      version: ${{ needs.release-please.outputs.version }}
+    secrets: inherit
