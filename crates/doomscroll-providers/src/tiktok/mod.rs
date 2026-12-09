@@ -2,8 +2,9 @@
 //!
 //! TikTok's web API only answers requests signed by its in-page security
 //! SDK, so all requests go through the hidden [`PageBridge`] session loaded
-//! on tiktok.com. Video files are fetched by the media proxy with the same
-//! session's cookies.
+//! on tiktok.com, with the page's own `fetch`: the SDK hooks it and adds the
+//! session token and the signatures itself. Video files are fetched by the
+//! media proxy with the same session's cookies.
 //!
 //! [`PageBridge`]: doomscroll_core::transport::PageBridge
 
@@ -233,8 +234,8 @@ impl TikTok {
             request: HttpRequest::get(Self::api_url(path, query))
                 .header("accept", "application/json, text/plain, */*"),
             prepare: Some(PREPARE_SCRIPT.to_owned()),
-            // TikTok's own client uses XMLHttpRequest, which its SDK signs.
-            transport: BridgeTransport::Xhr,
+            // Like TikTok's own client, so its SDK signs the request.
+            transport: BridgeTransport::Fetch,
         };
         let response = session.bridge()?.fetch(request).await?.error_for_status()?;
         if response.body.trim().is_empty() {
@@ -329,7 +330,7 @@ impl TikTok {
         // (Computed first: tracing's macros shadow `Value` with their own.)
         let field = |key: &str| page.get(key).unwrap_or(&Value::Null).to_string();
         let (sdk, ms_token, last_request) = (field("sdk"), field("msToken"), field("lastRequest"));
-        let (signatures, degraded) = (field("signatures"), field("degraded"));
+        let (signatures, repeated) = (field("signatures"), field("repeated"));
         let (parameters, template) = (field("parameters"), field("template"));
         let (missing, extra, device_id) = (field("missing"), field("extra"), field("deviceId"));
         tracing::warn!(
@@ -337,7 +338,7 @@ impl TikTok {
             %ms_token,
             %last_request,
             %signatures,
-            %degraded,
+            %repeated,
             %parameters,
             %template,
             %missing,

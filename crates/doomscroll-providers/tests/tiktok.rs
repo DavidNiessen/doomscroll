@@ -89,7 +89,7 @@ async fn parses_the_recommendation_feed() {
         bridge
             .transports()
             .iter()
-            .all(|transport| *transport == BridgeTransport::Xhr)
+            .all(|transport| *transport == BridgeTransport::Fetch)
     );
 }
 

@@ -67,7 +67,7 @@ fn copies_the_parameters_of_the_pages_own_request() {
     let own = "https://www.tiktok.com/api/recommend/item_list/?aid=1988&WebIdLastTime=17&\
                clientABVersions=1%2C2&count=8&cursor=5&from_page=fyp&browser_name=Edge&\
                msToken=old&X-Bogus=theirs&X-Gnarly=theirs";
-    let Some(url) = prepare(&page(&[own]), OURS, "xhr") else {
+    let Some(url) = prepare(&page(&[own]), OURS, "fetch") else {
         return;
     };
 
@@ -78,9 +78,23 @@ fn copies_the_parameters_of_the_pages_own_request() {
     // But this request's own parameters, and no borrowed signatures.
     assert_eq!(param(&url, "count").as_deref(), Some("16"));
     assert_eq!(param(&url, "cursor"), None);
-    assert_eq!(param(&url, "msToken").as_deref(), Some("token="));
+    assert_eq!(param(&url, "msToken"), None);
     assert_eq!(param(&url, "X-Bogus"), None);
     assert_eq!(param(&url, "X-Gnarly"), None);
+}
+
+#[test]
+fn leaves_the_token_and_the_signatures_to_the_sdk() {
+    // TikTok's SDK adds them to every request; one that already has an
+    // msToken ends up with two, which TikTok answers without any videos.
+    let ours = format!("{OURS}&msToken=stale&X-Bogus=stale&_signature=stale");
+    let Some(url) = prepare(&page(&[]), &ours, "fetch") else {
+        return;
+    };
+    for key in ["msToken", "X-Bogus", "X-Gnarly", "_signature", "verifyFp"] {
+        assert_eq!(param(&url, key), None, "{key}");
+    }
+    assert_eq!(param(&url, "count").as_deref(), Some("16"));
 }
 
 #[test]
@@ -88,7 +102,7 @@ fn prefers_the_same_endpoint_then_any_item_list() {
     let detail = "https://www.tiktok.com/api/user/detail/?aid=1988&from=detail";
     let explore =
         "https://www.tiktok.com/api/explore/item_list/?aid=1988&from=explore&categoryType=1";
-    let Some(url) = prepare(&page(&[explore, detail]), OURS, "xhr") else {
+    let Some(url) = prepare(&page(&[explore, detail]), OURS, "fetch") else {
         return;
     };
     assert_eq!(param(&url, "from").as_deref(), Some("explore"));
@@ -96,7 +110,7 @@ fn prefers_the_same_endpoint_then_any_item_list() {
     assert_eq!(param(&url, "categoryType"), None);
 
     let same = "https://www.tiktok.com/api/recommend/item_list/?aid=1988&from=recommend";
-    let url = prepare(&page(&[same, explore, detail]), OURS, "xhr").unwrap();
+    let url = prepare(&page(&[same, explore, detail]), OURS, "fetch").unwrap();
     assert_eq!(param(&url, "from").as_deref(), Some("recommend"));
 }
 
@@ -104,7 +118,7 @@ fn prefers_the_same_endpoint_then_any_item_list() {
 fn never_copies_its_own_earlier_requests() {
     // Two requests in one page: the second must not borrow from the first.
     let setup = page(&[]);
-    let request = json!({ "url": OURS, "method": "GET", "headers": [], "transport": "xhr" });
+    let request = json!({ "url": OURS, "method": "GET", "headers": [], "transport": "fetch" });
     let Some(result) = run_in_page(
         &setup,
         &format!(
@@ -124,7 +138,7 @@ fn never_copies_its_own_earlier_requests() {
 
 #[test]
 fn describes_the_browser_when_the_page_made_no_request() {
-    let Some(url) = prepare(&page(&[]), OURS, "xhr") else {
+    let Some(url) = prepare(&page(&[]), OURS, "fetch") else {
         return;
     };
     for (key, value) in [
@@ -141,23 +155,12 @@ fn describes_the_browser_when_the_page_made_no_request() {
         ("device_id", "7300000000000000001"),
         ("region", "DE"),
         ("odinId", "42"),
+        ("priority_region", "DE"),
         ("user_is_login", "true"),
-        ("verifyFp", "verify_abc"),
-        ("msToken", "token="),
     ] {
         assert_eq!(param(&url, key).as_deref(), Some(value), "{key}");
     }
-    // The SDK's hook signs an XMLHttpRequest itself.
-    assert_eq!(param(&url, "X-Bogus"), None);
     assert_eq!(keys(&url).iter().filter(|key| *key == "count").count(), 1);
-}
-
-#[test]
-fn signs_requests_the_sdk_hook_does_not_see() {
-    let Some(url) = prepare(&page(&[]), OURS, "fetch") else {
-        return;
-    };
-    assert_eq!(param(&url, "X-Bogus").as_deref(), Some("signed"));
 }
 
 /// What `check.js` says about a page that made `requests`, after the bridge
@@ -178,17 +181,22 @@ fn tells_what_a_refused_request_lacked() {
     let own = "https://www.tiktok.com/api/recommend/item_list/?aid=1988&verifyFp=v&odinId=1&\
                count=8&X-Bogus=DFSzswVuAAAAAA0000000000000000&X-Gnarly=MA0000000000000000";
     let sent = "https://www.tiktok.com/api/recommend/item_list/?aid=1988&count=16&odinId=2";
-    let signed = format!("{sent}&extra=1&X-Bogus=1&X-Gnarly=MA0000000000000000");
+    let signed =
+        format!("{sent}&extra=1&msToken=a&X-Bogus=1&msToken=b&X-Gnarly=MA0000000000000000");
     let Some(report) = inspect(&[own, &signed], &[sent]) else {
         return;
     };
 
     assert_eq!(report["lastRequest"], "/api/recommend/item_list/");
-    assert_eq!(report["signatures"], json!(["X-Bogus", "X-Gnarly"]));
-    assert_eq!(report["degraded"], json!(["X-Bogus"]));
+    assert_eq!(
+        report["signatures"],
+        json!(["msToken", "X-Bogus", "X-Gnarly"])
+    );
+    // Sent twice: what TikTok refuses a request for.
+    assert_eq!(report["repeated"], json!(["msToken"]));
     assert_eq!(report["missing"], json!(["verifyFp"]));
     assert_eq!(report["extra"], json!(["extra"]));
-    assert_eq!(report["parameters"], 6);
+    assert_eq!(report["parameters"], 8);
     assert_eq!(report["deviceId"], true);
     assert_eq!(report["template"], "/api/recommend/item_list/");
 }
