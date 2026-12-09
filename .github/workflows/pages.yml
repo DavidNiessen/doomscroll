@@ -1,5 +1,6 @@
 # Publishes the website (landing page, docs and the demo) to GitHub Pages
-# from main.
+# from main. The release workflow calls it after a release, since the site
+# offers the latest release's downloads, read when it is built.
 name: Website
 
 on:
@@ -11,6 +12,7 @@ on:
       - packages/**
       - pnpm-lock.yaml
       - .github/workflows/pages.yml
+  workflow_call:
   workflow_dispatch:
 
 permissions:

@@ -1,138 +1,171 @@
-# Builds a release when a version tag is pushed (pnpm release makes one):
-# runs every check, builds the installers for macOS, Windows and Linux, and
-# drafts a GitHub release with notes generated from the merged pull
-# requests. Publishing the draft is left to a maintainer; publish.yml then
-# offers it to installed apps.
+# A full release, started by hand: Actions › Release › Run workflow, on main.
+# It runs every check, raises the version, tags it, builds the installers for
+# macOS, Windows and Linux from that tag, publishes the release as the latest,
+# brings main up to the new version, offers the release to installed apps
+# (publish.yml) and rebuilds the website, which offers its downloads.
+#
+# The new version reaches main only once every build has passed: until then
+# it lives on the release's tag alone. If a build fails or the run is
+# cancelled, the draft release and its tag are taken away again, so main
+# keeps its version and the next run makes the same one. Should bringing
+# main up fail (main changed the version lines meanwhile), fix main and use
+# "Re-run failed jobs": the tag and the builds are kept.
 name: Release
 
 on:
-  push:
-    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: minor
+      version:
+        description: Or an exact version, e.g. 1.0.0 (overrides the bump)
+        required: false
 
 permissions:
-  contents: read
+  contents: write
 
+# Never cancel a release that is half done.
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release
   cancel-in-progress: false
 
 jobs:
-  prepare:
-    name: Prepare the release
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    outputs:
-      release-id: ${{ steps.draft.outputs.id }}
-      updates: ${{ steps.updates.outputs.enabled }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - name: Check the tag against the versions
-        run: node scripts/release.ts --check "$GITHUB_REF_NAME"
-      - name: Check the update signing setup
-        id: updates
-        env:
-          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-        run: |
-          pubkey=$(node -p "require('./apps/app/src-tauri/tauri.conf.json').plugins.updater.pubkey.trim()")
-          if [ -n "$pubkey" ] && [ "$HAS_KEY" != "true" ]; then
-            echo "::error::tauri.conf.json has an updater public key, but the TAURI_SIGNING_PRIVATE_KEY secret is missing."
-            exit 1
-          fi
-          if [ -z "$pubkey" ] && [ "$HAS_KEY" = "true" ]; then
-            echo "::error::The TAURI_SIGNING_PRIVATE_KEY secret is set, but tauri.conf.json has no updater public key."
-            exit 1
-          fi
-          if [ -n "$pubkey" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::No updater key: this release will not update itself. See CONTRIBUTING.md."
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Draft the release
-        id: draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # A run that is repeated finds the draft of the first one.
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id" | head -n 1)
-          if [ -z "$id" ]; then
-            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
-              -f tag_name="$GITHUB_REF_NAME" \
-              -f name="Doomscroll ${GITHUB_REF_NAME#v}" \
-              -F draft=true \
-              -F generate_release_notes=true \
-              --jq .id)
-          fi
-          echo "id=$id" >> "$GITHUB_OUTPUT"
-
   checks:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
-  build:
-    name: Build (${{ matrix.name }})
-    needs: [prepare, checks]
-    permissions:
-      contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macOS
-            runner: macos-15
-            args: --target universal-apple-darwin
-            targets: aarch64-apple-darwin,x86_64-apple-darwin
-          - name: Windows
-            runner: windows-2025
-            args: ''
-            targets: ''
-          # The oldest supported Ubuntu, so the AppImage runs on older systems.
-          - name: Linux
-            runner: ubuntu-22.04
-            args: ''
-            targets: ''
-    runs-on: ${{ matrix.runner }}
+  prepare:
+    name: Version, tag and draft
+    needs: checks
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release-id: ${{ steps.draft.outputs.id }}
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - if: matrix.name == 'Linux'
-        name: Install the system packages Tauri needs
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
-            librsvg2-dev libxdo-dev libssl-dev patchelf
-      - name: Install Rust
-        shell: bash
-        run: |
-          rustup toolchain install
-          if [ -n "${{ matrix.targets }}" ]; then
-            rustup target add $(echo "${{ matrix.targets }}" | tr ',' ' ')
-          fi
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.name }}
-      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: tauri-apps/tauri-action@v1
+      - id: version
+        name: Pick the version
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          # Turns updates on in this build; see src-tauri/src/updates.rs.
-          DOOMSCROLL_UPDATES: '1'
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          REQUEST: ${{ inputs.version || inputs.bump }}
+        run: |
+          version=$(node scripts/version.ts release "$REQUEST")
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "::error::v$version exists already."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # The version commit goes onto the tag only; main gets it once every
+      # build passed (publish).
+      - name: Commit the version and tag it
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node scripts/version.ts set "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The first release can be of the version main is at already: then
+          # there is nothing to commit.
+          if git diff --quiet; then
+            echo "main is at $VERSION already."
+          else
+            git commit --all --quiet --message "chore(release): v$VERSION [skip ci]"
+          fi
+          git tag --annotate "v$VERSION" --message "Doomscroll $VERSION"
+          git push origin "v$VERSION"
+      - id: draft
+        name: Draft the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The notes cover everything since the last full release, not since
+          # the last pre-release.
+          # There is none before the first release.
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+          [[ "$previous" =~ ^v[0-9] ]] || previous=""
+          notes=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="v$VERSION" \
+            ${previous:+-f previous_tag_name="$previous"} \
+            --jq .body)
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="v$VERSION" \
+            -f name="Doomscroll $VERSION" \
+            -f body="$notes" \
+            -F draft=true \
+            --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: v${{ needs.prepare.outputs.version }}
+      version: ${{ needs.prepare.outputs.version }}
+      release-id: ${{ needs.prepare.outputs.release-id }}
+    secrets: inherit
+
+  publish:
+    name: Publish the release
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      ID: ${{ needs.prepare.outputs.release-id }}
+    steps:
+      - uses: actions/checkout@v7
         with:
-          projectPath: apps/app
-          releaseId: ${{ needs.prepare.outputs.release-id }}
-          # publish.yml writes latest.json once the release is published,
-          # with the final notes, from every build's signatures.
-          uploadUpdaterJson: false
-          args: >-
-            ${{ matrix.args }}
-            ${{ needs.prepare.outputs.updates == 'true' && '--config src-tauri/tauri.updates.conf.json' || '' }}
+          ref: main
+          fetch-depth: 0
+      # Every build passed: main takes the version. Straight onto the tag when
+      # main has not moved since; otherwise the version commit is merged in.
+      - name: Bring main up to the release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+          git merge --ff-only "v$VERSION^{commit}" ||
+            git merge --no-ff --no-edit -m "chore(release): v$VERSION into main [skip ci]" "v$VERSION^{commit}"
+          if ! git push origin HEAD:main; then
+            echo "::error::Could not push v$VERSION to main. The main ruleset has to let GitHub Actions bypass it (CONTRIBUTING.md, Releases). Then use Re-run failed jobs."
+            exit 1
+          fi
+      - name: Publish it as the latest release
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" \
+            -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
+
+  updater:
+    needs: [prepare, publish]
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: v${{ needs.prepare.outputs.version }}
+
+  website:
+    needs: publish
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  cleanup:
+    name: Take back a release whose build failed
+    needs: [prepare, build]
+    # Only once the tag and the draft were made, and whenever the builds did
+    # not all pass: failed, or cancelled.
+    if: always() && needs.prepare.result == 'success' && needs.build.result != 'success'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/${{ needs.prepare.outputs.release-id }}"
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/v${{ needs.prepare.outputs.version }}"
