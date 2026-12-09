@@ -25,7 +25,9 @@ describe('isOpenable', () => {
     expect(openable('https://github.com/DavidNiessen/doomscroll-evil')).toBe(false);
     expect(openable('https://github.com/someone/doomscroll')).toBe(false);
     expect(openable('https://github.com/DavidNiessen/doomscroll/../other')).toBe(false);
-    expect(openable('https://davidniessen.github.io/other/')).toBe(false);
+    expect(openable('https://niessen.dev/')).toBe(false);
+    expect(openable('https://evil.doomscroll.niessen.dev/')).toBe(false);
+    expect(openable('https://doomscroll.niessen.dev.evil.example/')).toBe(false);
     expect(openable('https://github.com:8443/DavidNiessen/doomscroll')).toBe(false);
   });
 });

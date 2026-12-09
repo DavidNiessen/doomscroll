@@ -1,6 +1,6 @@
 /** Where the project lives; shown in the app and opened in the browser. */
 export const REPOSITORY_URL = 'https://github.com/DavidNiessen/doomscroll';
-export const WEBSITE_URL = 'https://davidniessen.github.io/doomscroll/';
+export const WEBSITE_URL = 'https://doomscroll.niessen.dev/';
 export const DOCS_URL = `${WEBSITE_URL}docs/`;
 export const LICENSE_URL = `${REPOSITORY_URL}/blob/main/LICENSE`;
 /** A new issue for a provider that stopped working. */
