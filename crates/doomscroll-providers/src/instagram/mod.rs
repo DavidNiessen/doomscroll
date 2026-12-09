@@ -105,6 +105,13 @@ impl Instagram {
                 "Instagram did not accept a request"
             );
         }
+        if parse::is_missing_page(response.status, &response.body) {
+            // Not a rate limit, whatever the status says: Instagram's web
+            // client no longer uses this endpoint.
+            return Err(ProviderError::parse(format!(
+                "Instagram no longer answers {endpoint}"
+            )));
+        }
         if matches!(response.status, 400 | 401 | 403) && response.body.contains("login_required") {
             return Err(ProviderError::SessionExpired);
         }

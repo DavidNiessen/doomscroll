@@ -72,7 +72,18 @@ pub fn failure(status: u16, body: &str) -> Option<String> {
     })
 }
 
-/// The text of an HTML page's `<title>`, shortened.
+/// Whether Instagram answered with its "Page Not Found" page: the endpoint
+/// is gone, whatever status came with it (it has been a 429).
+pub fn is_missing_page(status: u16, body: &str) -> bool {
+    let body = body.trim_start();
+    body.starts_with('<')
+        && (status == 404
+            || html_title(body)
+                .is_some_and(|title| title.to_ascii_lowercase().contains("page not found")))
+}
+
+/// The text of an HTML page's `<title>`, shortened, with the few entities
+/// Instagram uses in titles decoded.
 fn html_title(html: &str) -> Option<String> {
     let lower = html.to_ascii_lowercase();
     let open = lower.find("<title")?;
@@ -81,7 +92,11 @@ fn html_title(html: &str) -> Option<String> {
     let title = html[start..end]
         .split_whitespace()
         .collect::<Vec<_>>()
-        .join(" ");
+        .join(" ")
+        .replace("&bull;", "•")
+        .replace("&#039;", "'")
+        .replace("&quot;", "\"")
+        .replace("&amp;", "&");
     (!title.is_empty()).then(|| title.chars().take(80).collect())
 }
 
@@ -375,6 +390,34 @@ mod tests {
             Some("an HTML page titled \"Page couldn't load • Instagram\"")
         );
         assert_eq!(failure(500, "").as_deref(), Some("an empty reply"));
+        assert_eq!(
+            failure(
+                429,
+                "<html><title>Page Not Found &bull; Instagram</title></html>"
+            )
+            .as_deref(),
+            Some("an HTML page titled \"Page Not Found • Instagram\"")
+        );
+    }
+
+    #[test]
+    fn tells_a_gone_endpoint_from_other_pages() {
+        // What /api/v1/clips/discover/ answers now.
+        let missing = "<!DOCTYPE html><html><head><title>Page Not Found &bull; Instagram</title>";
+        assert!(is_missing_page(429, missing));
+        assert!(is_missing_page(
+            404,
+            "<!DOCTYPE html><html><title>Instagram</title>"
+        ));
+        assert!(!is_missing_page(
+            200,
+            "<!DOCTYPE html><title>Login &bull; Instagram</title>"
+        ));
+        assert!(!is_missing_page(404, r#"{"message":"Page not found"}"#));
+        assert!(!is_missing_page(
+            429,
+            "<html><title>Page couldn't load</title>"
+        ));
     }
 
     #[test]

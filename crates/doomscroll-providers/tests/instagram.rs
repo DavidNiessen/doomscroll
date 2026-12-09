@@ -129,3 +129,33 @@ async fn login_required_status_means_the_session_expired() {
         .unwrap_err();
     assert_eq!(error, ProviderError::SessionExpired);
 }
+
+#[tokio::test]
+async fn says_instagram_changed_when_an_endpoint_is_gone() {
+    // Instagram answers a request its web client no longer makes with its
+    // "Page Not Found" page, and a 429 that is no rate limit.
+    let bridge = Arc::new(StaticBridge::new(StaticHttp::default().respond_with(
+        "/api/v1/tags/",
+        Ok(HttpResponse {
+            status: 429,
+            headers: vec![],
+            body:
+                "<!DOCTYPE html><html><head><title>Page Not Found &bull; Instagram</title>".into(),
+        }),
+    )));
+    let session = bridge_session(bridge);
+    let error = Instagram::new()
+        .fetch_page(
+            &session,
+            &FeedSource::Hashtag {
+                tag: "travel".into(),
+            },
+            None,
+        )
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&error, ProviderError::Parse { message } if message.contains("/api/v1/tags/")),
+        "{error:?}"
+    );
+}
