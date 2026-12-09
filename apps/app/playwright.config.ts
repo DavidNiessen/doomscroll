@@ -38,7 +38,8 @@ export default defineConfig({
       `pnpm exec vite build --config vite.embed.config.ts --mode e2e --outDir ${outDir}`,
       `pnpm exec vite preview --outDir ${outDir} --port ${port} --strictPort`,
     ].join(' && '),
-    url: `http://localhost:${port}`,
+    // The address the server listens on (see vite.config.ts).
+    url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !process.env.CI,
   },
 });
