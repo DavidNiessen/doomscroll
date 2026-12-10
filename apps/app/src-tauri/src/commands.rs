@@ -444,11 +444,14 @@ pub async fn settings_get(backend: BackendState<'_>) -> CommandResult<AppSetting
 }
 
 #[tauri::command]
-pub async fn settings_save(
+pub async fn settings_save<R: Runtime>(
+    app: AppHandle<R>,
     backend: BackendState<'_>,
     settings: AppSettings,
 ) -> CommandResult<AppSettings> {
-    backend.save_settings(settings).await
+    let saved = backend.save_settings(settings).await?;
+    crate::window::set_title_bar(&app, saved.title_bar);
+    Ok(saved)
 }
 
 #[tauri::command]

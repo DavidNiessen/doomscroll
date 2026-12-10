@@ -991,12 +991,14 @@ dependencies = [
  "doomscroll-media",
  "doomscroll-net",
  "doomscroll-providers",
+ "gtk",
  "http",
  "http-body-util",
  "hyper",
  "hyper-util",
  "log",
  "lru",
+ "objc2-foundation",
  "serde",
  "serde_json",
  "sys-locale",
@@ -1015,6 +1017,7 @@ dependencies = [
  "tracing",
  "ts-rs",
  "url",
+ "windows-sys 0.61.2",
  "wiremock",
 ]
 

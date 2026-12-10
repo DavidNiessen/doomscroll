@@ -53,6 +53,18 @@ tauri-plugin-window-state = "2"
 # Formats the publish date of an update for the UI.
 time = { version = "0.3", features = ["formatting"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Reads the desktop's title bar layout; the version Tauri uses.
+gtk = "0.19"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Reads the system's title bar double-click action.
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSUserDefaults"] }
+
+[target.'cfg(windows)'.dependencies]
+# Opens the window menu of the app's own title bar.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
 [dev-dependencies]
 doomscroll-core = { path = "../../../crates/doomscroll-core", features = ["testing"] }
 tempfile = "3"
