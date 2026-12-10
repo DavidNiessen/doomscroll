@@ -9,7 +9,11 @@ import { BATCH_SIZE, feedSignature, useFeeds, wantsMore } from './store';
 
 async function makeFeed(tag = 'calm'): Promise<Feed> {
   const board = await api.boards.create('Test', null, [
-    { provider: 'tiktok', source: { kind: 'hashtag', tag }, options: { incognito: false } },
+    {
+      provider: 'tiktok',
+      source: { kind: 'hashtag', tag },
+      options: { incognito: false, hideWatched: false },
+    },
   ]);
   const feed = board.feeds[0];
   if (!feed) throw new Error('no feed');
@@ -43,7 +47,7 @@ describe('shared provider sessions', () => {
       {
         provider: 'youtube',
         source: { kind: 'hashtag', tag: 'error' },
-        options: { incognito: false },
+        options: { incognito: false, hideWatched: false },
       },
     ]);
     const unrelated = elsewhere.feeds[0];
@@ -134,6 +138,19 @@ describe('feed streams', () => {
     const after = useFeeds.getState().streams[feed.id];
     expect(after?.items[after.index]).toBe(current);
     expect(after?.index).toBe(1);
+  });
+
+  it('removes items from one stream only when given its feed', async () => {
+    const [kept, pruned] = [await makeFeed('kept'), await makeFeed('pruned')];
+    useFeeds.getState().ensure(kept);
+    useFeeds.getState().ensure(pruned);
+    await settle();
+    const count = (feed: Feed) => useFeeds.getState().streams[feed.id]?.items.length ?? 0;
+    const before = count(kept);
+    expect(before).toBeGreaterThan(0);
+    useFeeds.getState().removeWhere(() => true, pruned.id);
+    expect(count(kept)).toBe(before);
+    expect(count(pruned)).toBe(0);
   });
 
   it('moves to the next item when the current one is removed', async () => {

@@ -34,6 +34,7 @@ import type { UsageStats } from '@/lib/bindings/UsageStats';
 import type { WatchReport } from '@/lib/bindings/WatchReport';
 import { localDateKey } from '@/lib/dates';
 import { isOpenable } from '@/lib/links';
+import { isValidLength, outsideLength } from '@/lib/videoLength';
 
 import { hash, makeItem, PROVIDERS, random } from './data';
 
@@ -53,7 +54,6 @@ export function defaultSettings(): AppSettings {
       quality: 'auto',
     },
     feed: {
-      hideWatched: false,
       dedupeAcrossFeeds: true,
       hideSponsored: true,
     },
@@ -577,6 +577,9 @@ export class MockBackend {
     } else if (support.auth === 'required') {
       fail({ kind: 'provider', error: { code: 'authRequired' } });
     }
+    if (!isValidLength(feed.options)) {
+      fail({ kind: 'invalid', message: 'the shortest video cannot be longer than the longest' });
+    }
     const title = feed.title?.trim();
     const { title: _omit, ...rest } = feed;
     return { ...rest, source, ...(title ? { title } : {}) };
@@ -645,7 +648,8 @@ export class MockBackend {
         const owner = this.owners.get(item.key);
         if (
           this.isFiltered(item) ||
-          (settings.hideWatched && this.history.some((e) => e.item.key === item.key)) ||
+          outsideLength(item.durationMs, feed.options) ||
+          (feed.options.hideWatched && this.history.some((e) => e.item.key === item.key)) ||
           (settings.dedupeAcrossFeeds && owner !== undefined && owner !== feedId)
         ) {
           hidden += 1;
@@ -667,9 +671,6 @@ export class MockBackend {
   private isFiltered(item: FeedItem): boolean {
     const settings = this.settings.feed;
     if (settings.hideSponsored && item.sponsored) return true;
-    const seconds = (item.durationMs ?? 0) / 1000;
-    if (!isNone(settings.minDurationSecs) && seconds < settings.minDurationSecs) return true;
-    if (!isNone(settings.maxDurationSecs) && seconds > settings.maxDurationSecs) return true;
     const caption = item.caption.toLowerCase();
     return this.filters.some((rule) => {
       const value = rule.value.toLowerCase().replace(/^[#@]/, '');
@@ -739,7 +740,7 @@ interface Save {
 const DAY_MS = 86_400_000;
 
 export function newFeed(provider: ProviderId, source: NewFeed['source']): NewFeed {
-  return { provider, source, options: { incognito: false } };
+  return { provider, source, options: { incognito: false, hideWatched: false } };
 }
 
 function normalize(source: NewFeed['source']): NewFeed['source'] {

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, feeds, feedsOnScreen, open, test } from './fixtures';
+import { boardOf, expect, feeds, feedsOnScreen, open, test } from './fixtures';
 
 /** The providers of each feed on the board named `name`, in order. */
 async function providersOf(page: Page, name: string) {
@@ -108,6 +108,31 @@ test.describe('boards', () => {
       await feed.scrollIntoViewIfNeeded();
       await expect(feed.getByRole('button', { name: 'Save' }).first()).toBeAttached();
     }
+  });
+
+  test('limits the video length of one feed only', async ({ page }) => {
+    // Every mock video is six seconds long.
+    await boardOf(page, 'TikTok', ['calm', 'busy']);
+    const [limited, other] = [feeds(page).first(), feeds(page).nth(1)];
+    const menu = limited.locator('header').getByRole('button', { name: 'More' });
+    await expect(limited.getByRole('button', { name: 'Save' }).first()).toBeAttached();
+
+    await menu.click();
+    await page.getByRole('menuitem', { name: 'Edit feed' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit feed' });
+    await dialog.getByLabel('Shortest video').selectOption('10');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog).toBeHidden();
+
+    // The loaded videos leave the feed, and no new one fits.
+    await expect(limited.getByText(/hidden by your filters/)).toBeVisible();
+    await expect(limited.getByRole('button', { name: 'Save' })).toHaveCount(0);
+    await expect(other.getByRole('button', { name: 'Save' }).first()).toBeAttached();
+
+    await menu.click();
+    await page.getByRole('menuitem', { name: 'Edit feed' }).click();
+    await expect(dialog.getByLabel('Shortest video')).toHaveValue('10');
+    await expect(dialog.getByLabel('Longest video')).toHaveValue('any');
   });
 
   test('saves a video to the library', async ({ page }, info) => {

@@ -62,8 +62,11 @@ interface FeedsState {
   setIndex: (feedId: FeedId, index: number) => void;
   /** Marks an item saved or unsaved in every stream that shows it. */
   markSaved: (key: ItemKey, saved: boolean) => void;
-  /** Removes items matching `predicate` from every stream (e.g. a hidden creator). */
-  removeWhere: (predicate: (item: FeedItem) => boolean) => void;
+  /**
+   * Removes items matching `predicate` from every stream (e.g. a hidden
+   * creator), or only from `feedId`'s.
+   */
+  removeWhere: (predicate: (item: FeedItem) => boolean, feedId?: FeedId) => void;
   /** Forgets every stream, e.g. after all data was deleted. */
   resetAll: () => void;
 }
@@ -217,11 +220,11 @@ export const useFeeds = create<FeedsState>()((set, get) => {
       });
     },
 
-    removeWhere: (predicate) => {
+    removeWhere: (predicate, feedId) => {
       set((state) => {
         const streams = { ...state.streams };
         for (const [id, stream] of Object.entries(streams)) {
-          if (!stream) continue;
+          if (!stream || (feedId !== undefined && id !== feedId)) continue;
           const current = stream.items[stream.index];
           const items = stream.items.filter((item) => !predicate(item));
           if (items.length === stream.items.length) continue;

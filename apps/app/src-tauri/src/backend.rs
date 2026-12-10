@@ -14,8 +14,8 @@ use doomscroll_core::filter::{FilterRule, FilterRuleKind, FilterSet};
 use doomscroll_core::model::FeedItem;
 use doomscroll_core::provider::{AuthRequirement, Provider, ProviderDescriptor};
 use doomscroll_core::storage::{
-    Account, AccountStatus, AppSettings, Board, Collection, Database, Feed, HistoryEntry,
-    LibraryEntry, LibraryQuery, NewFeed, UsageStats, WatchEvent,
+    Account, AccountStatus, AppSettings, Board, Collection, Database, Feed, FeedOptions,
+    HistoryEntry, LibraryEntry, LibraryQuery, NewFeed, UsageStats, WatchEvent,
 };
 use doomscroll_core::{
     AccountId, BoardId, CollectionId, FeedId, ItemKey, ProviderError, ProviderId, StorageError,
@@ -255,6 +255,11 @@ impl Backend {
         } else if support.auth == AuthRequirement::Required {
             return Err(ProviderError::AuthRequired.into());
         }
+        if !feed.options.has_valid_durations() {
+            return Err(CommandError::invalid(
+                "the shortest video cannot be longer than the longest",
+            ));
+        }
         feed.title = feed
             .title
             .map(|title| title.trim().to_owned())
@@ -306,7 +311,7 @@ impl Backend {
         let (settings, rules) = self
             .db(|db| Ok((db.settings()?, db.list_filter_rules()?)))
             .await?;
-        let filters = filter_set(&settings, &rules);
+        let filters = filter_set(&settings, &feed.options, &rules);
 
         let live = match self.sessions.session(&provider, account.as_ref()).await {
             Ok(live) => live,
@@ -325,10 +330,7 @@ impl Backend {
         let seen = DbSeen(&self.db);
         let context = BatchContext {
             filters: &filters,
-            seen: settings
-                .feed
-                .hide_watched
-                .then_some(&seen as &dyn SeenIndex),
+            seen: feed.options.hide_watched.then_some(&seen as &dyn SeenIndex),
             shared: settings.feed.dedupe_across_feeds.then_some(&self.shared),
             want: want.clamp(1, MAX_BATCH),
             max_pages: MAX_PAGES,
@@ -795,17 +797,12 @@ pub fn cache_capacity(settings: &AppSettings) -> u64 {
     u64::from(settings.media.cache_size_mb.max(64)) * 1024 * 1024
 }
 
-fn filter_set(settings: &AppSettings, rules: &[FilterRule]) -> FilterSet {
+/// The rules one feed's items must pass: the filter rules and settings that
+/// apply to every feed, and the feed's own.
+fn filter_set(settings: &AppSettings, options: &FeedOptions, rules: &[FilterRule]) -> FilterSet {
     let mut filters = FilterSet::from_rules(rules);
     filters.hide_sponsored = settings.feed.hide_sponsored;
-    filters.min_duration_ms = settings
-        .feed
-        .min_duration_secs
-        .map(|secs| u64::from(secs) * 1000);
-    filters.max_duration_ms = settings
-        .feed
-        .max_duration_secs
-        .map(|secs| u64::from(secs) * 1000);
+    (filters.min_duration_ms, filters.max_duration_ms) = options.duration_bounds_ms();
     filters
 }
 

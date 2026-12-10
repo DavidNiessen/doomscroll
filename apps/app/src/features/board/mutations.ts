@@ -7,6 +7,7 @@ import type { BoardId } from '@/lib/bindings/BoardId';
 import type { FeedId } from '@/lib/bindings/FeedId';
 import type { NewFeed } from '@/lib/bindings/NewFeed';
 import { keys } from '@/lib/queries';
+import { outsideLength } from '@/lib/videoLength';
 
 import { feedSignature, useFeeds } from '../feed/store';
 
@@ -85,9 +86,15 @@ export function useUpdateFeed() {
         })),
       );
       // A different source or account is a different stream: start over.
+      // Otherwise keep the place, without the videos the feed's new length
+      // leaves out; the next ones follow all of its new options.
       const previous = useFeeds.getState().streams[feed.id];
       if (previous && previous.signature !== feedSignature(change)) {
         useFeeds.getState().reset(feed.id);
+      } else if (previous) {
+        useFeeds
+          .getState()
+          .removeWhere((item) => outsideLength(item.durationMs, feed.options), feed.id);
       }
     },
   });

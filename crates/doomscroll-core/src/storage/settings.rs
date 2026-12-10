@@ -97,31 +97,22 @@ pub enum VideoQuality {
     High,
 }
 
+/// Rules for every feed at once. What a single feed shows is set in its own
+/// [`FeedOptions`](super::FeedOptions).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(export)]
 pub struct FeedSettings {
-    /// Skip items already in the watch history.
-    pub hide_watched: bool,
     /// Never show the same item in two columns.
     pub dedupe_across_feeds: bool,
     pub hide_sponsored: bool,
-    #[ts(optional)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub min_duration_secs: Option<u32>,
-    #[ts(optional)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub max_duration_secs: Option<u32>,
 }
 
 impl Default for FeedSettings {
     fn default() -> Self {
         Self {
-            hide_watched: false,
             dedupe_across_feeds: true,
             hide_sponsored: true,
-            min_duration_secs: None,
-            max_duration_secs: None,
         }
     }
 }
