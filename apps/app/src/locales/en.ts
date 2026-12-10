@@ -518,6 +518,18 @@ export const en = {
     palette: 'Command palette',
     help: 'Show the shortcuts',
   },
+  keymap: {
+    actions: {
+      moveFeedLeft: 'Move the feed left',
+      moveFeedRight: 'Move the feed right',
+      volumeDown: 'Volume down',
+      volumeUp: 'Volume up',
+      seekBack: 'Back 5 seconds',
+      seekForward: 'Forward 5 seconds',
+      slower: 'Slower',
+      faster: 'Faster',
+    },
+  },
   osd: {
     volume: 'Volume {{value}} %',
     muted: 'Muted',

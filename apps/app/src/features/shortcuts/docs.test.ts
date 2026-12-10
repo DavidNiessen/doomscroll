@@ -1,6 +1,6 @@
 /**
- * The website lists every shortcut too. This keeps that page in step with
- * the table: each line of the help has a row with the same words, and the
+ * The website lists every default shortcut too. This keeps that page in
+ * step with the table: each line of the help has a row with the same words, and the
  * row names every key that the help shows.
  */
 import { describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import { en } from '@/locales/en';
 
 // The page as text, through Vite.
 import page from '../../../../web/src/content/docs/docs/keyboard-shortcuts.mdx?raw';
-import { bindingKeys, helpLines, type ShortcutGroup } from './shortcuts';
+import { bindingKeys, DEFAULT_SHORTCUTS, helpLines, type ShortcutGroup } from './shortcuts';
 
 const GROUPS: readonly ShortcutGroup[] = ['videos', 'feeds', 'playback', 'app'];
 
@@ -35,7 +35,7 @@ describe('the keyboard shortcuts page', () => {
   const table = rows(page);
 
   for (const group of GROUPS) {
-    for (const line of helpLines(group)) {
+    for (const line of helpLines(group, DEFAULT_SHORTCUTS)) {
       const key = line.label.slice('shortcuts.'.length) as Exclude<
         keyof typeof en.shortcuts,
         'title' | 'groups'

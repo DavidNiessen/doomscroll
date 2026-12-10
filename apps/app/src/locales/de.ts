@@ -525,6 +525,18 @@ export const de: Translation = {
     palette: 'Befehlspalette',
     help: 'Tastenkürzel zeigen',
   },
+  keymap: {
+    actions: {
+      moveFeedLeft: 'Feed nach links verschieben',
+      moveFeedRight: 'Feed nach rechts verschieben',
+      volumeDown: 'Leiser',
+      volumeUp: 'Lauter',
+      seekBack: '5 Sekunden zurück',
+      seekForward: '5 Sekunden vor',
+      slower: 'Langsamer',
+      faster: 'Schneller',
+    },
+  },
   osd: {
     volume: 'Lautstärke {{value}} %',
     muted: 'Stumm',

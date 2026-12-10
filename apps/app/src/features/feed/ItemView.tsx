@@ -25,7 +25,7 @@ import { ProgressBar } from '@/features/player/ProgressBar';
 import { INITIAL_PLAYBACK, type MediaHandle, type PlaybackState } from '@/features/player/types';
 import { useWatchReport } from '@/features/player/useWatchReport';
 import { VideoMedia } from '@/features/player/VideoMedia';
-import { shortcutHint } from '@/features/shortcuts/shortcuts';
+import { useShortcutHints } from '@/features/shortcuts/useKeymap';
 import type { BoardId } from '@/lib/bindings/BoardId';
 import type { FeedId } from '@/lib/bindings/FeedId';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
@@ -104,6 +104,7 @@ export function ItemView({
   onEnded,
   handleRef,
 }: ItemViewProps) {
+  const hint = useShortcutHints();
   const { t } = useTranslation();
   const muted = usePlayer((state) => state.muted);
   // The sound plays here: this is the focused feed, or the sound is locked to it.
@@ -453,7 +454,7 @@ export function ItemView({
         </IconButton>
         <IconButton
           label={muted || !hasSound ? t('item.unmute') : t('item.mute')}
-          shortcut={shortcutHint('mute')}
+          shortcut={hint('mute')}
           variant="overlay"
           onClick={() => {
             if (hasSound) setMuted(!muted);

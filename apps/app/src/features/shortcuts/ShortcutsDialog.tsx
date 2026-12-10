@@ -7,6 +7,7 @@ import { modKey } from '@/features/shell/keys';
 import { useUi } from '@/stores/ui';
 
 import { bindingKeys, helpLines, type ShortcutGroup } from './shortcuts';
+import { useKeymap } from './useKeymap';
 
 const GROUPS: readonly ShortcutGroup[] = ['videos', 'feeds', 'playback', 'app'];
 
@@ -14,6 +15,7 @@ export function ShortcutsDialog() {
   const { t } = useTranslation();
   const closeDialog = useUi((state) => state.closeDialog);
   const mod = modKey().trim();
+  const keymap = useKeymap();
   return (
     <Dialog
       open
@@ -30,7 +32,7 @@ export function ShortcutsDialog() {
               {t(`shortcuts.groups.${group}`)}
             </h3>
             <dl className="flex flex-col gap-1.5">
-              {helpLines(group).map((line) => (
+              {helpLines(group, keymap).map((line) => (
                 <div key={line.label} className="flex items-start justify-between gap-4">
                   <dt className="min-w-0 flex-1 text-sm">{t(line.label)}</dt>
                   <dd className="flex max-w-[60%] flex-wrap justify-end gap-x-1.5 gap-y-1">
