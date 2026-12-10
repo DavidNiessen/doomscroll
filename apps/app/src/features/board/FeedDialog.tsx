@@ -19,9 +19,11 @@ import type { FeedOptions } from '@/lib/bindings/FeedOptions';
 import type { NewFeed } from '@/lib/bindings/NewFeed';
 import type { ProviderId } from '@/lib/bindings/ProviderId';
 import type { SourceKind } from '@/lib/bindings/SourceKind';
+import { duration } from '@/lib/format';
 import { toIpcError } from '@/lib/ipc';
 import { providerName } from '@/lib/labels';
 import { boardsQuery, providersQuery, useAccounts } from '@/lib/queries';
+import { longestChoices, shortestChoices } from '@/lib/videoLength';
 import { toast } from '@/stores/toasts';
 import { useUi } from '@/stores/ui';
 
@@ -29,6 +31,8 @@ import { useAddFeed, useUpdateFeed } from './mutations';
 import { buildSource, sourceValue } from './source';
 
 const SPEEDS = ['0.75', '1', '1.25', '1.5', '2'] as const;
+/** The select value for "any length". */
+const ANY = 'any';
 
 interface FormState {
   provider: ProviderId;
@@ -37,6 +41,10 @@ interface FormState {
   accountId: AccountId | null;
   title: string;
   incognito: boolean;
+  hideWatched: boolean;
+  /** Shortest and longest video, in seconds. */
+  minDuration: number | undefined;
+  maxDuration: number | undefined;
   autoAdvance: 'default' | 'on' | 'off';
   speed: 'default' | (typeof SPEEDS)[number];
   wide: boolean;
@@ -51,6 +59,9 @@ function initialState(feed: Feed | undefined): FormState {
       accountId: null,
       title: '',
       incognito: false,
+      hideWatched: false,
+      minDuration: undefined,
+      maxDuration: undefined,
       autoAdvance: 'default',
       speed: 'default',
       wide: false,
@@ -65,11 +76,50 @@ function initialState(feed: Feed | undefined): FormState {
     accountId: feed.accountId ?? null,
     title: feed.title ?? '',
     incognito: feed.options.incognito,
+    hideWatched: feed.options.hideWatched,
+    minDuration: feed.options.minDurationSecs,
+    maxDuration: feed.options.maxDurationSecs,
     autoAdvance:
       feed.options.autoAdvance === undefined ? 'default' : feed.options.autoAdvance ? 'on' : 'off',
     speed: speed ?? 'default',
     wide: (feed.options.width ?? 1) > 1,
   };
+}
+
+/** A choice of video length, in seconds, or any length. */
+function LengthField({
+  id,
+  label,
+  value,
+  choices,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number | undefined;
+  choices: readonly number[];
+  onChange: (value: number | undefined) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Field label={label} htmlFor={id}>
+      <Select<string>
+        id={id}
+        value={value === undefined ? ANY : String(value)}
+        onChange={(next) => {
+          onChange(next === ANY ? undefined : Number(next));
+        }}
+        options={[
+          { value: ANY, label: t('feed.anyLength') },
+          ...choices.map((seconds) => ({
+            value: String(seconds),
+            label: duration(seconds * 1000),
+          })),
+        ]}
+        className="min-w-40"
+      />
+    </Field>
+  );
 }
 
 function FeedForm({
@@ -121,14 +171,9 @@ function FeedForm({
     if (!valid) return;
     const options: FeedOptions = {
       incognito: form.incognito,
-      // The feed's own rules stay as they are.
-      hideWatched: feed?.options.hideWatched ?? false,
-      ...(feed?.options.minDurationSecs === undefined
-        ? {}
-        : { minDurationSecs: feed.options.minDurationSecs }),
-      ...(feed?.options.maxDurationSecs === undefined
-        ? {}
-        : { maxDurationSecs: feed.options.maxDurationSecs }),
+      hideWatched: form.hideWatched,
+      ...(form.minDuration === undefined ? {} : { minDurationSecs: form.minDuration }),
+      ...(form.maxDuration === undefined ? {} : { maxDurationSecs: form.maxDuration }),
       ...(form.autoAdvance === 'default' ? {} : { autoAdvance: form.autoAdvance === 'on' }),
       ...(form.speed === 'default' ? {} : { playbackRate: Number(form.speed) }),
       ...(form.wide ? { width: 1.5 } : {}),
@@ -310,6 +355,37 @@ function FeedForm({
             }}
           />
         </Field>
+        <Field
+          label={t('feed.hideWatched')}
+          hint={t('feed.hideWatchedHint')}
+          htmlFor={`${id}-hide-watched`}
+        >
+          <Switch
+            id={`${id}-hide-watched`}
+            checked={form.hideWatched}
+            onCheckedChange={(value) => {
+              set('hideWatched', value);
+            }}
+          />
+        </Field>
+        <LengthField
+          id={`${id}-shortest`}
+          label={t('feed.minDuration')}
+          value={form.minDuration}
+          choices={shortestChoices(form.minDuration, form.maxDuration)}
+          onChange={(value) => {
+            set('minDuration', value);
+          }}
+        />
+        <LengthField
+          id={`${id}-longest`}
+          label={t('feed.maxDuration')}
+          value={form.maxDuration}
+          choices={longestChoices(form.maxDuration, form.minDuration)}
+          onChange={(value) => {
+            set('maxDuration', value);
+          }}
+        />
         <Field label={t('feed.autoAdvance')} hint={t('feed.autoAdvanceHint')}>
           <Segmented
             label={t('feed.autoAdvance')}

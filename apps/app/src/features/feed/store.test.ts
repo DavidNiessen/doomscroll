@@ -140,6 +140,19 @@ describe('feed streams', () => {
     expect(after?.index).toBe(1);
   });
 
+  it('removes items from one stream only when given its feed', async () => {
+    const [kept, pruned] = [await makeFeed('kept'), await makeFeed('pruned')];
+    useFeeds.getState().ensure(kept);
+    useFeeds.getState().ensure(pruned);
+    await settle();
+    const count = (feed: Feed) => useFeeds.getState().streams[feed.id]?.items.length ?? 0;
+    const before = count(kept);
+    expect(before).toBeGreaterThan(0);
+    useFeeds.getState().removeWhere(() => true, pruned.id);
+    expect(count(kept)).toBe(before);
+    expect(count(pruned)).toBe(0);
+  });
+
   it('moves to the next item when the current one is removed', async () => {
     const feed = await makeFeed();
     useFeeds.getState().ensure(feed);
