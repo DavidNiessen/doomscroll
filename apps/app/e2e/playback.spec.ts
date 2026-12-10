@@ -67,8 +67,8 @@ test.describe('sound and focus', () => {
     await expect.poll(async () => (await video(second))?.muted).toBe(false);
     await expect.poll(async () => (await video(first))?.muted).toBe(true);
 
-    // A keeps the sound on the focused feed instead.
-    await page.keyboard.press('a');
+    // X keeps the sound on the focused feed instead.
+    await page.keyboard.press('x');
     await expect(first).toHaveAttribute('data-sound', 'true');
     await expect(second).not.toHaveAttribute('data-sound');
     await expect(notice(first).filter({ hasText: 'The sound stays on this feed' })).toBeVisible();
@@ -106,7 +106,7 @@ test.describe('sound and focus', () => {
     const titles = () => feeds(page).locator('h2').allTextContents();
     const before = await titles();
     await page.keyboard.press('1');
-    await page.keyboard.press('Shift+L');
+    await page.keyboard.press('Shift+D');
     await expect.poll(titles).toEqual([before[1], before[0], ...before.slice(2)]);
   });
 

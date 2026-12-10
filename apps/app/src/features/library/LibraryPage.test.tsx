@@ -38,7 +38,7 @@ describe('LibraryPage', () => {
     const viewer = await screen.findByRole('dialog', { name: 'Library' });
     expect(within(viewer).getByText('3 of 14')).toBeInTheDocument();
 
-    await user.keyboard('j');
+    await user.keyboard('s');
     await user.keyboard('{Escape}');
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

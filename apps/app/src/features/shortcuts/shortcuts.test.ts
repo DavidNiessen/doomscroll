@@ -22,20 +22,31 @@ const key = (value: string, extra: Partial<KeyInput> = {}): KeyInput => ({
 });
 
 describe('actionFor', () => {
-  it('maps vim keys and arrows to the same actions', () => {
-    expect(actionFor(key('j'))).toEqual({ action: 'next' });
+  it('maps WASD and the arrows to the same actions', () => {
+    expect(actionFor(key('s'))).toEqual({ action: 'next' });
     expect(actionFor(key('ArrowDown'))).toEqual({ action: 'next' });
-    expect(actionFor(key('h'))).toEqual({ action: 'leftFeed' });
+    expect(actionFor(key('w'))).toEqual({ action: 'previous' });
+    expect(actionFor(key('ArrowUp'))).toEqual({ action: 'previous' });
+    expect(actionFor(key('a'))).toEqual({ action: 'leftFeed' });
+    expect(actionFor(key('ArrowLeft'))).toEqual({ action: 'leftFeed' });
+    expect(actionFor(key('d'))).toEqual({ action: 'rightFeed' });
+    expect(actionFor(key('ArrowRight'))).toEqual({ action: 'rightFeed' });
+  });
+
+  it('moves saving and the sound lock off WASD', () => {
+    expect(actionFor(key('b'))).toEqual({ action: 'save' });
+    expect(actionFor(key('x'))).toEqual({ action: 'lockSound' });
   });
 
   it('reads letters whatever Caps Lock says', () => {
-    expect(actionFor(key('J'))).toEqual({ action: 'next' });
+    expect(actionFor(key('S'))).toEqual({ action: 'next' });
   });
 
   it('tells letters with Shift apart', () => {
-    expect(actionFor(key('J', { shiftKey: true }))).toEqual({ action: 'nextAll' });
+    expect(actionFor(key('S', { shiftKey: true }))).toEqual({ action: 'nextAll' });
     expect(actionFor(key('ArrowDown', { shiftKey: true }))).toEqual({ action: 'nextAll' });
-    expect(actionFor(key('H', { shiftKey: true }))).toEqual({ action: 'moveFeedLeft' });
+    expect(actionFor(key('A', { shiftKey: true }))).toEqual({ action: 'moveFeedLeft' });
+    expect(actionFor(key('D', { shiftKey: true }))).toEqual({ action: 'moveFeedRight' });
     expect(actionFor(key('R', { shiftKey: true }))).toEqual({ action: 'repeat' });
     expect(actionFor(key('r'))).toEqual({ action: 'refresh' });
     expect(actionFor(key(' ', { shiftKey: true }))).toEqual({ action: 'pauseAll' });
@@ -63,7 +74,7 @@ describe('actionFor', () => {
   it('ignores other modified keys so system shortcuts keep working', () => {
     expect(actionFor(key('r', { metaKey: true }))).toBeNull();
     expect(actionFor(key('c', { ctrlKey: true }))).toBeNull();
-    expect(actionFor(key('j', { altKey: true }))).toBeNull();
+    expect(actionFor(key('s', { altKey: true }))).toBeNull();
     expect(actionFor(key('3', { ctrlKey: true, code: 'Digit3' }))).toBeNull();
   });
 
@@ -120,12 +131,12 @@ describe('the table', () => {
 
 describe('labels', () => {
   it('names the keys to press', () => {
-    expect(bindingKeys({ key: 'j', shift: true }, '⌘')).toEqual(['Shift', 'J']);
+    expect(bindingKeys({ key: 's', shift: true }, '⌘')).toEqual(['Shift', 'S']);
     expect(bindingKeys({ key: 'k', mod: true }, '⌘')).toEqual(['⌘', 'K']);
     expect(bindingKeys({ key: ' ' }, 'Ctrl')).toEqual(['Space']);
     expect(bindingKeys({ digits: true, shift: true }, 'Ctrl')).toEqual(['Shift', '1–9']);
     expect(shortcutHint('repeat')).toBe('Shift R');
-    expect(shortcutHint('next')).toBe('J');
+    expect(shortcutHint('next')).toBe('S');
   });
 
   it('puts shortcuts that share a label on one line of the help', () => {

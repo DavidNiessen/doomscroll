@@ -24,7 +24,7 @@ function rows(markdown: string): Map<string, string> {
   return found;
 }
 
-/** `<kbd>Shift</kbd> <kbd>J</kbd>`, as the page writes a key combination. */
+/** `<kbd>Shift</kbd> <kbd>S</kbd>`, as the page writes a key combination. */
 function written(keys: string[]): string {
   return keys
     .map((name) => `<kbd>${name.replace('<', '&lt;').replace('>', '&gt;')}</kbd>`)

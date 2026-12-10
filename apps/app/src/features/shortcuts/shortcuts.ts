@@ -91,28 +91,28 @@ export const SHORTCUTS: readonly Shortcut[] = [
   {
     action: 'next',
     group: 'videos',
-    bindings: [key('j'), key('ArrowDown')],
+    bindings: [key('s'), key('ArrowDown')],
     label: 'shortcuts.next',
   },
   {
     action: 'previous',
     group: 'videos',
-    bindings: [key('k'), key('ArrowUp')],
+    bindings: [key('w'), key('ArrowUp')],
     label: 'shortcuts.previous',
   },
   {
     action: 'nextAll',
     group: 'videos',
-    bindings: [shift('j'), shift('ArrowDown')],
+    bindings: [shift('s'), shift('ArrowDown')],
     label: 'shortcuts.nextAll',
   },
   {
     action: 'previousAll',
     group: 'videos',
-    bindings: [shift('k'), shift('ArrowUp')],
+    bindings: [shift('w'), shift('ArrowUp')],
     label: 'shortcuts.previousAll',
   },
-  { action: 'save', group: 'videos', bindings: [key('s')], label: 'shortcuts.save' },
+  { action: 'save', group: 'videos', bindings: [key('b')], label: 'shortcuts.save' },
   { action: 'open', group: 'videos', bindings: [key('o')], label: 'shortcuts.open' },
   { action: 'copyLink', group: 'videos', bindings: [key('c')], label: 'shortcuts.copyLink' },
 
@@ -132,29 +132,29 @@ export const SHORTCUTS: readonly Shortcut[] = [
   {
     action: 'leftFeed',
     group: 'feeds',
-    bindings: [key('h'), key('ArrowLeft')],
+    bindings: [key('a'), key('ArrowLeft')],
     label: 'shortcuts.leftFeed',
   },
   {
     action: 'rightFeed',
     group: 'feeds',
-    bindings: [key('l'), key('ArrowRight')],
+    bindings: [key('d'), key('ArrowRight')],
     label: 'shortcuts.rightFeed',
   },
-  { action: 'lockSound', group: 'feeds', bindings: [key('a')], label: 'shortcuts.lockSound' },
+  { action: 'lockSound', group: 'feeds', bindings: [key('x')], label: 'shortcuts.lockSound' },
   { action: 'spotlight', group: 'feeds', bindings: [key('p')], label: 'shortcuts.spotlight' },
   { action: 'expand', group: 'feeds', bindings: [key('f')], label: 'shortcuts.expand' },
   { action: 'collapse', group: 'feeds', bindings: [key('Escape')], label: 'shortcuts.collapse' },
   {
     action: 'moveFeedLeft',
     group: 'feeds',
-    bindings: [shift('h'), shift('ArrowLeft')],
+    bindings: [shift('a'), shift('ArrowLeft')],
     label: 'shortcuts.moveFeed',
   },
   {
     action: 'moveFeedRight',
     group: 'feeds',
-    bindings: [shift('l'), shift('ArrowRight')],
+    bindings: [shift('d'), shift('ArrowRight')],
     label: 'shortcuts.moveFeed',
   },
   { action: 'refresh', group: 'feeds', bindings: [key('r')], label: 'shortcuts.refresh' },
@@ -255,7 +255,7 @@ const KEY_LABELS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The keys to press for a binding, one label per key: `['Shift', 'J']`.
+ * The keys to press for a binding, one label per key: `['Shift', 'S']`.
  * `modKey` is the platform's label for `mod` (⌘ or Ctrl).
  */
 export function bindingKeys(binding: Binding, modKey: string): string[] {
