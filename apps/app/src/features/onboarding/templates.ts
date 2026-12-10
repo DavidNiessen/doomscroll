@@ -11,7 +11,7 @@ export interface Template {
   feeds: (answer: string) => NewFeed[];
 }
 
-const options = { incognito: false };
+const options = { incognito: false, hideWatched: false };
 
 export const TEMPLATES: readonly Template[] = [
   {

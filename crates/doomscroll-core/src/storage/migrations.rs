@@ -135,15 +135,152 @@ CREATE TABLE usage_sessions (
 CREATE INDEX usage_sessions_time ON usage_sessions(started_at);
 ";
 
+/// Hiding watched videos and the shortest and longest video moved from the
+/// app settings, where they applied to every feed, into each feed's options.
+/// Every feed keeps the rules it had, and the settings forget them.
+const V2_PER_FEED_RULES: &str = r"
+UPDATE feeds SET options = json_set(options, '$.hideWatched', json('true'))
+WHERE json_valid(options)
+  AND (SELECT json_extract(value, '$.feed.hideWatched') FROM settings
+       WHERE key = 'app' AND json_valid(value)) = 1;
+
+UPDATE feeds SET options = json_set(options, '$.minDurationSecs',
+    (SELECT json_extract(value, '$.feed.minDurationSecs') FROM settings
+     WHERE key = 'app' AND json_valid(value)))
+WHERE json_valid(options)
+  AND (SELECT json_extract(value, '$.feed.minDurationSecs') FROM settings
+       WHERE key = 'app' AND json_valid(value)) IS NOT NULL;
+
+UPDATE feeds SET options = json_set(options, '$.maxDurationSecs',
+    (SELECT json_extract(value, '$.feed.maxDurationSecs') FROM settings
+     WHERE key = 'app' AND json_valid(value)))
+WHERE json_valid(options)
+  AND (SELECT json_extract(value, '$.feed.maxDurationSecs') FROM settings
+       WHERE key = 'app' AND json_valid(value)) IS NOT NULL;
+
+UPDATE settings
+SET value = json_remove(value, '$.feed.hideWatched', '$.feed.minDurationSecs',
+    '$.feed.maxDurationSecs')
+WHERE key = 'app' AND json_valid(value);
+";
+
 /// All migrations, in order.
 pub fn migrations() -> Migrations<'static> {
-    Migrations::new(vec![M::up(V1_INITIAL)])
+    Migrations::new(vec![M::up(V1_INITIAL), M::up(V2_PER_FEED_RULES)])
 }
 
 #[cfg(test)]
 mod tests {
+    use rusqlite::Connection;
+    use serde_json::{Value, json};
+
+    use super::migrations;
+
     #[test]
     fn migrations_are_valid() {
-        assert!(super::migrations().validate().is_ok());
+        assert!(migrations().validate().is_ok());
+    }
+
+    /// A database at `version` with one board holding a feed per `options`.
+    fn database_at(version: usize, settings: Option<&Value>, options: &[&str]) -> Connection {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrations().to_version(&mut conn, version).unwrap();
+        conn.execute(
+            "INSERT INTO boards (id, name, position, created_at, updated_at)
+             VALUES ('b', 'Board', 0, 0, 0)",
+            [],
+        )
+        .unwrap();
+        for (index, options) in options.iter().enumerate() {
+            conn.execute(
+                "INSERT INTO feeds (id, board_id, provider, source, position, options, created_at)
+                 VALUES (?1, 'b', 'tiktok', '{\"kind\":\"forYou\"}', ?2, ?3, 0)",
+                (format!("f{index}"), i64::try_from(index).unwrap(), options),
+            )
+            .unwrap();
+        }
+        if let Some(settings) = settings {
+            conn.execute(
+                "INSERT INTO settings (key, value) VALUES ('app', ?1)",
+                [settings.to_string()],
+            )
+            .unwrap();
+        }
+        conn
+    }
+
+    fn feed_options(conn: &Connection) -> Vec<Value> {
+        conn.prepare("SELECT options FROM feeds ORDER BY position")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .map(|options| serde_json::from_str(&options.unwrap()).unwrap())
+            .collect()
+    }
+
+    fn app_settings(conn: &Connection) -> Value {
+        let raw: String = conn
+            .query_row("SELECT value FROM settings WHERE key = 'app'", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        serde_json::from_str(&raw).unwrap()
+    }
+
+    #[test]
+    fn v2_moves_the_feed_rules_from_the_settings_into_every_feed() {
+        let settings = json!({
+            "theme": "dark",
+            "feed": {
+                "hideWatched": true,
+                "dedupeAcrossFeeds": false,
+                "hideSponsored": true,
+                "minDurationSecs": 10,
+                "maxDurationSecs": 90
+            }
+        });
+        let mut conn = database_at(
+            1,
+            Some(&settings),
+            &[r#"{"incognito":true,"playbackRate":1.5}"#, "{}"],
+        );
+        migrations().to_latest(&mut conn).unwrap();
+
+        assert_eq!(
+            feed_options(&conn),
+            [
+                json!({
+                    "incognito": true,
+                    "playbackRate": 1.5,
+                    "hideWatched": true,
+                    "minDurationSecs": 10,
+                    "maxDurationSecs": 90
+                }),
+                json!({ "hideWatched": true, "minDurationSecs": 10, "maxDurationSecs": 90 }),
+            ]
+        );
+        assert_eq!(
+            app_settings(&conn),
+            json!({
+                "theme": "dark",
+                "feed": { "dedupeAcrossFeeds": false, "hideSponsored": true }
+            })
+        );
+    }
+
+    #[test]
+    fn v2_leaves_feeds_alone_when_the_settings_set_no_feed_rules() {
+        let settings = json!({ "feed": { "hideWatched": false, "maxDurationSecs": 60 } });
+        let mut conn = database_at(1, Some(&settings), &[r#"{"incognito":false}"#]);
+        migrations().to_latest(&mut conn).unwrap();
+        assert_eq!(
+            feed_options(&conn),
+            [json!({ "incognito": false, "maxDurationSecs": 60 })]
+        );
+        assert_eq!(app_settings(&conn), json!({ "feed": {} }));
+
+        let mut fresh = database_at(1, None, &["{}"]);
+        migrations().to_latest(&mut fresh).unwrap();
+        assert_eq!(feed_options(&fresh), [json!({})]);
     }
 }

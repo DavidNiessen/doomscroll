@@ -121,6 +121,14 @@ function FeedForm({
     if (!valid) return;
     const options: FeedOptions = {
       incognito: form.incognito,
+      // The feed's own rules stay as they are.
+      hideWatched: feed?.options.hideWatched ?? false,
+      ...(feed?.options.minDurationSecs === undefined
+        ? {}
+        : { minDurationSecs: feed.options.minDurationSecs }),
+      ...(feed?.options.maxDurationSecs === undefined
+        ? {}
+        : { maxDurationSecs: feed.options.maxDurationSecs }),
       ...(form.autoAdvance === 'default' ? {} : { autoAdvance: form.autoAdvance === 'on' }),
       ...(form.speed === 'default' ? {} : { playbackRate: Number(form.speed) }),
       ...(form.wide ? { width: 1.5 } : {}),

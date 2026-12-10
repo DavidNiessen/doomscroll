@@ -55,7 +55,8 @@ pub struct Feed {
     pub options: FeedOptions,
 }
 
-/// Per-feed overrides of the global playback settings.
+/// Settings of one feed: its own content rules, and overrides of the global
+/// playback settings.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(export)]
@@ -72,6 +73,37 @@ pub struct FeedOptions {
     pub playback_rate: Option<f32>,
     /// Never record this feed in the watch history.
     pub incognito: bool,
+    /// Skip items already in the watch history.
+    pub hide_watched: bool,
+    /// Hide videos shorter than this. `None` allows any length.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_duration_secs: Option<u32>,
+    /// Hide videos longer than this. `None` allows any length.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_duration_secs: Option<u32>,
+}
+
+impl FeedOptions {
+    /// Whether the length rules can let any video through: the longest
+    /// allowed is above zero and not shorter than the shortest.
+    pub fn has_valid_durations(&self) -> bool {
+        match (self.min_duration_secs, self.max_duration_secs) {
+            (_, Some(0)) => false,
+            (Some(min), Some(max)) => min <= max,
+            _ => true,
+        }
+    }
+
+    /// The shortest and longest video this feed shows, in milliseconds.
+    pub fn duration_bounds_ms(&self) -> (Option<u64>, Option<u64>) {
+        let ms = |secs: u32| u64::from(secs) * 1000;
+        (
+            self.min_duration_secs.map(ms),
+            self.max_duration_secs.map(ms),
+        )
+    }
 }
 
 /// Data for adding a feed to a board.
@@ -330,6 +362,20 @@ mod tests {
     }
 
     #[test]
+    fn duration_rules_must_let_videos_through() {
+        let options = |min, max| FeedOptions {
+            min_duration_secs: min,
+            max_duration_secs: max,
+            ..FeedOptions::default()
+        };
+        assert!(options(None, None).has_valid_durations());
+        assert!(options(Some(30), None).has_valid_durations());
+        assert!(options(Some(30), Some(30)).has_valid_durations());
+        assert!(!options(Some(60), Some(30)).has_valid_durations());
+        assert!(!options(None, Some(0)).has_valid_durations());
+    }
+
+    #[test]
     fn creates_boards_with_feeds_in_order() {
         let db = Database::open_in_memory().unwrap();
         let board = db
@@ -393,10 +439,13 @@ mod tests {
         let mut update = new_feed(ProviderId::TikTok, FeedSource::Following);
         update.title = Some("  ".into());
         update.options.incognito = true;
+        update.options.hide_watched = true;
+        update.options.min_duration_secs = Some(10);
         let updated = db.update_feed(a.id, &update).unwrap();
         assert_eq!(updated.source, FeedSource::Following);
         assert_eq!(updated.title, None);
-        assert!(updated.options.incognito);
+        assert_eq!(updated.options, update.options);
+        assert_eq!(updated.options.duration_bounds_ms(), (Some(10_000), None));
 
         db.remove_feed(a.id).unwrap();
         assert_eq!(db.get_board(board.id).unwrap().feeds.len(), 1);

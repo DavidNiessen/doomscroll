@@ -568,16 +568,21 @@ async fn records_history_unless_disabled_or_incognito() {
 }
 
 #[tokio::test]
-async fn hides_watched_items_when_asked() {
+async fn hides_watched_items_in_the_feeds_that_ask() {
     let harness = Harness::new().await;
-    let board = harness.board_with(vec![feed(FeedSource::ForYou)]).await;
-    let feed_id = board.feeds[0].id;
-    let first = harness.backend.next_batch(feed_id, 3, false).await.unwrap();
+    let mut settings = harness.backend.settings().await.unwrap();
+    settings.feed.dedupe_across_feeds = false;
+    harness.backend.save_settings(settings).await.unwrap();
+    let board = harness
+        .board_with(vec![feed(FeedSource::ForYou), feed(FeedSource::ForYou)])
+        .await;
+    let (hiding, showing) = (board.feeds[0].id, board.feeds[1].id);
+    let first = harness.backend.next_batch(hiding, 3, false).await.unwrap();
     harness
         .backend
         .record_watch(WatchReport {
             item_key: first.items[0].key.clone(),
-            feed_id: Some(feed_id),
+            feed_id: Some(hiding),
             board_id: None,
             watch_ms: 1000,
             completed: false,
@@ -585,13 +590,68 @@ async fn hides_watched_items_when_asked() {
         .await
         .unwrap();
 
-    let mut settings = harness.backend.settings().await.unwrap();
-    settings.feed.hide_watched = true;
-    settings.feed.dedupe_across_feeds = false;
-    harness.backend.save_settings(settings).await.unwrap();
-    let again = harness.backend.next_batch(feed_id, 3, true).await.unwrap();
+    let mut change = feed(FeedSource::ForYou);
+    change.options.hide_watched = true;
+    harness.backend.update_feed(hiding, change).await.unwrap();
+    let again = harness.backend.next_batch(hiding, 3, true).await.unwrap();
     assert_eq!(ids(&again), ["1", "2", "3", "4", "5"]);
     assert_eq!(again.hidden, 1);
+
+    let other = harness.backend.next_batch(showing, 3, false).await.unwrap();
+    assert_eq!(ids(&other), ["0", "1", "2"]);
+    assert_eq!(other.hidden, 0);
+}
+
+#[tokio::test]
+async fn applies_each_feeds_own_video_length() {
+    let harness = Harness::new().await;
+    let mut settings = harness.backend.settings().await.unwrap();
+    settings.feed.dedupe_across_feeds = false;
+    harness.backend.save_settings(settings).await.unwrap();
+    // Every fake video is 15 seconds long.
+    let mut long_only = feed(FeedSource::ForYou);
+    long_only.options.min_duration_secs = Some(20);
+    let mut short_only = feed(FeedSource::ForYou);
+    short_only.options.max_duration_secs = Some(15);
+    let board = harness.board_with(vec![long_only, short_only]).await;
+
+    let long = harness
+        .backend
+        .next_batch(board.feeds[0].id, 3, false)
+        .await
+        .unwrap();
+    assert!(long.items.is_empty());
+    assert!(long.hidden > 0);
+    let short = harness
+        .backend
+        .next_batch(board.feeds[1].id, 3, false)
+        .await
+        .unwrap();
+    assert_eq!(ids(&short), ["0", "1", "2"]);
+    assert_eq!(short.hidden, 0);
+}
+
+#[tokio::test]
+async fn rejects_video_lengths_that_hide_everything() {
+    let harness = Harness::new().await;
+    let mut impossible = feed(FeedSource::ForYou);
+    impossible.options.min_duration_secs = Some(60);
+    impossible.options.max_duration_secs = Some(30);
+    assert!(
+        harness
+            .backend
+            .create_board("Mix".into(), None, vec![impossible.clone()])
+            .await
+            .is_err()
+    );
+    let board = harness.board_with(vec![feed(FeedSource::ForYou)]).await;
+    assert!(
+        harness
+            .backend
+            .update_feed(board.feeds[0].id, impossible)
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]
@@ -690,11 +750,14 @@ async fn names_new_accounts_after_their_provider() {
 }
 
 #[test]
-fn builds_filters_from_settings() {
+fn builds_filters_from_the_settings_and_the_feed() {
     let mut settings = AppSettings::default();
-    settings.feed.min_duration_secs = Some(5);
     settings.feed.hide_sponsored = true;
-    let filters = filter_set(&settings, &[]);
+    let options = FeedOptions {
+        min_duration_secs: Some(5),
+        ..FeedOptions::default()
+    };
+    let filters = filter_set(&settings, &options, &[]);
     assert_eq!(filters.min_duration_ms, Some(5000));
     assert!(filters.hide_sponsored);
     assert_eq!(filters.max_duration_ms, None);

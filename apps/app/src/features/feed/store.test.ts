@@ -9,7 +9,11 @@ import { BATCH_SIZE, feedSignature, useFeeds, wantsMore } from './store';
 
 async function makeFeed(tag = 'calm'): Promise<Feed> {
   const board = await api.boards.create('Test', null, [
-    { provider: 'tiktok', source: { kind: 'hashtag', tag }, options: { incognito: false } },
+    {
+      provider: 'tiktok',
+      source: { kind: 'hashtag', tag },
+      options: { incognito: false, hideWatched: false },
+    },
   ]);
   const feed = board.feeds[0];
   if (!feed) throw new Error('no feed');
@@ -43,7 +47,7 @@ describe('shared provider sessions', () => {
       {
         provider: 'youtube',
         source: { kind: 'hashtag', tag: 'error' },
-        options: { incognito: false },
+        options: { incognito: false, hideWatched: false },
       },
     ]);
     const unrelated = elsewhere.feeds[0];
