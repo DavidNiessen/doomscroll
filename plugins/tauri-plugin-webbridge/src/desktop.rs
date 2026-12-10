@@ -412,6 +412,15 @@ impl<R: Runtime> WebBridge<R> {
         Ok(())
     }
 
+    /// Points `builder` at the storage `profile` stands for.
+    #[cfg_attr(
+        any(target_os = "macos", target_os = "windows"),
+        expect(
+            clippy::unused_self,
+            clippy::unnecessary_wraps,
+            reason = "only the profile directory used elsewhere needs the app and can fail"
+        )
+    )]
     fn apply_profile<'a>(
         &self,
         builder: WebviewWindowBuilder<'a, R, AppHandle<R>>,
