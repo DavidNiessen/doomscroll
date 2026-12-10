@@ -19,6 +19,8 @@ pub struct AppSettings {
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// Who draws the window's title bar on desktop systems.
+    pub title_bar: TitleBar,
     pub playback: PlaybackSettings,
     pub feed: FeedSettings,
     pub privacy: PrivacySettings,
@@ -38,6 +40,19 @@ pub enum Theme {
     Light,
     /// Pure black for OLED screens.
     Oled,
+}
+
+/// Who draws the title bar of the app's window on desktop systems.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum TitleBar {
+    /// The app's own, merged into its headers, with window controls drawn
+    /// the way the system draws them.
+    #[default]
+    Custom,
+    /// The one the system or window manager draws.
+    System,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -241,5 +256,14 @@ mod tests {
         assert!(settings.updates.check_automatically);
         assert!((settings.playback.volume - 0.8).abs() < f32::EPSILON);
         assert!(settings.feed.dedupe_across_feeds);
+        assert_eq!(settings.title_bar, TitleBar::Custom);
+    }
+
+    #[test]
+    fn title_bar_round_trips() {
+        let settings: AppSettings = serde_json::from_str(r#"{ "titleBar": "system" }"#).unwrap();
+        assert_eq!(settings.title_bar, TitleBar::System);
+        let json = serde_json::to_value(&settings).unwrap();
+        assert_eq!(json["titleBar"], "system");
     }
 }

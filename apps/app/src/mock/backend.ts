@@ -42,6 +42,7 @@ const PAGE_SIZE = 6;
 export function defaultSettings(): AppSettings {
   return {
     theme: 'system',
+    titleBar: 'custom',
     playback: {
       autoplay: true,
       autoAdvance: false,
