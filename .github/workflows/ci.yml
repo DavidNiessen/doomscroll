@@ -63,6 +63,29 @@ jobs:
             exit 1
           fi
 
+  # The job above runs on Linux; the app has code of its own for macOS and
+  # Windows (the title bar), which only builds there.
+  rust-desktop:
+    name: Rust (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            runner: macos-15
+          - name: Windows
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the version and components rust-toolchain.toml pins.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
+      - run: cargo clippy -p doomscroll --all-targets --locked -- -D warnings
+      - run: cargo test -p doomscroll --locked --lib 'window::'
+
   deny:
     name: Rust dependencies
     runs-on: ubuntu-24.04
