@@ -6,6 +6,7 @@ import {
   HardDrive,
   HeartPulse,
   Info,
+  Keyboard,
   type LucideIcon,
   Palette,
   Play,
@@ -28,6 +29,7 @@ import { FeedsSection } from './sections/FeedsSection';
 import { FiltersSection } from './sections/FiltersSection';
 import { PlaybackSection } from './sections/PlaybackSection';
 import { PrivacySection } from './sections/PrivacySection';
+import { ShortcutsSection } from './sections/ShortcutsSection';
 import { StorageSection } from './sections/StorageSection';
 import { WellbeingSection } from './sections/WellbeingSection';
 
@@ -36,6 +38,7 @@ const route = getRouteApi('/shell/settings');
 const SECTIONS: Record<SettingsSection, { icon: LucideIcon; component: ComponentType }> = {
   appearance: { icon: Palette, component: AppearanceSection },
   playback: { icon: Play, component: PlaybackSection },
+  shortcuts: { icon: Keyboard, component: ShortcutsSection },
   feeds: { icon: Rows3, component: FeedsSection },
   filters: { icon: Filter, component: FiltersSection },
   accounts: { icon: UserRound, component: AccountsSection },

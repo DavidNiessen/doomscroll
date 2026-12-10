@@ -15,7 +15,7 @@ import { usePlaybackOptions } from '@/features/player/playback';
 import type { MediaHandle } from '@/features/player/types';
 import { usePrefetch } from '@/features/player/usePrefetch';
 import { useSnapScroller } from '@/features/player/useSnapScroller';
-import { shortcutHint } from '@/features/shortcuts/shortcuts';
+import { useShortcutHints } from '@/features/shortcuts/useKeymap';
 import { useDarkChromeSurface } from '@/features/window/chrome';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
 import type { ItemKey } from '@/lib/bindings/ItemKey';
@@ -105,6 +105,7 @@ function ViewerBody({
   hasMore,
   onLoadMore,
 }: Omit<ViewerProps, 'startKey' | 'onClose'> & { startKey: ItemKey }) {
+  const hint = useShortcutHints();
   const { t } = useTranslation();
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const actions = useItemActions();
@@ -282,7 +283,7 @@ function ViewerBody({
         <div className="hidden flex-col gap-2 md:flex">
           <IconButton
             label={t('viewer.previous')}
-            shortcut={shortcutHint('previous')}
+            shortcut={hint('previous')}
             variant="overlay"
             disabled={index === 0}
             onClick={() => {
@@ -293,7 +294,7 @@ function ViewerBody({
           </IconButton>
           <IconButton
             label={t('viewer.next')}
-            shortcut={shortcutHint('next')}
+            shortcut={hint('next')}
             variant="overlay"
             disabled={atEnd}
             onClick={next}

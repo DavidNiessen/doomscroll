@@ -26,7 +26,7 @@ import {
   MenuTrigger,
 } from '@/components/ui/Menu';
 import { ProviderBadge } from '@/components/ui/ProviderBadge';
-import { shortcutHint } from '@/features/shortcuts/shortcuts';
+import { useShortcutHints } from '@/features/shortcuts/useKeymap';
 import type { Feed } from '@/lib/bindings/Feed';
 import { feedTitle } from '@/lib/labels';
 import { useAccounts } from '@/lib/queries';
@@ -74,6 +74,7 @@ export function FeedHeader({
   onMove,
   onRemove,
 }: FeedHeaderProps) {
+  const hint = useShortcutHints();
   const { t } = useTranslation();
   const { data: accounts } = useAccounts();
   const account = accounts?.find((candidate) => candidate.id === feed.accountId);
@@ -122,7 +123,7 @@ export function FeedHeader({
       </div>
       <IconButton
         label={t('feed.refresh')}
-        shortcut={shortcutHint('refresh')}
+        shortcut={hint('refresh')}
         size="sm"
         onClick={onRefresh}
         disabled={refreshing}
@@ -131,7 +132,7 @@ export function FeedHeader({
       </IconButton>
       <IconButton
         label={t('feed.lockSound')}
-        shortcut={shortcutHint('lockSound')}
+        shortcut={hint('lockSound')}
         size="sm"
         aria-pressed={soundLocked}
         active={soundLocked}
@@ -142,7 +143,7 @@ export function FeedHeader({
       </IconButton>
       <IconButton
         label={solo ? t('feed.leaveFocus') : t('feed.focus')}
-        shortcut={shortcutHint('expand')}
+        shortcut={hint('expand')}
         size="sm"
         className="hidden md:@min-[20rem]:inline-flex"
         onClick={onToggleSolo}

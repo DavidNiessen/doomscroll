@@ -24,9 +24,12 @@ export default defineConfig({
     },
     { name: 'phone', use: { ...devices['Pixel 7'] } },
   ],
-  // `--ignore-lock` lets it run beside a preview server of your own.
+  // `--ignore-lock` lets it run beside a preview server of your own. The
+  // tests expect a site without a release (see `open` in the tests), so
+  // the build does not ask GitHub for the real one either.
   webServer: {
     command: `pnpm build && pnpm exec astro preview --port ${port} --ignore-lock`,
+    env: { SITE_RELEASE: 'none' },
     url: `http://localhost:${port}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

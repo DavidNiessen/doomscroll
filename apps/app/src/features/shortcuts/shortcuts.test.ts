@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  actionFor,
+  actionFor as match,
   type Binding,
   bindingKeys,
+  DEFAULT_SHORTCUTS,
   helpLines,
   isEditable,
   type KeyInput,
+  picksFeed,
   shortcutHint,
-  SHORTCUTS,
 } from './shortcuts';
+
+/** What a key press means with the default keys. */
+const actionFor = (input: KeyInput) => match(input, DEFAULT_SHORTCUTS);
 
 const key = (value: string, extra: Partial<KeyInput> = {}): KeyInput => ({
   key: value,
@@ -22,20 +26,31 @@ const key = (value: string, extra: Partial<KeyInput> = {}): KeyInput => ({
 });
 
 describe('actionFor', () => {
-  it('maps vim keys and arrows to the same actions', () => {
-    expect(actionFor(key('j'))).toEqual({ action: 'next' });
+  it('maps WASD and the arrows to the same actions', () => {
+    expect(actionFor(key('s'))).toEqual({ action: 'next' });
     expect(actionFor(key('ArrowDown'))).toEqual({ action: 'next' });
-    expect(actionFor(key('h'))).toEqual({ action: 'leftFeed' });
+    expect(actionFor(key('w'))).toEqual({ action: 'previous' });
+    expect(actionFor(key('ArrowUp'))).toEqual({ action: 'previous' });
+    expect(actionFor(key('a'))).toEqual({ action: 'leftFeed' });
+    expect(actionFor(key('ArrowLeft'))).toEqual({ action: 'leftFeed' });
+    expect(actionFor(key('d'))).toEqual({ action: 'rightFeed' });
+    expect(actionFor(key('ArrowRight'))).toEqual({ action: 'rightFeed' });
+  });
+
+  it('moves saving and the sound lock off WASD', () => {
+    expect(actionFor(key('b'))).toEqual({ action: 'save' });
+    expect(actionFor(key('x'))).toEqual({ action: 'lockSound' });
   });
 
   it('reads letters whatever Caps Lock says', () => {
-    expect(actionFor(key('J'))).toEqual({ action: 'next' });
+    expect(actionFor(key('S'))).toEqual({ action: 'next' });
   });
 
   it('tells letters with Shift apart', () => {
-    expect(actionFor(key('J', { shiftKey: true }))).toEqual({ action: 'nextAll' });
+    expect(actionFor(key('S', { shiftKey: true }))).toEqual({ action: 'nextAll' });
     expect(actionFor(key('ArrowDown', { shiftKey: true }))).toEqual({ action: 'nextAll' });
-    expect(actionFor(key('H', { shiftKey: true }))).toEqual({ action: 'moveFeedLeft' });
+    expect(actionFor(key('A', { shiftKey: true }))).toEqual({ action: 'moveFeedLeft' });
+    expect(actionFor(key('D', { shiftKey: true }))).toEqual({ action: 'moveFeedRight' });
     expect(actionFor(key('R', { shiftKey: true }))).toEqual({ action: 'repeat' });
     expect(actionFor(key('r'))).toEqual({ action: 'refresh' });
     expect(actionFor(key(' ', { shiftKey: true }))).toEqual({ action: 'pauseAll' });
@@ -63,7 +78,7 @@ describe('actionFor', () => {
   it('ignores other modified keys so system shortcuts keep working', () => {
     expect(actionFor(key('r', { metaKey: true }))).toBeNull();
     expect(actionFor(key('c', { ctrlKey: true }))).toBeNull();
-    expect(actionFor(key('j', { altKey: true }))).toBeNull();
+    expect(actionFor(key('s', { altKey: true }))).toBeNull();
     expect(actionFor(key('3', { ctrlKey: true, code: 'Digit3' }))).toBeNull();
   });
 
@@ -93,6 +108,17 @@ describe('actionFor', () => {
   });
 });
 
+describe('picksFeed', () => {
+  it('knows the keys that pick a feed by its number', () => {
+    expect(picksFeed(key('3', { code: 'Digit3' }))).toBe(true);
+    expect(picksFeed(key('#', { code: 'Digit3', shiftKey: true }))).toBe(true);
+    expect(picksFeed(key('0', { code: 'Digit0' }))).toBe(false);
+    expect(picksFeed(key('3', { code: 'Digit3', ctrlKey: true }))).toBe(false);
+    // The digit row of AZERTY types symbols without Shift.
+    expect(picksFeed(key('&', { code: 'Digit1' }))).toBe(false);
+  });
+});
+
 describe('the table', () => {
   /** Every key press a binding stands for, as a comparable string. */
   const presses = (binding: Binding): string[] => {
@@ -101,12 +127,12 @@ describe('the table', () => {
   };
 
   it('binds no key twice', () => {
-    const all = SHORTCUTS.flatMap((shortcut) => shortcut.bindings.flatMap(presses));
+    const all = DEFAULT_SHORTCUTS.flatMap((shortcut) => shortcut.bindings.flatMap(presses));
     expect(new Set(all).size).toBe(all.length);
   });
 
   it('reaches every shortcut through its own bindings', () => {
-    for (const shortcut of SHORTCUTS) {
+    for (const shortcut of DEFAULT_SHORTCUTS) {
       for (const binding of shortcut.bindings) {
         const input =
           'digits' in binding
@@ -120,18 +146,22 @@ describe('the table', () => {
 
 describe('labels', () => {
   it('names the keys to press', () => {
-    expect(bindingKeys({ key: 'j', shift: true }, '⌘')).toEqual(['Shift', 'J']);
+    expect(bindingKeys({ key: 's', shift: true }, '⌘')).toEqual(['Shift', 'S']);
     expect(bindingKeys({ key: 'k', mod: true }, '⌘')).toEqual(['⌘', 'K']);
     expect(bindingKeys({ key: ' ' }, 'Ctrl')).toEqual(['Space']);
     expect(bindingKeys({ digits: true, shift: true }, 'Ctrl')).toEqual(['Shift', '1–9']);
-    expect(shortcutHint('repeat')).toBe('Shift R');
-    expect(shortcutHint('next')).toBe('J');
+    expect(bindingKeys({ key: 'PageDown' }, 'Ctrl')).toEqual(['Page Down']);
+    expect(bindingKeys({ key: 'Enter' }, 'Ctrl')).toEqual(['Enter']);
+    expect(shortcutHint('repeat', 'Ctrl', DEFAULT_SHORTCUTS)).toBe('Shift R');
+    expect(shortcutHint('next', 'Ctrl', DEFAULT_SHORTCUTS)).toBe('S');
   });
 
   it('puts shortcuts that share a label on one line of the help', () => {
-    const seek = helpLines('playback').find((line) => line.label === 'shortcuts.seek');
+    const seek = helpLines('playback', DEFAULT_SHORTCUTS).find(
+      (line) => line.label === 'shortcuts.seek',
+    );
     expect(seek?.bindings).toEqual([{ key: ',' }, { key: '.' }]);
-    const labels = helpLines('playback').map((line) => line.label);
+    const labels = helpLines('playback', DEFAULT_SHORTCUTS).map((line) => line.label);
     expect(new Set(labels).size).toBe(labels.length);
   });
 });

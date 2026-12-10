@@ -3,6 +3,7 @@ import type { FeedSettings } from "./FeedSettings";
 import type { MediaSettings } from "./MediaSettings";
 import type { PlaybackSettings } from "./PlaybackSettings";
 import type { PrivacySettings } from "./PrivacySettings";
+import type { ShortcutSettings } from "./ShortcutSettings";
 import type { Theme } from "./Theme";
 import type { TitleBar } from "./TitleBar";
 import type { UpdateSettings } from "./UpdateSettings";
@@ -16,4 +17,4 @@ language?: string,
 /**
  * Who draws the window's title bar on desktop systems.
  */
-titleBar: TitleBar, playback: PlaybackSettings, feed: FeedSettings, privacy: PrivacySettings, wellbeing: WellbeingSettings, media: MediaSettings, updates: UpdateSettings, onboardingCompleted: boolean, };
+titleBar: TitleBar, playback: PlaybackSettings, feed: FeedSettings, privacy: PrivacySettings, wellbeing: WellbeingSettings, media: MediaSettings, updates: UpdateSettings, shortcuts: ShortcutSettings, onboardingCompleted: boolean, };
