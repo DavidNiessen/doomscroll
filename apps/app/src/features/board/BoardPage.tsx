@@ -113,7 +113,7 @@ function BoardSwitcher({ board }: { board: Board }) {
       <MenuTrigger asChild>
         <button
           type="button"
-          className="hover:bg-surface-hover flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1"
+          className="hover:bg-surface-hover flex max-w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1"
         >
           <BoardIcon board={board} className="size-6" />
           <span className="font-display truncate text-base font-semibold">{board.name}</span>
