@@ -1,6 +1,8 @@
 import { clearMocks, mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
-import { MockBackend, type MockOptions } from './backend';
+import type { WindowButton } from '@/lib/bindings/WindowButton';
+
+import { MockBackend, type MockChrome, type MockOptions } from './backend';
 
 declare global {
   interface Window {
@@ -33,7 +35,13 @@ export function uninstallMockBackend(): void {
 }
 
 /** The query parameters that configure the mock backend. */
-const MOCK_PARAMS = ['mock', 'mockLatency', 'mockUpdate'] as const;
+const MOCK_PARAMS = [
+  'mock',
+  'mockLatency',
+  'mockUpdate',
+  'mockChrome',
+  'mockChromeLayout',
+] as const;
 
 /**
  * Reads the mock options from the page URL, then takes them out of it.
@@ -56,10 +64,32 @@ export function mockOptionsFromUrl(search = window.location.search): MockOptions
   const params = new URLSearchParams(search);
   const latency = Number(params.get('mockLatency'));
   const update = params.get('mockUpdate');
+  const chrome = chromeFromParams(params);
   return {
     seeded: params.get('mock') !== 'fresh',
     ...(latency > 0 ? { latencyMs: latency } : {}),
     // `?mockUpdate=0.2.0` offers that version, `?mockUpdate=none` none.
     ...(update === null ? {} : { update: update === 'none' ? null : update }),
+    ...(chrome ? { chrome } : {}),
   };
+}
+
+const BUTTONS = new Set<string>(['minimize', 'maximize', 'close']);
+
+function buttons(names: string): WindowButton[] {
+  return names.split(',').filter((name): name is WindowButton => BUTTONS.has(name));
+}
+
+/**
+ * `?mockChrome=windows`, `macos` or `linux` acts as the desktop app on that
+ * system; `&mockChromeLayout=close:minimize` moves the controls, as GTK's
+ * decoration layout does.
+ */
+function chromeFromParams(params: URLSearchParams): MockChrome | undefined {
+  const style = params.get('mockChrome');
+  if (style !== 'windows' && style !== 'macos' && style !== 'linux') return undefined;
+  const layout = params.get('mockChromeLayout');
+  if (layout === null) return { style };
+  const [start = '', end = ''] = layout.split(':');
+  return { style, start: buttons(start), end: buttons(end) };
 }

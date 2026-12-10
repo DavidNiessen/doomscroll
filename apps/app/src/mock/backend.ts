@@ -32,6 +32,8 @@ import type { UpdateInfo } from '@/lib/bindings/UpdateInfo';
 import type { UpdateProgress } from '@/lib/bindings/UpdateProgress';
 import type { UsageStats } from '@/lib/bindings/UsageStats';
 import type { WatchReport } from '@/lib/bindings/WatchReport';
+import type { WindowButton } from '@/lib/bindings/WindowButton';
+import type { WindowChrome } from '@/lib/bindings/WindowChrome';
 import { localDateKey } from '@/lib/dates';
 import { isOpenable } from '@/lib/links';
 
@@ -110,7 +112,22 @@ export interface MockOptions {
    * version means that one is waiting.
    */
   update?: string | null;
+  /**
+   * Act as the desktop app on a system whose title bar the app draws,
+   * with the window controls where that system puts them.
+   */
+  chrome?: MockChrome;
 }
+
+/** A desktop system for {@link MockOptions.chrome}. */
+export interface MockChrome {
+  style: 'macos' | 'windows' | 'linux';
+  /** The controls on the left and on the right; the system's when unset. */
+  start?: WindowButton[];
+  end?: WindowButton[];
+}
+
+const ALL_BUTTONS: WindowButton[] = ['minimize', 'maximize', 'close'];
 
 export class MockBackend {
   settings = defaultSettings();
@@ -132,6 +149,17 @@ export class MockBackend {
   /** Make the next update check or install fail. */
   failUpdates = false;
   restarts = 0;
+  /** See {@link MockOptions.chrome}; `undefined` is a browser or a phone. */
+  readonly chrome: MockChrome | undefined;
+  /** The window, as the window controls and the title bar left it. */
+  readonly window = {
+    maximized: false,
+    minimized: false,
+    closed: false,
+    drags: 0,
+    /** Where the last window menu opened. */
+    menuAt: null as { x: number; y: number } | null,
+  };
   readonly calls: { command: string; args: Record<string, unknown> }[] = [];
 
   /** Provider sessions (`provider/account`) whose check was solved. */
@@ -145,6 +173,7 @@ export class MockBackend {
   constructor(options: MockOptions = {}) {
     this.latencyMs = options.latencyMs ?? 0;
     this.update = options.update;
+    this.chrome = options.chrome;
     if (options.seeded) this.seed();
   }
 
@@ -218,6 +247,20 @@ export class MockBackend {
     }
   }
 
+  /** What `window_chrome` answers: what the real one would here. */
+  windowChrome(): WindowChrome {
+    const chrome = this.chrome;
+    const custom = chrome !== undefined && this.settings.titleBar === 'custom';
+    return {
+      available: chrome !== undefined,
+      style: custom ? chrome.style : 'system',
+      start: custom ? (chrome.start ?? []) : [],
+      end: custom ? (chrome.end ?? (chrome.style === 'macos' ? [] : ALL_BUTTONS)) : [],
+      doubleClick: 'toggleMaximize',
+      restartRequired: false,
+    };
+  }
+
   async handle(command: string, args: Record<string, unknown> = {}): Promise<unknown> {
     this.calls.push({ command, args });
     // Real IPC is always asynchronous; never answer in the same task.
@@ -236,6 +279,32 @@ export class MockBackend {
       updates: this.update !== undefined,
     }),
     providers: () => PROVIDERS,
+
+    window_chrome: () => this.windowChrome(),
+    window_system_menu: ({ x, y }) => {
+      this.window.menuAt = { x: x as number, y: y as number };
+      return null;
+    },
+    // What the window controls and the title bar ask of Tauri's window API.
+    'plugin:window|minimize': () => {
+      this.window.minimized = true;
+      return null;
+    },
+    'plugin:window|toggle_maximize': () => {
+      this.window.maximized = !this.window.maximized;
+      return null;
+    },
+    'plugin:window|close': () => {
+      this.window.closed = true;
+      return null;
+    },
+    'plugin:window|start_dragging': () => {
+      this.window.drags++;
+      return null;
+    },
+    'plugin:window|is_maximized': () => this.window.maximized,
+    'plugin:window|is_fullscreen': () => false,
+    'plugin:window|is_focused': () => true,
     // The page the test server builds beside the app, on another origin
     // as in the app (see vite.embed.config.ts).
     embed_page_url: () => {
@@ -434,8 +503,12 @@ export class MockBackend {
     },
 
     settings_get: () => structuredClone(this.settings),
-    settings_save: ({ settings }) => {
+    settings_save: async ({ settings }) => {
+      const titleBar = this.settings.titleBar;
       this.settings = structuredClone(settings as AppSettings);
+      if (this.chrome && this.settings.titleBar !== titleBar) {
+        await emit(EVENTS.windowChromeChanged, this.windowChrome());
+      }
       return structuredClone(this.settings);
     },
     filters_list: () => [...this.filters],

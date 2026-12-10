@@ -21,6 +21,8 @@ import { Dialog as Primitive } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { keepOpenForWindowChrome } from '@/components/layout/titleBar';
+import { TitleBarSpace } from '@/components/layout/TitleBarSpace';
 import { columns } from '@/features/feed/columns';
 import { BoardIcon } from '@/features/shell/BoardIcon';
 import type { Theme } from '@/lib/bindings/Theme';
@@ -100,9 +102,13 @@ export function CommandPalette() {
       }}
     >
       <Primitive.Portal>
-        <Primitive.Overlay className="bg-overlay animate-fade-in fixed inset-0 z-40" />
+        <Primitive.Overlay className="bg-overlay animate-fade-in fixed inset-0 z-40">
+          <TitleBarSpace />
+        </Primitive.Overlay>
         <Primitive.Content
           aria-describedby={undefined}
+          onPointerDownOutside={keepOpenForWindowChrome}
+          onFocusOutside={keepOpenForWindowChrome}
           className="bg-bg-elevated border-border animate-sheet-in fixed top-[12vh] left-1/2 z-50 w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border shadow-2xl"
         >
           <Primitive.Title className="sr-only">{t('nav.commandPalette')}</Primitive.Title>

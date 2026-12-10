@@ -7,8 +7,11 @@ import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Segmented } from '@/components/ui/Segmented';
 import { Select } from '@/components/ui/Select';
+import { useWindowChrome } from '@/features/window/chrome';
+import { api } from '@/lib/api';
 import type { AppSettings } from '@/lib/bindings/AppSettings';
 import type { Theme } from '@/lib/bindings/Theme';
+import type { TitleBar } from '@/lib/bindings/TitleBar';
 import { settingsQuery } from '@/lib/queries';
 import { useUi } from '@/stores/ui';
 
@@ -16,6 +19,7 @@ import { SettingsGroup } from '../controls';
 import { useUpdateSettings } from '../useUpdateSettings';
 
 const THEMES: readonly Theme[] = ['system', 'light', 'dark', 'oled'];
+const TITLE_BARS: readonly TitleBar[] = ['custom', 'system'];
 const LANGUAGES = ['system', 'en', 'de'] as const;
 type Language = (typeof LANGUAGES)[number];
 
@@ -33,6 +37,7 @@ export function AppearanceSection() {
   const openDialog = useUi((state) => state.openDialog);
   const languageId = useId();
   const language: Language = LANGUAGES.find((code) => code === settings.language) ?? 'system';
+  const chrome = useWindowChrome((state) => state.chrome);
 
   return (
     <>
@@ -65,6 +70,38 @@ export function AppearanceSection() {
             }}
           />
         </Field>
+        {chrome.available && (
+          <Field label={t('settings.titleBar')} hint={t('settings.titleBarHint')} stacked>
+            <Segmented
+              label={t('settings.titleBar')}
+              value={settings.titleBar}
+              options={TITLE_BARS.map((titleBar) => ({
+                value: titleBar,
+                label: t(`settings.titleBars.${titleBar}`),
+              }))}
+              onChange={(titleBar) => {
+                update((current) => ({ ...current, titleBar }));
+              }}
+              className="flex w-full [&>*]:flex-1"
+            />
+            {chrome.restartRequired && (
+              <p
+                role="status"
+                className="text-fg-muted flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                {t('settings.titleBarRestart')}
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    void api.updates.restart();
+                  }}
+                >
+                  {t('settings.restartNow')}
+                </Button>
+              </p>
+            )}
+          </Field>
+        )}
       </SettingsGroup>
       <SettingsGroup>
         <Field label={t('settings.shortcuts')} hint={t('settings.shortcutsHint')}>

@@ -11,6 +11,8 @@ import { createRoot } from 'react-dom/client';
 
 import { App } from './app/App';
 import { applyStoredTheme } from './features/theme/theme';
+import { startWindowChrome } from './features/window/chrome';
+import { installDragRegions } from './features/window/drag';
 
 /**
  * Outside Tauri (`pnpm dev:ui`, end-to-end tests, the website demo) the UI
@@ -28,6 +30,8 @@ async function connectBackend(): Promise<void> {
 async function start(): Promise<void> {
   applyStoredTheme();
   await connectBackend();
+  await startWindowChrome();
+  installDragRegions();
   const root = document.getElementById('root');
   if (!root) throw new Error('Root element #root is missing from index.html');
   createRoot(root).render(

@@ -20,6 +20,18 @@ describe('mockOptionsFromUrl', () => {
     });
     expect(mockOptionsFromUrl('?mockUpdate=none')).toMatchObject({ update: null });
   });
+
+  it('reads the system whose title bar the app draws', () => {
+    expect(mockOptionsFromUrl('?mockChrome=windows')).toMatchObject({
+      chrome: { style: 'windows' },
+    });
+    expect(
+      mockOptionsFromUrl('?mockChrome=linux&mockChromeLayout=close,bogus:minimize,maximize'),
+    ).toMatchObject({
+      chrome: { style: 'linux', start: ['close'], end: ['minimize', 'maximize'] },
+    });
+    expect(mockOptionsFromUrl('?mockChrome=amiga')).not.toHaveProperty('chrome');
+  });
 });
 
 describe('takeMockOptionsFromUrl', () => {

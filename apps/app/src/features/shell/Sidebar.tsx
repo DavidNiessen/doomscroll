@@ -16,12 +16,14 @@ import {
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DRAG_REGION } from '@/components/layout/titleBar';
 import { cn } from '@/components/ui/cn';
 import { IconButton } from '@/components/ui/IconButton';
 import { Logo } from '@/components/ui/Logo';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/Menu';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { SessionTimer } from '@/features/wellbeing/SessionTimer';
+import { useChromeInsets } from '@/features/window/chrome';
 import { boardsQuery } from '@/lib/queries';
 import { useUi } from '@/stores/ui';
 
@@ -65,32 +67,48 @@ export function Sidebar() {
   const collapsed = useUi((state) => state.sidebarCollapsed);
   const toggle = useUi((state) => state.toggleSidebar);
   const openDialog = useUi((state) => state.openDialog);
+  // Whether window controls take the top left corner, above the sidebar.
+  const controlsHere = useChromeInsets().start > 0;
+  const toggleButton = (
+    <IconButton
+      label={collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
+      size="sm"
+      onClick={toggle}
+    >
+      {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+    </IconButton>
+  );
 
   return (
     <nav
       aria-label={t('nav.boards')}
       className={cn(
         'border-border bg-bg hidden shrink-0 flex-col border-r md:flex',
-        collapsed ? 'w-16 items-center' : 'w-[var(--ds-sidebar-width)]',
+        // Wide enough for window controls in the top left corner.
+        collapsed
+          ? 'w-[max(4rem,calc(var(--ds-chrome-start)+0.75rem))] items-center'
+          : 'w-[var(--ds-sidebar-width)]',
       )}
     >
-      <div className={cn('flex h-14 items-center gap-2 px-3', collapsed && 'justify-center')}>
+      <div
+        {...DRAG_REGION}
+        className={cn(
+          'flex h-14 w-full shrink-0 items-center gap-2 pr-3 pl-[calc(0.75rem+var(--ds-chrome-start))]',
+          collapsed && 'justify-center',
+        )}
+      >
         {!collapsed && (
           <>
-            <Logo className="size-7" />
-            <span className="font-display flex-1 text-base font-semibold tracking-tight">
+            {/* Window controls stand in for the logo in this corner. */}
+            {controlsHere ? null : <Logo className="size-7" />}
+            <span className="font-display min-w-0 flex-1 truncate text-base font-semibold tracking-tight">
               {t('app.name')}
             </span>
           </>
         )}
-        <IconButton
-          label={collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
-          size="sm"
-          onClick={toggle}
-        >
-          {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-        </IconButton>
+        {!(collapsed && controlsHere) && toggleButton}
       </div>
+      {collapsed && controlsHere && <div className="flex justify-center pb-1">{toggleButton}</div>}
 
       <div className="flex min-h-0 w-full flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
         {!collapsed && (

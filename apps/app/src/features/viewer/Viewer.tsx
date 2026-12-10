@@ -4,6 +4,7 @@ import { Dialog as Primitive } from 'radix-ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DRAG_REGION, keepOpenForWindowChrome } from '@/components/layout/titleBar';
 import { IconButton } from '@/components/ui/IconButton';
 import { Spinner } from '@/components/ui/Spinner';
 import { useItemActions } from '@/features/feed/actions';
@@ -15,6 +16,7 @@ import type { MediaHandle } from '@/features/player/types';
 import { usePrefetch } from '@/features/player/usePrefetch';
 import { useSnapScroller } from '@/features/player/useSnapScroller';
 import { shortcutHint } from '@/features/shortcuts/shortcuts';
+import { useDarkChromeSurface } from '@/features/window/chrome';
 import type { FeedItem } from '@/lib/bindings/FeedItem';
 import type { ItemKey } from '@/lib/bindings/ItemKey';
 import { settingsQuery } from '@/lib/queries';
@@ -70,6 +72,8 @@ export function Viewer({ startKey, ...props }: ViewerProps) {
         <Primitive.Content
           aria-describedby={undefined}
           className="animate-fade-in fixed inset-0 z-50 flex flex-col text-white outline-none"
+          onPointerDownOutside={keepOpenForWindowChrome}
+          onFocusOutside={keepOpenForWindowChrome}
           // Focus the viewer itself, not its first button: space, arrows and
           // letters belong to the player (see the shortcuts).
           onOpenAutoFocus={(event) => {
@@ -104,6 +108,7 @@ function ViewerBody({
   const { t } = useTranslation();
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const actions = useItemActions();
+  useDarkChromeSurface();
   const suspended = usePlayer((state) => state.suspended);
   const handle = useRef<MediaHandle | null>(null);
 
@@ -215,7 +220,10 @@ function ViewerBody({
 
   return (
     <>
-      <header className="flex items-center gap-3 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+      <header
+        {...DRAG_REGION}
+        className="chrome:h-14 chrome:py-0 flex shrink-0 items-center gap-3 pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(0.75rem+var(--ds-chrome-end))] pb-2 pl-[calc(0.75rem+var(--ds-chrome-start))]"
+      >
         <Primitive.Title className="font-display truncate text-base font-semibold">
           {title}
         </Primitive.Title>
