@@ -327,6 +327,7 @@ export const de: Translation = {
     sections: {
       appearance: 'Darstellung',
       playback: 'Wiedergabe',
+      shortcuts: 'Tastatur',
       feeds: 'Feeds',
       filters: 'Filter',
       accounts: 'Konten',
@@ -401,7 +402,8 @@ export const de: Translation = {
     disclaimer:
       'Doomscroll steht in keiner Verbindung zu TikTok, Instagram oder YouTube. Du bist dafür verantwortlich, die Bedingungen der Plattformen einzuhalten.',
     shortcuts: 'Tastenkürzel',
-    shortcutsHint: 'Drücke überall ?, um alle Tastenkürzel zu sehen.',
+    shortcutsHint: 'Drücke überall {{keys}}, um alle Tastenkürzel zu sehen.',
+    shortcutsHintNoKey: 'Alle Tastenkürzel und ihre Tasten im Überblick.',
     showShortcuts: 'Tastenkürzel zeigen',
     loopHint: 'Ein Video wiederholen, statt am Ende weiterzugehen.',
     defaultRateHint: 'Jedes Video startet in diesem Tempo.',
@@ -526,6 +528,29 @@ export const de: Translation = {
     help: 'Tastenkürzel zeigen',
   },
   keymap: {
+    intro: 'Wähle die Tasten für alles, was du mit der Tastatur machst. Änderungen gelten sofort.',
+    digits:
+      'Die Ziffern 1–9 wählen immer einen Feed; mit Shift und einer Ziffer hörst du nur diesen Feed.',
+    change: 'Tastenkürzel ändern',
+    add: 'Taste hinzufügen',
+    addFor: 'Taste hinzufügen für „{{action}}“',
+    recording: 'Drücke eine Taste …',
+    recordingFor: 'Drücke die Taste für „{{action}}“ oder Esc zum Abbrechen.',
+    remove: '{{keys}} von „{{action}}“ entfernen',
+    reset: 'Standardtasten für „{{action}}“',
+    none: 'Keine Taste',
+    conflict: '{{keys}} macht schon „{{action}}“.',
+    replace: 'Hier verwenden',
+    rejected: {
+      digit: 'Die Ziffern 1–9 wählen einen Feed. Halte {{mod}}, um eine zu verwenden.',
+      alt: 'Tastenkürzel können Alt oder Option nicht verwenden: Damit tippen viele Tastaturen Zeichen.',
+      tab: 'Tab wechselt zwischen Bedienelementen und kann kein Tastenkürzel sein.',
+    },
+    resetAll: 'Alle Tastenkürzel zurücksetzen',
+    resetAllHint: 'Jede Aktion bekommt wieder ihre Standardtasten.',
+    resetAllConfirm:
+      'Jeder Aktion ihre Standardtasten zurückgeben? Deine gewählten Tasten gehen verloren.',
+    resetDone: 'Tastenkürzel zurückgesetzt',
     actions: {
       moveFeedLeft: 'Feed nach links verschieben',
       moveFeedRight: 'Feed nach rechts verschieben',

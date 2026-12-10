@@ -1,6 +1,7 @@
 export const SETTINGS_SECTIONS = [
   'appearance',
   'playback',
+  'shortcuts',
   'feeds',
   'filters',
   'accounts',
