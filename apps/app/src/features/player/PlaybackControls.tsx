@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/Menu';
 import { Slider } from '@/components/ui/Slider';
 import { Tooltip } from '@/components/ui/Tooltip';
-import { shortcutHint } from '@/features/shortcuts/shortcuts';
+import { useShortcutHints } from '@/features/shortcuts/useKeymap';
 import { clock } from '@/lib/format';
 
 import { formatRate, RATES, SEEK_SECONDS } from './playback';
@@ -69,6 +69,7 @@ export function PlaybackControls({
   onVolumeChange,
   onMenuOpenChange,
 }: PlaybackControlsProps) {
+  const hint = useShortcutHints();
   const { t, i18n } = useTranslation();
   const { current, duration } = playback;
   const known = duration > 0;
@@ -89,7 +90,7 @@ export function PlaybackControls({
     >
       <IconButton
         label={paused ? t('item.play') : t('item.pause')}
-        shortcut={shortcutHint('playPause')}
+        shortcut={hint('playPause')}
         size="sm"
         onClick={onTogglePause}
       >
@@ -97,7 +98,7 @@ export function PlaybackControls({
       </IconButton>
       <IconButton
         label={t('item.back', { count: SEEK_SECONDS })}
-        shortcut={shortcutHint('seekBack')}
+        shortcut={hint('seekBack')}
         size="sm"
         className="@max-[20rem]:hidden"
         disabled={!known}
@@ -109,7 +110,7 @@ export function PlaybackControls({
       </IconButton>
       <IconButton
         label={t('item.forward', { count: SEEK_SECONDS })}
-        shortcut={shortcutHint('seekForward')}
+        shortcut={hint('seekForward')}
         size="sm"
         className="@max-[20rem]:hidden"
         disabled={!known}
@@ -131,7 +132,7 @@ export function PlaybackControls({
       <Menu onOpenChange={onMenuOpenChange}>
         <Tooltip
           content={t('item.speedLabel')}
-          shortcut={`${shortcutHint('slower')} ${shortcutHint('faster')}`}
+          shortcut={[hint('slower'), hint('faster')].filter(Boolean).join(' ')}
         >
           <MenuTrigger asChild>
             <button
@@ -164,7 +165,7 @@ export function PlaybackControls({
       </Menu>
       <IconButton
         label={t('item.repeat')}
-        shortcut={shortcutHint('repeat')}
+        shortcut={hint('repeat')}
         size="sm"
         aria-pressed={loop}
         className={cn(loop && 'text-accent!')}

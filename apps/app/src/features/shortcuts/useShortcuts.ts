@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { columns } from '@/features/feed/columns';
 import { formatRate, SEEK_SECONDS, VOLUME_STEP } from '@/features/player/playback';
@@ -9,6 +9,7 @@ import { audioFeedId, usePlayer } from '@/stores/player';
 import { useUi } from '@/stores/ui';
 
 import { actionFor, isEditable, type ShortcutAction } from './shortcuts';
+import { useKeymap } from './useKeymap';
 
 /** Feed ids on screen, left to right. */
 function feedOrder(): string[] {
@@ -208,13 +209,20 @@ function run(action: ShortcutAction, digit: number | undefined): boolean {
   }
 }
 
-/** Global keyboard shortcuts; mount once in the shell. */
+/** Global keyboard shortcuts, with the user's keys; mount once in the shell. */
 export function useShortcuts(): void {
+  const keymap = useKeymap();
+  // Read at each key press, so changed keys apply without listening anew.
+  const current = useRef(keymap);
+  useEffect(() => {
+    current.current = keymap;
+  }, [keymap]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
       const ui = useUi.getState();
-      const match = actionFor(event);
+      const match = actionFor(event, current.current);
       if (!match) return;
       // While a dialog is open only the palette shortcut toggles it.
       if (ui.dialog) {

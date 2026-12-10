@@ -21,12 +21,12 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Logo } from '@/components/ui/Logo';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/Menu';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { useShortcutHints } from '@/features/shortcuts/useKeymap';
 import { SessionTimer } from '@/features/wellbeing/SessionTimer';
 import { boardsQuery } from '@/lib/queries';
 import { useUi } from '@/stores/ui';
 
 import { BoardIcon } from './BoardIcon';
-import { modKey } from './keys';
 
 function NavLink({
   to,
@@ -61,6 +61,7 @@ function NavLink({
 /** Desktop and tablet navigation: boards on top, library and settings below. */
 export function Sidebar() {
   const { t } = useTranslation();
+  const hint = useShortcutHints();
   const { data: boards } = useSuspenseQuery(boardsQuery);
   const collapsed = useUi((state) => state.sidebarCollapsed);
   const toggle = useUi((state) => state.toggleSidebar);
@@ -208,7 +209,7 @@ export function Sidebar() {
           <SessionTimer compact={collapsed} />
           <IconButton
             label={t('nav.commandPalette')}
-            shortcut={`${modKey()}K`}
+            shortcut={hint('palette')}
             size="sm"
             className={collapsed ? '' : 'ml-auto'}
             onClick={() => {

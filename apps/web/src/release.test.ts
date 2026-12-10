@@ -115,6 +115,12 @@ describe('latestRelease', () => {
     warn.mockRestore();
   });
 
+  it('is null, without asking GitHub, when told there is no release', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response('{}', { status: 200 })));
+    await expect(latestRelease(fetchImpl, { SITE_RELEASE: 'none' })).resolves.toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('is null, with a warning, when GitHub cannot be reached', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const fetchImpl = vi.fn(() => Promise.reject(new TypeError('fetch failed')));

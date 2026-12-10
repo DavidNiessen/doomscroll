@@ -104,9 +104,17 @@ export function parseRelease(data: unknown): Release | null {
  * The latest published release, or `null` when there is none yet or
  * GitHub cannot be reached: the site then points to the releases page
  * instead of failing to build.
+ *
+ * `SITE_RELEASE=none` builds the site as if nothing were released yet,
+ * without asking GitHub, so a build does not depend on what is released
+ * at the time (the end-to-end tests use it).
  */
-export async function latestRelease(fetchImpl: typeof fetch = fetch): Promise<Release | null> {
-  const token = process.env.GITHUB_TOKEN;
+export async function latestRelease(
+  fetchImpl: typeof fetch = fetch,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<Release | null> {
+  if (env.SITE_RELEASE === 'none') return null;
+  const token = env.GITHUB_TOKEN;
   try {
     const response = await fetchImpl(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
       headers: {

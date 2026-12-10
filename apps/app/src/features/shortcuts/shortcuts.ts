@@ -1,7 +1,8 @@
 /**
- * Keyboard shortcuts. One table holds every key binding: the key handler
- * matches against it, and the help, the tooltips and the docs show it, so
- * they cannot disagree.
+ * Keyboard shortcuts. One table holds every default key binding; the keys
+ * the user changed are laid over it (see `keymap.ts`). The key handler
+ * matches against the result, and the help, the tooltips and the settings
+ * show it, so they cannot disagree. The docs list the defaults.
  */
 import type { en } from '@/locales/en';
 
@@ -78,7 +79,12 @@ export interface Shortcut {
   bindings: readonly Binding[];
   /** Shortcuts with the same label share one line in the help (back / forward). */
   label: Label;
+  /** The action's own name where it shares its label, for the settings. */
+  name?: `keymap.actions.${keyof typeof en.keymap.actions}`;
 }
+
+/** Every shortcut with the keys that trigger it. */
+export type Keymap = readonly Shortcut[];
 
 const key = (name: string, modifiers: Omit<KeyBinding, 'key'> = {}): KeyBinding => ({
   key: name,
@@ -86,33 +92,34 @@ const key = (name: string, modifiers: Omit<KeyBinding, 'key'> = {}): KeyBinding 
 });
 const shift = (name: string): KeyBinding => ({ key: name, shift: true });
 
-export const SHORTCUTS: readonly Shortcut[] = [
+/** The keys every shortcut has until the user changes them. */
+export const DEFAULT_SHORTCUTS: Keymap = [
   // Videos
   {
     action: 'next',
     group: 'videos',
-    bindings: [key('j'), key('ArrowDown')],
+    bindings: [key('s'), key('ArrowDown')],
     label: 'shortcuts.next',
   },
   {
     action: 'previous',
     group: 'videos',
-    bindings: [key('k'), key('ArrowUp')],
+    bindings: [key('w'), key('ArrowUp')],
     label: 'shortcuts.previous',
   },
   {
     action: 'nextAll',
     group: 'videos',
-    bindings: [shift('j'), shift('ArrowDown')],
+    bindings: [shift('s'), shift('ArrowDown')],
     label: 'shortcuts.nextAll',
   },
   {
     action: 'previousAll',
     group: 'videos',
-    bindings: [shift('k'), shift('ArrowUp')],
+    bindings: [shift('w'), shift('ArrowUp')],
     label: 'shortcuts.previousAll',
   },
-  { action: 'save', group: 'videos', bindings: [key('s')], label: 'shortcuts.save' },
+  { action: 'save', group: 'videos', bindings: [key('b')], label: 'shortcuts.save' },
   { action: 'open', group: 'videos', bindings: [key('o')], label: 'shortcuts.open' },
   { action: 'copyLink', group: 'videos', bindings: [key('c')], label: 'shortcuts.copyLink' },
 
@@ -132,30 +139,32 @@ export const SHORTCUTS: readonly Shortcut[] = [
   {
     action: 'leftFeed',
     group: 'feeds',
-    bindings: [key('h'), key('ArrowLeft')],
+    bindings: [key('a'), key('ArrowLeft')],
     label: 'shortcuts.leftFeed',
   },
   {
     action: 'rightFeed',
     group: 'feeds',
-    bindings: [key('l'), key('ArrowRight')],
+    bindings: [key('d'), key('ArrowRight')],
     label: 'shortcuts.rightFeed',
   },
-  { action: 'lockSound', group: 'feeds', bindings: [key('a')], label: 'shortcuts.lockSound' },
+  { action: 'lockSound', group: 'feeds', bindings: [key('x')], label: 'shortcuts.lockSound' },
   { action: 'spotlight', group: 'feeds', bindings: [key('p')], label: 'shortcuts.spotlight' },
   { action: 'expand', group: 'feeds', bindings: [key('f')], label: 'shortcuts.expand' },
   { action: 'collapse', group: 'feeds', bindings: [key('Escape')], label: 'shortcuts.collapse' },
   {
     action: 'moveFeedLeft',
     group: 'feeds',
-    bindings: [shift('h'), shift('ArrowLeft')],
+    bindings: [shift('a'), shift('ArrowLeft')],
     label: 'shortcuts.moveFeed',
+    name: 'keymap.actions.moveFeedLeft',
   },
   {
     action: 'moveFeedRight',
     group: 'feeds',
-    bindings: [shift('l'), shift('ArrowRight')],
+    bindings: [shift('d'), shift('ArrowRight')],
     label: 'shortcuts.moveFeed',
+    name: 'keymap.actions.moveFeedRight',
   },
   { action: 'refresh', group: 'feeds', bindings: [key('r')], label: 'shortcuts.refresh' },
 
@@ -163,23 +172,54 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: 'playPause', group: 'playback', bindings: [key(' ')], label: 'shortcuts.playPause' },
   { action: 'pauseAll', group: 'playback', bindings: [shift(' ')], label: 'shortcuts.pauseAll' },
   { action: 'mute', group: 'playback', bindings: [key('m')], label: 'shortcuts.mute' },
-  { action: 'volumeDown', group: 'playback', bindings: [key('-')], label: 'shortcuts.volume' },
+  {
+    action: 'volumeDown',
+    group: 'playback',
+    bindings: [key('-')],
+    label: 'shortcuts.volume',
+    name: 'keymap.actions.volumeDown',
+  },
   {
     action: 'volumeUp',
     group: 'playback',
     bindings: [key('+'), key('=', { alias: true })],
     label: 'shortcuts.volume',
+    name: 'keymap.actions.volumeUp',
   },
-  { action: 'seekBack', group: 'playback', bindings: [key(',')], label: 'shortcuts.seek' },
-  { action: 'seekForward', group: 'playback', bindings: [key('.')], label: 'shortcuts.seek' },
+  {
+    action: 'seekBack',
+    group: 'playback',
+    bindings: [key(',')],
+    label: 'shortcuts.seek',
+    name: 'keymap.actions.seekBack',
+  },
+  {
+    action: 'seekForward',
+    group: 'playback',
+    bindings: [key('.')],
+    label: 'shortcuts.seek',
+    name: 'keymap.actions.seekForward',
+  },
   {
     action: 'restart',
     group: 'playback',
     bindings: [key('0'), key('Home')],
     label: 'shortcuts.restart',
   },
-  { action: 'slower', group: 'playback', bindings: [key('<')], label: 'shortcuts.speed' },
-  { action: 'faster', group: 'playback', bindings: [key('>')], label: 'shortcuts.speed' },
+  {
+    action: 'slower',
+    group: 'playback',
+    bindings: [key('<')],
+    label: 'shortcuts.speed',
+    name: 'keymap.actions.slower',
+  },
+  {
+    action: 'faster',
+    group: 'playback',
+    bindings: [key('>')],
+    label: 'shortcuts.speed',
+    name: 'keymap.actions.faster',
+  },
   { action: 'repeat', group: 'playback', bindings: [shift('r')], label: 'shortcuts.repeat' },
 
   // App
@@ -198,12 +238,12 @@ export type KeyInput = Pick<
   'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'
 >;
 
-function isDigitBinding(binding: Binding): binding is DigitBinding {
+export function isDigitBinding(binding: Binding): binding is DigitBinding {
   return 'digits' in binding;
 }
 
 /** Whether Shift is part of the binding (see {@link KeyBinding}). */
-function shiftCounts(name: string): boolean {
+export function shiftCounts(name: string): boolean {
   return name.length > 1 || name === ' ' || /^[a-z]$/.test(name);
 }
 
@@ -226,11 +266,23 @@ function matchKey(binding: KeyBinding, event: KeyInput): boolean {
   return !shiftCounts(name) || event.shiftKey === Boolean(binding.shift);
 }
 
+/** Whether a key press, without ⌘ or Ctrl, picks a feed by its number. */
+export function picksFeed(event: KeyInput): boolean {
+  if (event.metaKey || event.ctrlKey) return false;
+  return (
+    matchDigit({ digits: true }, event) !== null ||
+    matchDigit({ digits: true, shift: true }, event) !== null
+  );
+}
+
 /** What a key press means, if anything. `digit` is set for the feed number shortcuts. */
-export function actionFor(event: KeyInput): { action: ShortcutAction; digit?: number } | null {
+export function actionFor(
+  event: KeyInput,
+  keymap: Keymap,
+): { action: ShortcutAction; digit?: number } | null {
   if (event.altKey) return null;
   const mod = event.metaKey || event.ctrlKey;
-  for (const shortcut of SHORTCUTS) {
+  for (const shortcut of keymap) {
     for (const binding of shortcut.bindings) {
       if (isDigitBinding(binding)) {
         if (mod) continue;
@@ -251,11 +303,17 @@ const KEY_LABELS: Readonly<Record<string, string>> = {
   ArrowLeft: '←',
   ArrowRight: '→',
   Escape: 'Esc',
-  Home: 'Home',
+  PageUp: 'Page Up',
+  PageDown: 'Page Down',
 };
 
+/** A key's label: letters in upper case, named keys by their usual name. */
+function keyLabel(name: string): string {
+  return KEY_LABELS[name] ?? (name.length === 1 ? name.toUpperCase() : name);
+}
+
 /**
- * The keys to press for a binding, one label per key: `['Shift', 'J']`.
+ * The keys to press for a binding, one label per key: `['Shift', 'S']`.
  * `modKey` is the platform's label for `mod` (⌘ or Ctrl).
  */
 export function bindingKeys(binding: Binding, modKey: string): string[] {
@@ -263,13 +321,13 @@ export function bindingKeys(binding: Binding, modKey: string): string[] {
   if (!isDigitBinding(binding) && binding.mod) keys.push(modKey);
   if (binding.shift) keys.push('Shift');
   if (isDigitBinding(binding)) keys.push('1–9');
-  else keys.push(KEY_LABELS[binding.key] ?? binding.key.toUpperCase());
+  else keys.push(keyLabel(binding.key));
   return keys;
 }
 
-/** The first binding of `action`, as a tooltip shows it: "Shift R". */
-export function shortcutHint(action: ShortcutAction, modKey = 'Ctrl'): string {
-  const binding = SHORTCUTS.find((shortcut) => shortcut.action === action)?.bindings[0];
+/** The first binding of `action`, as a tooltip shows it: "Shift R". Empty without a key. */
+export function shortcutHint(action: ShortcutAction, modKey: string, keymap: Keymap): string {
+  const binding = keymap.find((shortcut) => shortcut.action === action)?.bindings[0];
   return binding ? bindingKeys(binding, modKey).join(' ') : '';
 }
 
@@ -280,9 +338,9 @@ export interface HelpLine {
 }
 
 /** The help's lines for a group, in table order, shortcuts with one label merged. */
-export function helpLines(group: ShortcutGroup): HelpLine[] {
+export function helpLines(group: ShortcutGroup, keymap: Keymap): HelpLine[] {
   const lines: HelpLine[] = [];
-  for (const shortcut of SHORTCUTS) {
+  for (const shortcut of keymap) {
     if (shortcut.group !== group) continue;
     const shown = shortcut.bindings.filter((binding) => !('alias' in binding && binding.alias));
     const line = lines.find((candidate) => candidate.label === shortcut.label);

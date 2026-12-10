@@ -65,6 +65,7 @@ export function defaultSettings(): AppSettings {
     },
     media: { cacheSizeMb: 1024, prefetchCount: 2 },
     updates: { checkAutomatically: true },
+    shortcuts: { bindings: {} },
     onboardingCompleted: false,
   };
 }

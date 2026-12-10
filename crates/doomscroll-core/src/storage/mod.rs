@@ -26,8 +26,8 @@ pub use self::library::{
     Collection, DEFAULT_COLLECTION, HistoryEntry, LibraryEntry, LibraryQuery, WatchEvent,
 };
 pub use self::settings::{
-    AppSettings, AudioFocus, FeedSettings, MediaSettings, PlaybackSettings, PrivacySettings, Theme,
-    UpdateSettings, VideoQuality, WellbeingSettings,
+    AppSettings, AudioFocus, FeedSettings, KeyBinding, MediaSettings, PlaybackSettings,
+    PrivacySettings, ShortcutSettings, Theme, UpdateSettings, VideoQuality, WellbeingSettings,
 };
 pub use self::stats::{CreatorStat, DayUsage, ProviderUsage, UsageStats};
 use crate::error::StorageError;

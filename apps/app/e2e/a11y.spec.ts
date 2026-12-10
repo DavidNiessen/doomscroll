@@ -8,6 +8,7 @@ const PAGES = [
   { name: 'history', route: '/history' },
   { name: 'wellbeing', route: '/stats' },
   { name: 'settings', route: '/settings' },
+  { name: 'keyboard settings', route: '/settings?section=shortcuts' },
 ] as const;
 
 for (const { name, route } of PAGES) {

@@ -1,6 +1,6 @@
 ---
 title: Keyboard shortcuts
-description: Every keyboard shortcut in Doomscroll.
+description: Every keyboard shortcut in Doomscroll, and how to change them.
 ---
 
 Press <kbd>?</kbd> anywhere in Doomscroll to see this list in the app. Shortcuts do nothing while
@@ -8,15 +8,19 @@ you are typing in a field. Commands go to the **focused feed**, the one with the
 under its header; [Playback](/docs/playback/#sound) explains how the focus and the
 sound move.
 
+These are the keys Doomscroll starts with. You can
+[change any of them](#changing-the-shortcuts), and the list in the app always shows the keys
+you chose.
+
 ## Videos
 
 | Keys                                                           | Does                         |
 | -------------------------------------------------------------- | ---------------------------- |
-| <kbd>J</kbd> or <kbd>↓</kbd>                                   | Next video                   |
-| <kbd>K</kbd> or <kbd>↑</kbd>                                   | Previous video               |
-| <kbd>Shift</kbd> <kbd>J</kbd> or <kbd>Shift</kbd> <kbd>↓</kbd> | Next video in every feed     |
-| <kbd>Shift</kbd> <kbd>K</kbd> or <kbd>Shift</kbd> <kbd>↑</kbd> | Previous video in every feed |
-| <kbd>S</kbd>                                                   | Save to library              |
+| <kbd>S</kbd> or <kbd>↓</kbd>                                   | Next video                   |
+| <kbd>W</kbd> or <kbd>↑</kbd>                                   | Previous video               |
+| <kbd>Shift</kbd> <kbd>S</kbd> or <kbd>Shift</kbd> <kbd>↓</kbd> | Next video in every feed     |
+| <kbd>Shift</kbd> <kbd>W</kbd> or <kbd>Shift</kbd> <kbd>↑</kbd> | Previous video in every feed |
+| <kbd>B</kbd>                                                   | Save to library              |
 | <kbd>O</kbd>                                                   | Open on the provider         |
 | <kbd>C</kbd>                                                   | Copy the link                |
 
@@ -26,13 +30,13 @@ sound move.
 | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
 | <kbd>1–9</kbd>                                                                                                                 | Focus feed 1–9, with its sound     |
 | <kbd>Shift</kbd> <kbd>1–9</kbd>                                                                                                | Listen only to feed 1–9            |
-| <kbd>H</kbd> or <kbd>←</kbd>                                                                                                   | Focus the feed to the left         |
-| <kbd>L</kbd> or <kbd>→</kbd>                                                                                                   | Focus the feed to the right        |
-| <kbd>A</kbd>                                                                                                                   | Keep the sound on the focused feed |
+| <kbd>A</kbd> or <kbd>←</kbd>                                                                                                   | Focus the feed to the left         |
+| <kbd>D</kbd> or <kbd>→</kbd>                                                                                                   | Focus the feed to the right        |
+| <kbd>X</kbd>                                                                                                                   | Keep the sound on the focused feed |
 | <kbd>P</kbd>                                                                                                                   | Pause the other feeds              |
 | <kbd>F</kbd>                                                                                                                   | Expand the feed                    |
 | <kbd>Esc</kbd>                                                                                                                 | Show all feeds                     |
-| <kbd>Shift</kbd> <kbd>H</kbd> or <kbd>Shift</kbd> <kbd>←</kbd>, <kbd>Shift</kbd> <kbd>L</kbd> or <kbd>Shift</kbd> <kbd>→</kbd> | Move the feed left or right        |
+| <kbd>Shift</kbd> <kbd>A</kbd> or <kbd>Shift</kbd> <kbd>←</kbd>, <kbd>Shift</kbd> <kbd>D</kbd> or <kbd>Shift</kbd> <kbd>→</kbd> | Move the feed left or right        |
 | <kbd>R</kbd>                                                                                                                   | Refresh the feed                   |
 
 Feeds are numbered from the left as they are on screen. <kbd>Shift</kbd> with a number uses the
@@ -68,3 +72,25 @@ Doomscroll; to change a feed's speed for good, edit the feed.
 <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd> on Windows and Linux) opens a search box for
 everything else: jump to a board or a feed, go to any page, play or pause everything, keep the sound
 on a feed or pause the others, refresh all feeds, or switch the theme.
+
+## Changing the shortcuts
+
+**Settings → Keyboard** lists every action with its keys. Changes apply at once.
+
+- **Add a key:** choose **Add key** next to the action, then press the key, with
+  <kbd>Shift</kbd>, <kbd>⌘</kbd> or <kbd>Ctrl</kbd> if you like. <kbd>Esc</kbd> cancels. If another
+  action already uses that key, Doomscroll says which one; **Use it here** moves the key over.
+- **Remove a key:** choose the cross next to it. An action can have no key at all.
+- **Go back to the defaults:** the circular arrow next to a changed action gives it its default
+  keys back, and **Reset all shortcuts** at the bottom does it for every action.
+
+A few keys cannot be shortcuts:
+
+- <kbd>Tab</kbd>, which moves between controls.
+- Anything with <kbd>Alt</kbd> (<kbd>Option</kbd> on a Mac), which types characters on many
+  keyboards.
+- The digits <kbd>1</kbd>–<kbd>9</kbd>, alone or with <kbd>Shift</kbd>: they always pick a feed.
+  With <kbd>⌘</kbd> or <kbd>Ctrl</kbd> they are free to use.
+
+Actions you never changed keep following the defaults, so they pick up new defaults in later
+versions. Your keys are stored with the rest of your settings, on your device.

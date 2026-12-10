@@ -20,7 +20,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/Menu';
 import { FeedColumn } from '@/features/feed/FeedColumn';
 import { BoardIcon } from '@/features/shell/BoardIcon';
-import { shortcutHint } from '@/features/shortcuts/shortcuts';
+import { useShortcutHints } from '@/features/shortcuts/useKeymap';
 import { useSessionBoard } from '@/features/wellbeing/session';
 import { SessionTimer } from '@/features/wellbeing/SessionTimer';
 import type { Board } from '@/lib/bindings/Board';
@@ -147,6 +147,7 @@ function BoardSwitcher({ board }: { board: Board }) {
 }
 
 export function BoardPage({ boardId }: { boardId: string }) {
+  const hint = useShortcutHints();
   const { t } = useTranslation();
   const { data: boards } = useSuspenseQuery(boardsQuery);
   const board = boards.find((candidate) => candidate.id === boardId);
@@ -284,7 +285,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
         </div>
         <IconButton
           label={paused ? t('item.play') : t('palette.togglePlay')}
-          shortcut={shortcutHint('pauseAll')}
+          shortcut={hint('pauseAll')}
           size="sm"
           onClick={togglePaused}
         >
@@ -292,7 +293,7 @@ export function BoardPage({ boardId }: { boardId: string }) {
         </IconButton>
         <IconButton
           label={muted ? t('item.unmute') : t('item.mute')}
-          shortcut={shortcutHint('mute')}
+          shortcut={hint('mute')}
           size="sm"
           onClick={toggleMuted}
         >

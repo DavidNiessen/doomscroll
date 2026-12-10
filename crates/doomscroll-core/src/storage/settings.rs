@@ -3,6 +3,8 @@
 //! Every field has a default, so new settings can be added at any time and
 //! old documents keep loading.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -25,6 +27,7 @@ pub struct AppSettings {
     pub wellbeing: WellbeingSettings,
     pub media: MediaSettings,
     pub updates: UpdateSettings,
+    pub shortcuts: ShortcutSettings,
     pub onboarding_completed: bool,
 }
 
@@ -206,6 +209,34 @@ impl Default for UpdateSettings {
     }
 }
 
+/// Keyboard shortcuts the user changed.
+///
+/// The interface owns the list of actions and their default keys. Only the
+/// actions the user changed are stored, so an action missing here keeps
+/// following the defaults, even when a later version changes them.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct ShortcutSettings {
+    /// The keys of each changed action, by the action's name. An empty list
+    /// leaves the action without a key.
+    pub bindings: BTreeMap<String, Vec<KeyBinding>>,
+}
+
+/// A key and the modifiers held with it.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct KeyBinding {
+    /// The key as the browser's `KeyboardEvent.key` names it, letters in
+    /// lower case: `w`, `ArrowDown`, `?`, ` ` for Space.
+    pub key: String,
+    pub shift: bool,
+    /// ⌘ on Apple platforms, Ctrl elsewhere.
+    #[serde(rename = "mod")]
+    pub modifier: bool,
+}
+
 impl Database {
     pub fn settings(&self) -> Result<AppSettings> {
         Ok(self.get_json(KEY)?.unwrap_or_default())
@@ -241,5 +272,39 @@ mod tests {
         assert!(settings.updates.check_automatically);
         assert!((settings.playback.volume - 0.8).abs() < f32::EPSILON);
         assert!(settings.feed.dedupe_across_feeds);
+        assert!(settings.shortcuts.bindings.is_empty());
+    }
+
+    #[test]
+    fn shortcuts_round_trip_in_the_interface_format() {
+        let json = r#"{ "shortcuts": { "bindings": {
+            "next": [{ "key": "n" }, { "key": "ArrowDown", "shift": true }],
+            "palette": [{ "key": "p", "mod": true }],
+            "save": []
+        } } }"#;
+        let settings: AppSettings = serde_json::from_str(json).unwrap();
+        let bindings = &settings.shortcuts.bindings;
+        assert_eq!(
+            bindings["next"],
+            [
+                KeyBinding {
+                    key: "n".into(),
+                    ..KeyBinding::default()
+                },
+                KeyBinding {
+                    key: "ArrowDown".into(),
+                    shift: true,
+                    modifier: false,
+                },
+            ]
+        );
+        assert!(bindings["palette"][0].modifier);
+        assert!(bindings["save"].is_empty());
+
+        let db = Database::open_in_memory().unwrap();
+        db.save_settings(&settings).unwrap();
+        assert_eq!(db.settings().unwrap(), settings);
+        let saved = serde_json::to_value(&settings).unwrap();
+        assert_eq!(saved["shortcuts"]["bindings"]["palette"][0]["mod"], true);
     }
 }
