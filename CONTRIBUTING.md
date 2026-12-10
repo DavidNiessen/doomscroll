@@ -44,7 +44,8 @@ pnpm dev       # the app, with hot reloading
 
 Most interface work needs no Rust build at all. `pnpm dev:ui` serves the interface alone at
 `http://localhost:1420`, on an in-browser mock backend with sample boards, videos, history and
-stats. Add `?mock=fresh` to the address to start as a new user.
+stats. Add `?mock=fresh` to the address to start as a new user, and `?mockChrome=windows`,
+`macos` or `linux` to see the title bar the desktop app draws on that system.
 
 `pnpm dev:web` serves the website and the docs at `http://localhost:4321/`.
 

@@ -105,7 +105,15 @@ click.
 The React app uses TanStack Router and Query for data, Zustand for interface state, and
 Tailwind with the shared design tokens. Each feed mounts a player only for the video on screen
 and, while preloading, the one after it, which keeps memory and decoders bounded however far
-you scroll. Outside Tauri, an
+you scroll.
+
+On the desktop, the app's headers double as the window's title bar. The Rust side makes the
+window with the system's decorations or without them, as the settings say, and tells the
+interface what to stand in for: which window controls go in which corner (on Linux, as GTK's
+decoration layout has them) and what a double click on the title bar does. macOS keeps its own
+traffic lights over the headers; on Windows and Linux the interface draws the controls.
+
+Outside Tauri, an
 in-browser mock backend answers every command, which is what `pnpm dev:ui` and the end-to-end
 tests run against.
 
