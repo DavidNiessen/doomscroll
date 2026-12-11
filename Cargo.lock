@@ -983,7 +983,7 @@ dependencies = [
 
 [[package]]
 name = "doomscroll"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "bytes",
@@ -1023,7 +1023,7 @@ dependencies = [
 
 [[package]]
 name = "doomscroll-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "parking_lot",
@@ -1042,7 +1042,7 @@ dependencies = [
 
 [[package]]
 name = "doomscroll-media"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "doomscroll-core",
  "doomscroll-net",
@@ -1063,7 +1063,7 @@ dependencies = [
 
 [[package]]
 name = "doomscroll-net"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "doomscroll-core",
@@ -1079,7 +1079,7 @@ dependencies = [
 
 [[package]]
 name = "doomscroll-providers"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "doomscroll-core",
@@ -4408,7 +4408,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-webbridge"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",

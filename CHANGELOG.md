@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.2.0](https://github.com/DavidNiessen/doomscroll/compare/v0.1.0...v0.2.0) (2026-12-11)
+
+
+### Features
+
+* **app:** a title bar of the app's own on macOS, Windows and Linux ([a2fda84](https://github.com/DavidNiessen/doomscroll/commit/a2fda84fbfeb2e7741fab5f1241fb18dacae1bbc))
+* **app:** change keyboard shortcuts in the settings ([fb49df4](https://github.com/DavidNiessen/doomscroll/commit/fb49df4d80cf1d8e95cb78cad4ef6dc6d8dc80da))
+* **app:** draw the title bar into the app's headers ([6da7cf3](https://github.com/DavidNiessen/doomscroll/commit/6da7cf3ff22a5b96e6507f49d0d6505e912cf274))
+* **app:** follow the keys saved in the settings for every shortcut ([2426841](https://github.com/DavidNiessen/doomscroll/commit/2426841be40e4425d726da1b5c0c070611a4d6d0))
+* **app:** give the main window a title bar of the app's own ([4a060d7](https://github.com/DavidNiessen/doomscroll/commit/4a060d74e3756f0b48d280f657db4dcace4e6e35))
+* **app:** scroll with W and S and switch feeds with A and D ([b1b11c6](https://github.com/DavidNiessen/doomscroll/commit/b1b11c6a83aeb552feea5fd719bbfb88543e8cf3))
+* **app:** set the video length and hiding watched videos in the feed dialog ([65eea63](https://github.com/DavidNiessen/doomscroll/commit/65eea63da021d5e3f86b0ae764eff22ea7a5dde2))
+* **app:** WASD by default, and change any keyboard shortcut in the settings ([c14a3f8](https://github.com/DavidNiessen/doomscroll/commit/c14a3f8133408dd14f3ff4c0ea29db920e87913e))
+* **core:** add a title bar setting ([e5db6bc](https://github.com/DavidNiessen/doomscroll/commit/e5db6bccc31e68fa83e52818228575926fbe0f27))
+* **core:** keep the video length and hiding watched videos per feed ([4cdaded](https://github.com/DavidNiessen/doomscroll/commit/4cdaded0fcbbf85ba3e1a7903f2381601cdac78f))
+* **core:** store custom keyboard shortcuts in the settings ([7d0722e](https://github.com/DavidNiessen/doomscroll/commit/7d0722ec89edf4f314899e137f4cb2b941ed9269))
+* set the video length and hiding watched videos per feed ([a640485](https://github.com/DavidNiessen/doomscroll/commit/a6404852234ef4b953f3e0b6efdc2928b5fc6d52))
+
+
+### Bug Fixes
+
+* **app:** let a long board name shrink in the board header ([dc25d0f](https://github.com/DavidNiessen/doomscroll/commit/dc25d0f19cabe8154ca61c3e1ab7f91c0fcf7053))
+* **webbridge:** satisfy clippy where profiles live in the webview ([f529a2d](https://github.com/DavidNiessen/doomscroll/commit/f529a2d1b8659c2a548bcf7e705349f2c7bcf718))
+
+
+### Documentation
+
+* describe the title bar and how to preview it ([43fb582](https://github.com/DavidNiessen/doomscroll/commit/43fb582b61b86d70e72b380e53688547505c44e4))
+* explain how to change the keyboard shortcuts ([11a7b49](https://github.com/DavidNiessen/doomscroll/commit/11a7b49138dd710dcf5e7cf5907b47cca96c72b3))
+* explain the rules each feed sets for itself ([e8a98d4](https://github.com/DavidNiessen/doomscroll/commit/e8a98d4792d32b849a38a8cf2c8cdd7621c97108))
+
 ## 0.1.0 (2026-12-09)
 
 
