@@ -345,6 +345,12 @@ export const de: Translation = {
     themes: { system: 'System', dark: 'Dunkel', light: 'Hell', oled: 'Schwarz (OLED)' },
     language: 'Sprache',
     languages: { system: 'System', en: 'English', de: 'Deutsch' },
+    titleBar: 'Titelleiste',
+    titleBarHint:
+      'Die von Doomscroll fügt sich in die App ein; die des Systems haben auch andere Apps.',
+    titleBars: { custom: 'Doomscroll', system: 'System' },
+    titleBarRestart: 'Die Titelleiste ändert sich, wenn Doomscroll neu startet.',
+    restartNow: 'Jetzt neu starten',
     autoplay: 'Automatisch abspielen',
     autoplayHint: 'Alle sichtbaren Feeds spielen. Nur der fokussierte hat Ton.',
     autoAdvance: 'Automatisch weiter',
@@ -600,6 +606,13 @@ export const de: Translation = {
     autoHint: 'Beim Start und zweimal täglich. Jede Suche fragt GitHub nach der neuesten Version.',
     announce: 'Doomscroll {{version}} ist verfügbar.',
     view: 'Ansehen',
+  },
+  window: {
+    controls: 'Fenstersteuerung',
+    minimize: 'Minimieren',
+    maximize: 'Maximieren',
+    restore: 'Wiederherstellen',
+    close: 'Schließen',
   },
   errors: {
     title: 'Etwas ist kaputtgegangen',

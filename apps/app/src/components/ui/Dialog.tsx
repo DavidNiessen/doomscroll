@@ -3,6 +3,8 @@ import { Dialog as Primitive } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { keepOpenForWindowChrome } from '../layout/titleBar';
+import { TitleBarSpace } from '../layout/TitleBarSpace';
 import { cn } from './cn';
 import { IconButton } from './IconButton';
 
@@ -32,8 +34,13 @@ export function Dialog({
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Portal>
-        <Primitive.Overlay className="bg-overlay data-[state=open]:animate-fade-in fixed inset-0 z-40 backdrop-blur-sm" />
+        <Primitive.Overlay className="bg-overlay data-[state=open]:animate-fade-in fixed inset-0 z-40 backdrop-blur-sm">
+          {/* The window still moves by its title bar while a dialog is open. */}
+          <TitleBarSpace />
+        </Primitive.Overlay>
         <Primitive.Content
+          onPointerDownOutside={keepOpenForWindowChrome}
+          onFocusOutside={keepOpenForWindowChrome}
           className={cn(
             'bg-bg-elevated border-border fixed z-50 flex max-h-[90dvh] w-full flex-col border shadow-2xl outline-none',
             'inset-x-0 bottom-0 rounded-t-xl pb-[env(safe-area-inset-bottom)]',

@@ -4,6 +4,7 @@ import { Check, LogIn, ShieldCheck } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { TitleBarSpace } from '@/components/layout/TitleBarSpace';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { Input } from '@/components/ui/Input';
@@ -130,7 +131,8 @@ export function Onboarding() {
   const position = STEPS.indexOf(step) + 1;
 
   return (
-    <main className="flex min-h-full flex-col items-center overflow-y-auto px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+    <main className="chrome:pt-0 flex min-h-full flex-col items-center overflow-y-auto px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <TitleBarSpace className="-mx-5 self-stretch" />
       <div className="flex w-full max-w-xl flex-1 flex-col justify-center">
         <p className="text-fg-subtle mb-6 text-center text-xs" aria-live="polite">
           {t('onboarding.step', { step: position, total: STEPS.length })}

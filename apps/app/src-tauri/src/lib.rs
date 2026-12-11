@@ -8,10 +8,11 @@ pub mod error;
 mod present;
 pub mod sessions;
 mod updates;
+pub mod window;
 
 use std::sync::Arc;
 
-use doomscroll_core::storage::Database;
+use doomscroll_core::storage::{AppSettings, Database};
 use doomscroll_media::{MediaProxy, ProxyConfig};
 use http::{Response, StatusCode};
 use tauri::{AppHandle, Emitter, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
@@ -42,6 +43,11 @@ pub fn run() {
                 tauri_plugin_window_state::Builder::default()
                     // Hidden provider pages and sign-in windows are transient.
                     .with_filter(|label| label == MAIN_WINDOW)
+                    // The title bar setting decides the decorations.
+                    .with_state_flags(
+                        tauri_plugin_window_state::StateFlags::all()
+                            - tauri_plugin_window_state::StateFlags::DECORATIONS,
+                    )
                     .build(),
             );
         if updates::supported(updates::configured_pubkey(context.config())) {
@@ -57,8 +63,9 @@ pub fn run() {
         .plugin(tauri_plugin_webbridge::init())
         .register_asynchronous_uri_scheme_protocol(doomscroll_media::SCHEME, serve_media)
         .setup(|app| {
-            let backend = open_backend(app.handle())?;
+            let (backend, settings) = open_backend(app.handle())?;
             app.manage(backend);
+            window::create_main_window(app, settings.title_bar)?;
             let embed = embed::EmbedServer::start(embed::source(app.handle()))?;
             tracing::info!(url = %embed.page_url(), "serving the YouTube embed page");
             app.manage(embed);
@@ -117,13 +124,18 @@ pub fn run() {
             updates::update_check,
             updates::update_install,
             updates::app_restart,
+            window::window_chrome,
+            window::window_system_menu,
         ])
         .run(context)
         .expect("error while running the Doomscroll application");
 }
 
-/// Opens the database and media cache and assembles the backend.
-fn open_backend<R: Runtime>(app: &AppHandle<R>) -> Result<Backend, Box<dyn std::error::Error>> {
+/// Opens the database and media cache and assembles the backend. Also
+/// returns the settings it was opened with.
+fn open_backend<R: Runtime>(
+    app: &AppHandle<R>,
+) -> Result<(Backend, AppSettings), Box<dyn std::error::Error>> {
     let data_dir = app.path().app_data_dir()?;
     std::fs::create_dir_all(&data_dir)?;
     let db = Database::open(data_dir.join("doomscroll.db"))?;
@@ -136,13 +148,14 @@ fn open_backend<R: Runtime>(app: &AppHandle<R>) -> Result<Backend, Box<dyn std::
     let media = tauri::async_runtime::block_on(MediaProxy::open(config))?;
     let sessions = BridgeSessions::new(app.clone(), locale(settings.language.as_deref()));
 
-    Ok(Backend::new(
+    let backend = Backend::new(
         Arc::new(db),
         doomscroll_providers::all(),
         Arc::new(sessions),
         Arc::new(media),
         Arc::new(TauriEvents(app.clone())),
-    )?)
+    )?;
+    Ok((backend, settings))
 }
 
 /// Answers `dsmedia:` requests from the media proxy.

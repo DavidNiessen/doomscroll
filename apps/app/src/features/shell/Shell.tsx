@@ -16,7 +16,8 @@ export function Shell() {
       <DemoBanner />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <Sidebar />
-        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* From md up the sidebar takes the window's top left corner. */}
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col md:[--ds-header-start:0px]">
           <Outlet />
         </main>
         <TabBar />

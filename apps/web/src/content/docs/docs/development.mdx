@@ -40,7 +40,9 @@ You need [Node.js](https://nodejs.org) 22.12 or later, [pnpm](https://pnpm.io) 1
 `pnpm dev:ui` serves the interface alone at `http://localhost:1420`, in any browser. Outside
 Tauri it talks to an in-browser mock backend with sample boards, videos, history and stats, so
 most interface work needs no Rust build at all. Add `?mock=fresh` to the address to start as a
-new user, at onboarding.
+new user, at onboarding. To see the title bar the desktop app draws, add `?mockChrome=windows`,
+`macos` or `linux`, and for Linux `&mockChromeLayout=close:minimize,maximize` to move its buttons
+the way GTK's decoration layout does.
 
 ### The website
 

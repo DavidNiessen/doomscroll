@@ -13,6 +13,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DRAG_REGION } from '@/components/layout/titleBar';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -113,7 +114,7 @@ function BoardSwitcher({ board }: { board: Board }) {
       <MenuTrigger asChild>
         <button
           type="button"
-          className="hover:bg-surface-hover flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1"
+          className="hover:bg-surface-hover flex max-w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1"
         >
           <BoardIcon board={board} className="size-6" />
           <span className="font-display truncate text-base font-semibold">{board.name}</span>
@@ -276,7 +277,10 @@ export function BoardPage({ boardId }: { boardId: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-1 px-2 md:px-3">
+      <div
+        {...DRAG_REGION}
+        className="chrome:h-14 flex h-12 shrink-0 items-center gap-1 pr-[calc(0.5rem+var(--ds-header-end))] pl-[calc(0.5rem+var(--ds-header-start))] md:pr-[calc(0.75rem+var(--ds-header-end))] md:pl-[calc(0.75rem+var(--ds-header-start))]"
+      >
         <div className="min-w-0 flex-1">
           <BoardSwitcher board={board} />
         </div>

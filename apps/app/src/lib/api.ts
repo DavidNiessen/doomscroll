@@ -25,6 +25,7 @@ import type { ProviderId } from './bindings/ProviderId';
 import type { UpdateInfo } from './bindings/UpdateInfo';
 import type { UsageStats } from './bindings/UsageStats';
 import type { WatchReport } from './bindings/WatchReport';
+import type { WindowChrome } from './bindings/WindowChrome';
 import { invoke } from './ipc';
 
 /** Minutes to add to UTC for local time (the opposite sign of `getTimezoneOffset`). */
@@ -136,6 +137,13 @@ export const api = {
     install: () => invoke<null>('update_install'),
     restart: () => invoke<null>('app_restart'),
   },
+
+  window: {
+    /** The title bar the app draws; `EVENTS.windowChromeChanged` reports changes. */
+    chrome: () => invoke<WindowChrome>('window_chrome'),
+    /** Opens the Windows window menu at a point of the window, in CSS pixels. */
+    systemMenu: (x: number, y: number) => invoke<null>('window_system_menu', { x, y }),
+  },
 } as const;
 
 /** Events the backend emits. */
@@ -143,4 +151,6 @@ export const EVENTS = {
   accountsChanged: 'accounts-changed',
   /** An `UpdateProgress` while an update downloads. */
   updateProgress: 'update-progress',
+  /** The new `WindowChrome`, when the title bar changed. */
+  windowChromeChanged: 'window-chrome-changed',
 } as const;

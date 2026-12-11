@@ -4,7 +4,23 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, [data-theme='oled'], [data-theme='oled'] *));
 
+/* While the app draws the title bar itself; see features/window/chrome.ts. */
+@custom-variant chrome (&:where([data-chrome], [data-chrome] *));
+
 @layer base {
+  /*
+   * What the window controls take up of the top edge, from the left and
+   * the right corner. Headers along the top edge keep clear of
+   * `--ds-header-start` and `--ds-header-end`: the main area sets the start
+   * to 0 where the sidebar takes the left corner.
+   */
+  :root {
+    --ds-chrome-start: 0px;
+    --ds-chrome-end: 0px;
+    --ds-header-start: var(--ds-chrome-start);
+    --ds-header-end: var(--ds-chrome-end);
+  }
+
   html,
   body,
   #root {
@@ -96,6 +112,22 @@
       scale: 1;
     }
   }
+}
+
+/*
+ * Keeps the content of a header that is centred in at most 72rem
+ * (max-w-6xl), inside a gutter of `--gutter`, clear of the window controls.
+ * Percentages are of the header's width.
+ */
+@utility clear-chrome-6xl {
+  padding-left: max(
+    0px,
+    calc(var(--ds-header-start) + 0.5rem - var(--gutter, 0px) - max(0px, (100% - 72rem) / 2))
+  );
+  padding-right: max(
+    0px,
+    calc(var(--ds-header-end) + 0.5rem - var(--gutter, 0px) - max(0px, (100% - 72rem) / 2))
+  );
 }
 
 /* Scrollable without a visible scrollbar (feed columns, pagers). */
